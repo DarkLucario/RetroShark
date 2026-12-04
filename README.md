@@ -6,6 +6,7 @@
 ![Version](https://img.shields.io/badge/version-0.1.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Android%2011%2B%20(root)-brightgreen)
+<a href="https://buymeacoffee.com/darklucario"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
 
 RetroShark is a floating overlay that searches and edits the memory of emulators and native games on rooted Android devices. Find a value such as coins or stat points, narrow it down as it changes, then edit or freeze it, all without leaving the game.
 
