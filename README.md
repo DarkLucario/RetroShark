@@ -17,15 +17,15 @@ Tested on GBA (RetroArch - Dragon Ball Z Buu's Fury), DS (melonDS - Mario & Luig
 
 Retroshark is an app that I was inspired to build from the nostalgia from my childhood for things like code breaker, gameshark, action replay, nitepr, cwcheat, game guardian, cheat engine, pkhex, etc. 
 
-This app was specifically developed and tested on the Ayn Thor, so it supports various features for a dual screen handheld, and you can use either screen at will. This is essentially android tune of a standard cheat engine and memory browser. 
--It automatically tracks and identifies your emulators and the games that those emulators are currently running while hiding system processes so the user can easily identify their game quickly. 
--You can save individual search results once you identify a value and create a per game profile that automatically loads saved addresses and values. 
--You can import already existing cheat formats for several consoles as well, and you can edit and modify them in the application. 
--Speedhack is built in for those extra slow tower defense games. 
--In the settings you can edit the overlay so the toolbars are either veritcal or horizontal.
--Fear not single screen android handheld and phone users, I have not forgotten you. Since the top screen on an Ayn Thor can mimick a single screen handheld device, I've made sure the app can function on an individual screen. For phone users, this doesn't help if you're playing ds or 3ds in portrait mode, so I've begun testing portrait orientation on my Red Magic 10 Pro.
--Touchscreen free. For devices with built in controls, I did my best to make sure you can navigate the entire application without touching the screen. 
--Hotkeys. These can help jump back and forth without touching the screen. 
+This app was specifically developed and tested on the Ayn Thor, so it supports various features for a dual screen handheld, and you can use either screen at will. This is essentially android tune of a standard cheat engine and memory browser.
+* It automatically tracks and identifies your emulators and the games that those emulators are currently running while hiding system processes so the user can easily identify their game quickly. 
+* You can save individual search results once you identify a value and create a per game profile that automatically loads saved addresses and values. 
+* You can import already existing cheat formats for several consoles as well, and you can edit and modify them in the application. 
+* Speedhack is built in for those extra slow tower defense games. 
+* In the settings you can edit the overlay so the toolbars are either veritcal or horizontal.
+* Fear not single screen android handheld and phone users, I have not forgotten you. Since the top screen on an Ayn Thor can mimick a single screen handheld device, I've made sure the app can function on an individual screen. For phone users, this doesn't help if you're playing ds or 3ds in portrait mode, so I've begun testing portrait orientation on my Red Magic 10 Pro.
+* Touchscreen free. For devices with built in controls, I did my best to make sure you can navigate the entire application without touching the screen. 
+* Hotkeys. These can help jump back and forth without touching the screen. 
 
 ## Prerequisites
 * A **rooted** Android 11+ device (arm64-v8a or armeabi-v7a). I'm currently working on a way to hooking into the ""Run script as root" function in the Ayn Thor to hopefully be able to run this without the user having to root their device in case they dont want to.)
