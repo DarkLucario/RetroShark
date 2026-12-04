@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/retroshark.svg" alt="RetroShark logo" width="260">
+</p>
+
 # RetroShark
 ![Version](https://img.shields.io/badge/version-0.1.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
