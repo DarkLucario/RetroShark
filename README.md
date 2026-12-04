@@ -9,9 +9,9 @@
 
 RetroShark is a floating overlay that searches and edits the memory of emulators and native games on rooted Android devices. Find a value such as coins or stat points, narrow it down as it changes, then edit or freeze it, all without leaving the game.
 
-![App Screenshot](docs/screenshot.png)
-
 > **AI-assisted disclaimer:** RetroShark was built with substantial help from AI coding assistants. AI tools helped write and review much of the code, documentation, release notes and promo material. The maintainer directed the work, and tested the results on a real device. Expect bugs, check results before relying on them, and report problems on the Issue Tracker.
+
+![App Screenshot](docs/screenshot.png)
 
 Tested on DS (melonDS), 3DS (Azahar), GBA (RetroArch), PSP (PPSSPP), PS2 (NetherSX2), GameCube (Dolphin), original Xbox (hakuX) and native Android games.
 
