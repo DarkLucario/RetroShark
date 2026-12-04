@@ -13,11 +13,23 @@ RetroShark is a floating overlay that searches and edits the memory of emulators
 
 ![App Screenshot](docs/screenshot.png)
 
-Tested on DS (melonDS), 3DS (Azahar), GBA (RetroArch), PSP (PPSSPP), PS2 (NetherSX2), GameCube (Dolphin), original Xbox (hakuX) and native Android games.
+Tested on GBA (RetroArch - Dragon Ball Z Buu's Fury), DS (melonDS - Mario & Luigi Partners in Time), 3DS (Azahar - Mario & Luigi Super Star Saga + Bowser's Minions), PSP (PPSSPP - Metal Gear Solid Portable Ops), PS2 (NetherSX2 - NFL Street 2), GameCube (Dolphin - NFL Street 2), original Xbox (hakuX - NFL Street 2), Steam (DroidDeck - Brotato). (Untested: M64Plus FZ Pro (N64), DuckStation (PSX), Eden (Switch). Although untested, most memory editing is pretty universal, so its likely to work well in the untested environments. Also there are certain special cases, such as DroidDeck spawning two separate processes, one for itself and one for the game, same for M64Plus FZ Pro(I bought the pro for emulation so as a plus I get to use it for teseting.) I ran out of easy to test games for a few platforms so I'm going to go find some easy ones hopefully early next week since the semester ends on Tuesday. NFL Street 2 running on several different platforms became a really good baseline for finding a few differences for how emulators plot their memory maps. Very interesting and it did raise some major check points that slowed me down when it came to tracking down bugs between them. Overall, I feel like it really help tighten up the overall build as a whole. I hope you guys enjoy it!
+
+Retroshark is an app that I was inspired to build from the nostalgia from my childhood for things like code breaker, gameshark, action replay, nitepr, cwcheat, game guardian, cheat engine, pkhex, etc. 
+
+This app was specifically developed and tested on the Ayn Thor, so it supports various features for a dual screen handheld, and you can use either screen at will. This is essentially android tune of a standard cheat engine and memory browser. 
+-It automatically tracks and identifies your emulators and the games that those emulators are currently running while hiding system processes so the user can easily identify their game quickly. 
+-You can save individual search results once you identify a value and create a per game profile that automatically loads saved addresses and values. 
+-You can import already existing cheat formats for several consoles as well, and you can edit and modify them in the application. 
+-Speedhack is built in for those extra slow tower defense games. 
+-In the settings you can edit the overlay so the toolbars are either veritcal or horizontal.
+-Fear not single screen android handheld and phone users, I have not forgotten you. Since the top screen on an Ayn Thor can mimick a single screen handheld device, I've made sure the app can function on an individual screen. For phone users, this doesn't help if you're playing ds or 3ds in portrait mode, so I've begun testing portrait orientation on my Red Magic 10 Pro.
+-Touchscreen free. For devices with built in controls, I did my best to make sure you can navigate the entire application without touching the screen. 
+-Hotkeys. These can help jump back and forth without touching the screen. 
 
 ## Prerequisites
-* A **rooted** Android 11+ device (arm64-v8a or armeabi-v7a)
-* Permission to draw over other apps (Android asks the first time RetroShark opens its overlay)
+* A **rooted** Android 11+ device (arm64-v8a or armeabi-v7a). I'm currently working on a way to hooking into the ""Run script as root" function in the Ayn Thor to hopefully be able to run this without the user having to root their device in case they dont want to.)
+* Permission to draw over other apps (Android asks the first time RetroShark opens its overlay). Also you may want to turn off notifications in magisk to prevent a constant flood of notifications from the searches.
 
 To build from source on Windows (PowerShell):
 * JDK 17+ (`javac`, `jar`, `keytool` on PATH)
