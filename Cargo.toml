@@ -1,0 +1,26 @@
+[package]
+name = "retroshark"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "retroshark"
+crate-type = ["cdylib"]
+
+[dependencies]
+miniz_oxide = "0.8"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6.1", features = ["native-activity"] }
+ndk-sys = "0.6"
+jni-sys = "0.3"
+ab_glyph = "0.2.32"
+mlua = { version = "0.11.4", features = ["lua54", "vendored"] }
+capstone = "0.12.0"
+
+[dev-dependencies]
+ab_glyph = "0.2.32"
+mlua = { version = "0.11.4", features = ["lua54", "vendored"] }
+
+[profile.release]
+panic = "abort"

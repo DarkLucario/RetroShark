@@ -1,0 +1,3034 @@
+12C00000	32C00000	Jh	rw-p	[anon:dalvik-main space (region space)]
+6FF08000	7019C000	J	rw-p	[anon:dalvik-/system/framework/boot.art]
+7019C000	701E3000	J	rw-p	[anon:dalvik-/system/framework/boot-core-libart.art]
+701E3000	7020C000	J	rw-p	[anon:dalvik-/system/framework/boot-okhttp.art]
+7020C000	7024E000	J	rw-p	[anon:dalvik-/system/framework/boot-bouncycastle.art]
+7024E000	7024F000	J	rw-p	[anon:dalvik-/system/framework/boot-apache-xml.art]
+7024F000	702E2000	O	r--p	/system/framework/arm64/boot.oat
+702E2000	705C8000	Xs	r-xp	/system/framework/arm64/boot.oat
+705C8000	705C9000	O	rw-p	[anon:.bss]
+705C9000	705DC000	O	rw-p	/system/framework/arm64/boot.vdex
+705DC000	705DD000	O	r--p	/system/framework/arm64/boot.oat
+705DD000	705DE000	O	rw-p	/system/framework/arm64/boot.oat
+705DE000	705EC000	O	r--p	/system/framework/arm64/boot-core-libart.oat
+705EC000	7062F000	Xs	r-xp	/system/framework/arm64/boot-core-libart.oat
+7062F000	70630000	O	rw-p	[anon:.bss]
+70630000	70633000	O	rw-p	/system/framework/arm64/boot-core-libart.vdex
+70633000	70634000	O	r--p	/system/framework/arm64/boot-core-libart.oat
+70634000	70635000	O	rw-p	/system/framework/arm64/boot-core-libart.oat
+70635000	70641000	O	r--p	/system/framework/arm64/boot-okhttp.oat
+70641000	70675000	Xs	r-xp	/system/framework/arm64/boot-okhttp.oat
+70675000	70676000	O	rw-p	[anon:.bss]
+70676000	70678000	O	rw-p	/system/framework/arm64/boot-okhttp.vdex
+70678000	70679000	O	r--p	/system/framework/arm64/boot-okhttp.oat
+70679000	7067A000	O	rw-p	/system/framework/arm64/boot-okhttp.oat
+7067A000	70682000	O	r--p	/system/framework/arm64/boot-bouncycastle.oat
+70682000	70696000	Xs	r-xp	/system/framework/arm64/boot-bouncycastle.oat
+70696000	70697000	O	rw-p	[anon:.bss]
+70697000	706A0000	O	rw-p	/system/framework/arm64/boot-bouncycastle.vdex
+706A0000	706A1000	O	r--p	/system/framework/arm64/boot-bouncycastle.oat
+706A1000	706A2000	O	rw-p	/system/framework/arm64/boot-bouncycastle.oat
+706A2000	706A5000	O	r--p	/system/framework/arm64/boot-apache-xml.oat
+706A5000	706AA000	O	rw-p	/system/framework/arm64/boot-apache-xml.vdex
+706AA000	706AB000	O	r--p	/system/framework/arm64/boot-apache-xml.oat
+706AB000	706AC000	O	rw-p	/system/framework/arm64/boot-apache-xml.oat
+706AC000	712C8000	J	rw-p	[anon:dalvik-/system/framework/boot-framework.art]
+712C8000	712C9000	J	rw-p	[anon:dalvik-/system/framework/boot-framework-graphics.art]
+712C9000	712E7000	J	rw-p	[anon:dalvik-/system/framework/boot-ext.art]
+712E7000	71445000	J	rw-p	[anon:dalvik-/system/framework/boot-telephony-common.art]
+71445000	714E5000	J	rw-p	[anon:dalvik-/system/framework/boot-voip-common.art]
+714E5000	7152D000	J	rw-p	[anon:dalvik-/system/framework/boot-ims-common.art]
+7152D000	7152E000	J	rw-p	[anon:dalvik-/system/framework/boot-tcmiface.art]
+7152E000	7152F000	J	rw-p	[anon:dalvik-/system/framework/boot-telephony-ext.art]
+7152F000	71530000	J	rw-p	[anon:dalvik-/system/framework/boot-QPerformance.art]
+71530000	71531000	J	rw-p	[anon:dalvik-/system/framework/boot-UxPerformance.art]
+71531000	71532000	J	rw-p	[anon:dalvik-/system/framework/boot-WfdCommon.art]
+71532000	716A4000	J	rw-p	[anon:dalvik-/system/framework/boot-core-icu4j.art]
+716A4000	7184F000	O	r--p	/system/framework/arm64/boot-framework.oat
+7184F000	71F44000	Xs	r-xp	/system/framework/arm64/boot-framework.oat
+71F44000	71F46000	O	r--p	/system/framework/arm64/boot-framework.oat
+71F46000	71F47000	O	rw-p	[anon:.bss]
+71F47000	71FD7000	O	rw-p	/system/framework/boot-framework.vdex
+71FD7000	71FD8000	O	r--p	/system/framework/arm64/boot-framework.oat
+71FD8000	71FD9000	O	rw-p	/system/framework/arm64/boot-framework.oat
+71FD9000	71FDB000	O	r--p	/system/framework/arm64/boot-framework-graphics.oat
+71FDB000	71FDC000	Xs	r-xp	/system/framework/arm64/boot-framework-graphics.oat
+71FDC000	71FDD000	O	r--p	/system/framework/arm64/boot-framework-graphics.oat
+71FDD000	71FDE000	O	rw-p	/system/framework/boot-framework-graphics.vdex
+71FDE000	71FDF000	O	r--p	/system/framework/arm64/boot-framework-graphics.oat
+71FDF000	71FE0000	O	rw-p	/system/framework/arm64/boot-framework-graphics.oat
+71FE0000	71FE4000	O	r--p	/system/framework/arm64/boot-ext.oat
+71FE4000	71FF7000	Xs	r-xp	/system/framework/arm64/boot-ext.oat
+71FF7000	71FF8000	O	r--p	/system/framework/arm64/boot-ext.oat
+71FF8000	71FF9000	O	rw-p	/system/framework/boot-ext.vdex
+71FF9000	71FFA000	O	r--p	/system/framework/arm64/boot-ext.oat
+71FFA000	71FFB000	O	rw-p	/system/framework/arm64/boot-ext.oat
+71FFB000	72001000	O	r--p	/system/framework/arm64/boot-telephony-common.oat
+72001000	7200E000	O	rw-p	/system/framework/boot-telephony-common.vdex
+7200E000	7200F000	O	r--p	/system/framework/arm64/boot-telephony-common.oat
+7200F000	72010000	O	rw-p	/system/framework/arm64/boot-telephony-common.oat
+72010000	72013000	O	r--p	/system/framework/arm64/boot-voip-common.oat
+72013000	72014000	Xs	r-xp	/system/framework/arm64/boot-voip-common.oat
+72014000	72019000	O	rw-p	/system/framework/boot-voip-common.vdex
+72019000	7201A000	O	r--p	/system/framework/arm64/boot-voip-common.oat
+7201A000	7201B000	O	rw-p	/system/framework/arm64/boot-voip-common.oat
+7201B000	7201D000	O	r--p	/system/framework/arm64/boot-ims-common.oat
+7201D000	7201F000	O	rw-p	/system/framework/boot-ims-common.vdex
+7201F000	72020000	O	r--p	/system/framework/arm64/boot-ims-common.oat
+72020000	72021000	O	rw-p	/system/framework/arm64/boot-ims-common.oat
+72021000	72023000	O	r--p	/system/framework/arm64/boot-tcmiface.oat
+72023000	72024000	O	rw-p	/system/framework/boot-tcmiface.vdex
+72024000	72025000	O	r--p	/system/framework/arm64/boot-tcmiface.oat
+72025000	72026000	O	rw-p	/system/framework/arm64/boot-tcmiface.oat
+72026000	72028000	O	r--p	/system/framework/arm64/boot-telephony-ext.oat
+72028000	72029000	O	rw-p	/system/framework/boot-telephony-ext.vdex
+72029000	7202A000	O	r--p	/system/framework/arm64/boot-telephony-ext.oat
+7202A000	7202B000	O	rw-p	/system/framework/arm64/boot-telephony-ext.oat
+7202B000	7202D000	O	r--p	/system/framework/arm64/boot-QPerformance.oat
+7202D000	7202E000	Xs	r-xp	/system/framework/arm64/boot-QPerformance.oat
+7202E000	7202F000	O	rw-p	/system/framework/boot-QPerformance.vdex
+7202F000	72030000	O	r--p	/system/framework/arm64/boot-QPerformance.oat
+72030000	72031000	O	rw-p	/system/framework/arm64/boot-QPerformance.oat
+72031000	72033000	O	r--p	/system/framework/arm64/boot-UxPerformance.oat
+72033000	72034000	O	rw-p	/system/framework/boot-UxPerformance.vdex
+72034000	72035000	O	r--p	/system/framework/arm64/boot-UxPerformance.oat
+72035000	72036000	O	rw-p	/system/framework/arm64/boot-UxPerformance.oat
+72036000	72038000	O	r--p	/system/framework/arm64/boot-WfdCommon.oat
+72038000	72039000	O	rw-p	/system/framework/boot-WfdCommon.vdex
+72039000	7203A000	O	r--p	/system/framework/arm64/boot-WfdCommon.oat
+7203A000	7203B000	O	rw-p	/system/framework/arm64/boot-WfdCommon.oat
+7203B000	72067000	O	r--p	/system/framework/arm64/boot-core-icu4j.oat
+72067000	7213F000	Xs	r-xp	/system/framework/arm64/boot-core-icu4j.oat
+7213F000	72140000	O	r--p	/system/framework/arm64/boot-core-icu4j.oat
+72140000	72141000	O	rw-p	[anon:.bss]
+72141000	7214A000	O	rw-p	/system/framework/boot-core-icu4j.vdex
+7214A000	7214B000	O	r--p	/system/framework/arm64/boot-core-icu4j.oat
+7214B000	7214C000	O	rw-p	/system/framework/arm64/boot-core-icu4j.oat
+7214C000	728A8000	J	rw-p	[anon:dalvik-zygote space]
+728A8000	728A9000	J	rw-p	[anon:dalvik-non moving space]
+728A9000	728B2000	J	rw-p	[anon:dalvik-non moving space]
+728B2000	7514D000	O	---p	[anon:dalvik-non moving space]
+7514D000	7614C000	J	rw-p	[anon:dalvik-non moving space]
+7614C000	9614C000	Jh	rw-p	[anon:dalvik-free list large object space]
+9614C000	9814C000	O	r--s	/memfd:jit-zygote-cache (deleted)
+9814C000	9A14C000	Xs	r-xs	/memfd:jit-zygote-cache (deleted)
+9A14C000	9C14C000	O	r--s	/memfd:jit-cache (deleted)
+9C14C000	9E14C000	Xs	r-xs	/memfd:jit-cache (deleted)
+EBAD6000	EBAD7000	O	---p	[anon:dalvik-Sentinel fault page]
+5AE45D4000	5AE45D6000	O	r--p	/system/bin/app_process64
+5AE45D6000	5AE45D8000	Xs	r-xp	/system/bin/app_process64
+5AE45D8000	5AE45D9000	O	r--p	/system/bin/app_process64
+774D281000	774D587000	O	r--p	/data/user/0/com.retroarch/cores/mgba_libretro_android.so
+774D587000	774E961000	Cd	r--p	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/lib/arm64/libretroarch-activity.so
+774E961000	774EA45000	O	r--p	/system/lib64/libaudioclient.so
+774EA45000	774F2C2000	O	r--p	/system/lib64/libhwui.so
+774F2C2000	774F502000	O	r--p	/system/lib64/libandroid_runtime.so
+774F502000	774F5C3000	O	r--p	/system/lib64/libbinder.so
+774F5C3000	774F64E000	O	r--p	/apex/com.android.art/lib64/libperfetto_hprof.so
+774F64E000	774F751000	O	r--p	/apex/com.android.runtime/lib64/bionic/libc.so
+774F751000	7750101000	O	r--p	/apex/com.android.art/lib64/libart.so
+7750101000	7750648000	O	---p	
+7750648000	775064A000	A	rw-p	
+775064A000	7751101000	O	---p	
+7751101000	7751102000	O	---p	
+7751102000	7751185000	Ca	rw-p	[anon:scudo:secondary]
+7751185000	7751187000	O	---p	
+7751187000	7751188000	O	---p	[anon:stack_and_tls:30798]
+7751188000	7751283000	O	rw-p	[anon:stack_and_tls:30798]
+7751283000	7751284000	O	---p	
+7751284000	7751736000	O	---p	
+7751736000	7751738000	A	rw-p	
+7751738000	7752F0A000	O	---p	
+7752F0A000	7752F0C000	A	rw-p	
+7752F0C000	7753284000	O	---p	
+7753284000	77533EA000	Xa	r-xp	/data/user/0/com.retroarch/cores/mgba_libretro_android.so
+77533EA000	7753404000	O	r--p	/data/user/0/com.retroarch/cores/mgba_libretro_android.so
+7753404000	775358C000	O	rw-p	/data/user/0/com.retroarch/cores/mgba_libretro_android.so
+77535BB000	7753600000	O	r--p	/system/lib64/audioflinger-aidl-cpp.so
+7753600000	7756200000	O	---p	
+7756237000	775627B000	O	r--p	/system/lib64/libwilhelm.so
+775627B000	775627C000	O	---p	
+775627C000	775627D000	O	---p	[anon:stack_and_tls:26995]
+775627D000	7756378000	O	rw-p	[anon:stack_and_tls:26995]
+7756378000	7756379000	O	---p	
+7756379000	7756C3E000	O	---p	
+7756C3E000	7756C40000	A	rw-p	
+7756C40000	7757379000	O	---p	
+7757379000	775737A000	O	---p	
+775737A000	7757476000	O	rw-p	[anon:stack_and_tls:19878]
+7757476000	7757477000	O	---p	
+77574A9000	77574C9000	J	rw-p	[anon:dalvik-LinearAlloc]
+77574E2000	77574E3000	O	---p	
+77574E3000	77574E4000	O	---p	[anon:stack_and_tls:26994]
+77574E4000	77575DF000	O	rw-p	[anon:stack_and_tls:26994]
+77575DF000	77575E0000	O	---p	
+77575E0000	775763D000	V	rw-s	/dev/kgsl-3d0
+775763D000	775769A000	V	rw-s	/dev/kgsl-3d0
+775769A000	77576F7000	V	rw-s	/dev/kgsl-3d0
+77576F7000	7757754000	V	rw-s	/dev/kgsl-3d0
+7757754000	77577B1000	V	rw-s	/dev/kgsl-3d0
+77577B1000	775780E000	V	rw-s	/dev/kgsl-3d0
+775780E000	775786B000	V	rw-s	/dev/kgsl-3d0
+775786B000	77578C8000	V	rw-s	/dev/kgsl-3d0
+77578C8000	7757925000	V	rw-s	/dev/kgsl-3d0
+7757925000	7757982000	V	rw-s	/dev/kgsl-3d0
+7757982000	77579DF000	V	rw-s	/dev/kgsl-3d0
+77579DF000	7757A3C000	V	rw-s	/dev/kgsl-3d0
+7757A3C000	7757A99000	V	rw-s	/dev/kgsl-3d0
+7757A99000	7757AF6000	V	rw-s	/dev/kgsl-3d0
+7757AF6000	7757B53000	V	rw-s	/dev/kgsl-3d0
+7757B53000	7757BB0000	V	rw-s	/dev/kgsl-3d0
+7757BB0000	7757C0D000	V	rw-s	/dev/kgsl-3d0
+7757C0D000	7757C6A000	V	rw-s	/dev/kgsl-3d0
+7757C6A000	7757CC7000	V	rw-s	/dev/kgsl-3d0
+7757CC7000	7757D24000	V	rw-s	/dev/kgsl-3d0
+7757D24000	7757D81000	V	rw-s	/dev/kgsl-3d0
+7757D81000	7757DDE000	V	rw-s	/dev/kgsl-3d0
+7757DDE000	7757E3B000	V	rw-s	/dev/kgsl-3d0
+7757E3B000	7757E98000	V	rw-s	/dev/kgsl-3d0
+7757E98000	7757EF5000	V	rw-s	/dev/kgsl-3d0
+7757EF5000	7757F52000	V	rw-s	/dev/kgsl-3d0
+7757F52000	7757FAF000	V	rw-s	/dev/kgsl-3d0
+7757FAF000	775800C000	V	rw-s	/dev/kgsl-3d0
+775800C000	7758069000	V	rw-s	/dev/kgsl-3d0
+7758069000	77580C6000	V	rw-s	/dev/kgsl-3d0
+77580C6000	7758123000	V	rw-s	/dev/kgsl-3d0
+7758123000	77585DC000	O	---p	
+77585DC000	77585DE000	A	rw-p	
+77585DE000	7759860000	O	---p	
+7759860000	7759862000	A	rw-p	
+7759862000	775A123000	O	---p	
+775A123000	775A124000	O	---p	
+775A124000	775A340000	Ca	rw-p	[anon:scudo:secondary]
+775A340000	775A341000	O	---p	
+775A35E000	775A37E000	J	rw-p	[anon:dalvik-LinearAlloc]
+775A37E000	775A3DB000	V	rw-s	/dev/kgsl-3d0
+775A3DB000	775A3DC000	O	---p	
+775A3DC000	775A421000	Ca	rw-p	[anon:scudo:secondary]
+775A421000	775A423000	O	---p	
+775A423000	775A63F000	Ca	rw-p	[anon:scudo:secondary]
+775A63F000	775A641000	O	---p	
+775A641000	775A6A7000	Ca	rw-p	[anon:scudo:secondary]
+775A6A7000	775A6A9000	O	---p	
+775A6A9000	775A71A000	Ca	rw-p	[anon:scudo:secondary]
+775A71A000	775A71B000	O	---p	
+775A71F000	775A77C000	V	rw-s	/dev/kgsl-3d0
+775A77C000	775A7D9000	V	rw-s	/dev/kgsl-3d0
+775A7D9000	775A836000	V	rw-s	/dev/kgsl-3d0
+775A836000	775A837000	O	---p	
+775A837000	775A8C2000	Ca	rw-p	[anon:scudo:secondary]
+775A8C2000	775A8C4000	O	---p	
+775A8C4000	775AB2D000	Ca	rw-p	[anon:scudo:secondary]
+775AB2D000	775AB2E000	O	---p	
+775AB31000	775AB32000	O	---p	
+775AB32000	775AB7E000	Ca	rw-p	[anon:scudo:secondary]
+775AB7E000	775AB7F000	O	---p	
+775AB7F000	775ABDC000	V	rw-s	/dev/kgsl-3d0
+775ABDC000	775AC39000	V	rw-s	/dev/kgsl-3d0
+775AC39000	775AC96000	V	rw-s	/dev/kgsl-3d0
+775AC96000	775ACF3000	V	rw-s	/dev/kgsl-3d0
+775ACF3000	775AD50000	V	rw-s	/dev/kgsl-3d0
+775AD50000	775ADAD000	V	rw-s	/dev/kgsl-3d0
+775ADAD000	775AE0A000	V	rw-s	/dev/kgsl-3d0
+775AE0A000	775AE0B000	O	---p	
+775AE0B000	775AF6B000	Ca	rw-p	[anon:scudo:secondary]
+775AF6B000	775AF6D000	O	---p	
+775AF6D000	775B1F4000	Ca	rw-p	[anon:scudo:secondary]
+775B1F4000	775B1F5000	O	---p	
+775B215000	775B272000	V	rw-s	/dev/kgsl-3d0
+775B272000	775B2CF000	V	rw-s	/dev/kgsl-3d0
+775B2CF000	775B32C000	V	rw-s	/dev/kgsl-3d0
+775B32C000	775B389000	V	rw-s	/dev/kgsl-3d0
+775B389000	775B3E6000	V	rw-s	/dev/kgsl-3d0
+775B3E6000	775B443000	V	rw-s	/dev/kgsl-3d0
+775B443000	775B444000	O	---p	
+775B444000	775B489000	Ca	rw-p	[anon:scudo:secondary]
+775B489000	775B48B000	O	---p	
+775B48B000	775B4D0000	Ca	rw-p	[anon:scudo:secondary]
+775B4D0000	775B4D2000	O	---p	
+775B4D2000	775B632000	Ca	rw-p	[anon:scudo:secondary]
+775B632000	775B634000	O	---p	
+775B634000	775B89D000	Ca	rw-p	[anon:scudo:secondary]
+775B89D000	775B89E000	O	---p	
+775B89E000	775B8FB000	V	rw-s	/dev/kgsl-3d0
+775B8FB000	775B958000	V	rw-s	/dev/kgsl-3d0
+775B958000	775B9B5000	V	rw-s	/dev/kgsl-3d0
+775B9B5000	775BA12000	V	rw-s	/dev/kgsl-3d0
+775BA12000	775BA6F000	V	rw-s	/dev/kgsl-3d0
+775BA6F000	775BACC000	V	rw-s	/dev/kgsl-3d0
+775BACC000	775BB29000	V	rw-s	/dev/kgsl-3d0
+775BB29000	775BB86000	V	rw-s	/dev/kgsl-3d0
+775BB86000	775BBE3000	V	rw-s	/dev/kgsl-3d0
+775BBE3000	775BC40000	V	rw-s	/dev/kgsl-3d0
+775BC40000	775BC9D000	V	rw-s	/dev/kgsl-3d0
+775BC9D000	775BCFA000	V	rw-s	/dev/kgsl-3d0
+775BCFA000	775BD57000	V	rw-s	/dev/kgsl-3d0
+775BD57000	775BDB4000	V	rw-s	/dev/kgsl-3d0
+775BDB4000	775BDB5000	O	---p	
+775BDB5000	775BE76000	Ca	rw-p	[anon:scudo:secondary]
+775BE76000	775BE77000	O	---p	
+775BE77000	775C164000	O	---p	
+775C164000	775C166000	A	rw-p	
+775C166000	775CE77000	O	---p	
+775CE77000	775CE78000	O	---p	
+775CE78000	775CE79000	O	---p	[anon:stack_and_tls:19827]
+775CE79000	775CF74000	O	rw-p	[anon:stack_and_tls:19827]
+775CF74000	775CF76000	O	---p	
+775CF76000	775CFDD000	Ca	rw-p	[anon:scudo:secondary]
+775CFDD000	775CFDE000	O	---p	
+775CFDE000	775DB74000	O	---p	
+775DB74000	775DB76000	A	rw-p	
+775DB76000	775DFDE000	O	---p	
+775DFDE000	775DFDF000	O	---p	
+775DFDF000	775DFE0000	O	---p	[anon:stack_and_tls:19826]
+775DFE0000	775E0DB000	O	rw-p	[anon:stack_and_tls:19826]
+775E0DB000	775E0DC000	O	---p	
+775E11D000	775E17A000	V	rw-s	/dev/kgsl-3d0
+775E17A000	775E1D7000	V	rw-s	/dev/kgsl-3d0
+775E1D7000	775E9D7000	A	rw-p	
+775E9D7000	775E9D8000	O	---p	
+775E9D8000	775F1D9000	Ca	rw-p	[anon:scudo:secondary]
+775F1D9000	775F1DB000	O	---p	
+775F1DB000	775F23C000	Ca	rw-p	[anon:scudo:secondary]
+775F23C000	775F23E000	O	---p	
+775F23E000	775F2A5000	Ca	rw-p	[anon:scudo:secondary]
+775F2A5000	775F2A6000	O	---p	
+775F2B8000	775F2F7000	O	r--p	/apex/com.android.art/lib64/libjavacore.so
+775F2F7000	775F354000	V	rw-s	/dev/kgsl-3d0
+775F354000	775F3B1000	V	rw-s	/dev/kgsl-3d0
+775F3B1000	775F40E000	V	rw-s	/dev/kgsl-3d0
+775F40E000	775F46B000	V	rw-s	/dev/kgsl-3d0
+775F46B000	775F46C000	O	---p	
+775F46C000	775F46D000	O	---p	[anon:stack_and_tls:19897]
+775F46D000	775F568000	O	rw-p	[anon:stack_and_tls:19897]
+775F568000	775F569000	O	---p	
+775F56C000	775F596000	O	r--p	/system/lib64/libbacktrace.so
+775F596000	775F5F3000	V	rw-s	/dev/kgsl-3d0
+775F5F3000	775F650000	V	rw-s	/dev/kgsl-3d0
+775F650000	775F6AD000	V	rw-s	/dev/kgsl-3d0
+775F6AD000	775F6AE000	O	---p	
+775F6AE000	775F7AA000	O	rw-p	[anon:stack_and_tls:19894]
+775F7AA000	775F7AC000	O	---p	
+775F7AC000	775F82D000	Ca	rw-p	[anon:scudo:secondary]
+775F82D000	775F82E000	O	---p	
+775F82E000	775FA88000	O	r--p	/vendor/lib64/libllvm-qgl.so
+775FA88000	77606B9000	Xs	r-xp	/vendor/lib64/libllvm-qgl.so
+77606B9000	7760702000	O	r--p	/vendor/lib64/libllvm-qgl.so
+7760702000	776073F000	O	rw-p	/vendor/lib64/libllvm-qgl.so
+776073F000	77607AA000	O	rw-p	[anon:.bss]
+77607BC000	77607BD000	O	---p	
+77607BD000	77607FF000	Ca	rw-p	[anon:scudo:secondary]
+77607FF000	7760800000	O	---p	
+7760800000	7763200000	O	---p	
+7763213000	7763233000	V	rw-s	/dev/kgsl-3d0
+7763233000	7763234000	O	---p	
+7763234000	77632B5000	Ca	rw-p	[anon:scudo:secondary]
+77632B5000	77632B6000	O	---p	
+77632B6000	77633B4000	O	r--p	/dev/binderfs/hwbinder
+77633B4000	77633B6000	O	r--p	/vendor/lib64/hw/gralloc.default.so
+77633B6000	77633B8000	Xs	r-xp	/vendor/lib64/hw/gralloc.default.so
+77633B8000	77633B9000	O	r--p	/vendor/lib64/hw/gralloc.default.so
+77633B9000	77633BA000	O	rw-p	/vendor/lib64/hw/gralloc.default.so
+77633BA000	77633DA000	V	rw-s	/dev/kgsl-3d0
+77633DA000	7763442000	A	rw-p	
+7763442000	7763540000	O	r--p	/dev/binderfs/hwbinder
+7763540000	7763560000	O	r--s	/dev/__properties__/u:object_r:zram_control_prop:s0
+7763560000	7763580000	O	r--s	/dev/__properties__/u:object_r:zram_config_prop:s0
+7763580000	77635A0000	O	r--s	/dev/__properties__/u:object_r:wifi_prop:s0
+77635A0000	77635C0000	O	r--s	/dev/__properties__/u:object_r:wifi_log_prop:s0
+77635C0000	77635E0000	O	r--s	/dev/__properties__/u:object_r:wifi_hal_prop:s0
+77635E0000	7763600000	O	r--s	/dev/__properties__/u:object_r:wifi_config_prop:s0
+7763600000	7763620000	O	r--s	/dev/__properties__/u:object_r:vts_status_prop:s0
+7763620000	7763640000	O	r--s	/dev/__properties__/u:object_r:vts_config_prop:s0
+7763640000	7763660000	O	r--s	/dev/__properties__/u:object_r:vold_prop:s0
+7763660000	7763680000	O	r--s	/dev/__properties__/u:object_r:vold_post_fs_data_prop:s0
+7763680000	77636A0000	O	r--s	/dev/__properties__/u:object_r:vold_config_prop:s0
+77636A0000	77636C0000	O	r--s	/dev/__properties__/u:object_r:virtualizationservice_prop:s0
+77636C0000	77636E0000	O	r--s	/dev/__properties__/u:object_r:virtual_ab_prop:s0
+77636E0000	7763700000	O	r--s	/dev/__properties__/u:object_r:verity_status_prop:s0
+7763700000	7763720000	O	r--s	/dev/__properties__/u:object_r:vendor_xrcb_prop:s0
+7763720000	7763740000	O	r--s	/dev/__properties__/u:object_r:vendor_xlat_prop:s0
+7763740000	7763760000	O	r--s	/dev/__properties__/u:object_r:vendor_wlc_public_prop:s0
+7763760000	7763780000	O	r--s	/dev/__properties__/u:object_r:vendor_wlc_prop:s0
+7763780000	77637A0000	O	r--s	/dev/__properties__/u:object_r:vendor_wigig_prop:s0
+77637A0000	77637C0000	O	r--s	/dev/__properties__/u:object_r:vendor_wigig_core_prop:s0
+77637C0000	77637E0000	O	r--s	/dev/__properties__/u:object_r:vendor_wifi_version:s0
+77637E0000	7763800000	O	r--s	/dev/__properties__/u:object_r:vendor_wifi_prop:s0
+7763800000	7763820000	O	r--s	/dev/__properties__/u:object_r:vendor_wfd_sys_prop:s0
+7763820000	7763840000	O	r--s	/dev/__properties__/u:object_r:vendor_wfd_sys_debug_prop:s0
+7763840000	7763860000	O	r--s	/dev/__properties__/u:object_r:vendor_wfd_service_prop:s0
+7763860000	7763880000	O	r--s	/dev/__properties__/u:object_r:vendor_video_prop:s0
+7763880000	77638A0000	O	r--s	/dev/__properties__/u:object_r:vendor_usb_prop:s0
+77638A0000	77638C0000	O	r--s	/dev/__properties__/u:object_r:vendor_time_service_prop:s0
+77638C0000	77638E0000	O	r--s	/dev/__properties__/u:object_r:vendor_tee_listener_prop:s0
+77638E0000	7763900000	O	r--s	/dev/__properties__/u:object_r:vendor_system_prop:s0
+7763900000	7763920000	O	r--s	/dev/__properties__/u:object_r:vendor_sys_video_prop:s0
+7763920000	7763940000	O	r--s	/dev/__properties__/u:object_r:vendor_sxr_prop:s0
+7763940000	7763960000	O	r--s	/dev/__properties__/u:object_r:vendor_ssr_prop:s0
+7763960000	7763980000	O	r--s	/dev/__properties__/u:object_r:vendor_spcomlib_prop:s0
+7763980000	77639A0000	O	r--s	/dev/__properties__/u:object_r:vendor_soc_name_prop:s0
+77639A0000	77639C0000	O	r--s	/dev/__properties__/u:object_r:vendor_soc_model_prop:s0
+77639C0000	77639E0000	O	r--s	/dev/__properties__/u:object_r:vendor_soc_id_prop:s0
+77639E0000	7763A00000	O	r--s	/dev/__properties__/u:object_r:vendor_slm_prop:s0
+7763A00000	7763A20000	O	r--s	/dev/__properties__/u:object_r:vendor_sensors_prop:s0
+7763A20000	7763A40000	O	r--s	/dev/__properties__/u:object_r:vendor_security_patch_level_prop:s0
+7763A40000	7763A60000	O	r--s	/dev/__properties__/u:object_r:vendor_scroll_prop:s0
+7763A60000	7763A80000	O	r--s	/dev/__properties__/u:object_r:vendor_reschedule_service_prop:s0
+7763A80000	7763AA0000	O	r--s	/dev/__properties__/u:object_r:vendor_ramdump_prop:s0
+7763AA0000	7763AC0000	O	r--s	/dev/__properties__/u:object_r:vendor_radio_prop:s0
+7763AC0000	7763AE0000	O	r--s	/dev/__properties__/u:object_r:vendor_qvrd_prop:s0
+7763AE0000	7763B00000	O	r--s	/dev/__properties__/u:object_r:vendor_qvrd_persist_prop:s0
+7763B00000	7763B20000	O	r--s	/dev/__properties__/u:object_r:vendor_qvr_prop:s0
+7763B20000	7763B40000	O	r--s	/dev/__properties__/u:object_r:vendor_qvr_persist_prop:s0
+7763B40000	7763B60000	O	r--s	/dev/__properties__/u:object_r:vendor_qvirtmgr_prop:s0
+7763B60000	7763B80000	O	r--s	/dev/__properties__/u:object_r:vendor_qtr_prop:s0
+7763B80000	7763BA0000	O	r--s	/dev/__properties__/u:object_r:vendor_qteeconnector_opti_prop:s0
+7763BA0000	7763BC0000	O	r--s	/dev/__properties__/u:object_r:vendor_qspm_prop:s0
+7763BC0000	7763BE0000	O	r--s	/dev/__properties__/u:object_r:vendor_qms_prop:s0
+7763BE0000	7763C00000	O	r--s	/dev/__properties__/u:object_r:vendor_qesdk_ready_prop:s0
+7763C00000	7763C20000	O	r--s	/dev/__properties__/u:object_r:vendor_qdcmss_prop:s0
+7763C20000	7763C40000	O	r--s	/dev/__properties__/u:object_r:vendor_qcc_prop:s0
+7763C40000	7763C60000	O	r--s	/dev/__properties__/u:object_r:vendor_qc_aon_prop:s0
+7763C60000	7763C80000	O	r--s	/dev/__properties__/u:object_r:vendor_procomp_prop:s0
+7763C80000	7763CA0000	O	r--s	/dev/__properties__/u:object_r:vendor_persist_tcm_prop:s0
+7763CA0000	7763CC0000	O	r--s	/dev/__properties__/u:object_r:vendor_persist_rcs_prop:s0
+7763CC0000	7763CE0000	O	r--s	/dev/__properties__/u:object_r:vendor_persist_camera_prop:s0
+7763CE0000	7763D00000	O	r--s	/dev/__properties__/u:object_r:vendor_per_mgr_state_prop:s0
+7763D00000	7763D20000	O	r--s	/dev/__properties__/u:object_r:vendor_pd_locater_dbg_prop:s0
+7763D20000	7763D40000	O	r--s	/dev/__properties__/u:object_r:vendor_pcie_prop:s0
+7763D40000	7763D60000	O	r--s	/dev/__properties__/u:object_r:vendor_pasr_prop:s0
+7763D60000	7763D80000	O	r--s	/dev/__properties__/u:object_r:vendor_nfc_prop:s0
+7763D80000	7763DA0000	O	r--s	/dev/__properties__/u:object_r:vendor_nfc_nq_prop:s0
+7763DA0000	7763DC0000	O	r--s	/dev/__properties__/u:object_r:vendor_mwqem_prop:s0
+7763DC0000	7763DE0000	O	r--s	/dev/__properties__/u:object_r:vendor_msm_irqbalance_prop:s0
+7763DE0000	7763E00000	O	r--s	/dev/__properties__/u:object_r:vendor_mpctl_prop:s0
+7763E00000	7763E20000	O	r--s	/dev/__properties__/u:object_r:vendor_modprobe_prop:s0
+7763E20000	7763E40000	O	r--s	/dev/__properties__/u:object_r:vendor_modem_diag_prop:s0
+7763E40000	7763E60000	O	r--s	/dev/__properties__/u:object_r:vendor_mmi_prop:s0
+7763E60000	7763E80000	O	r--s	/dev/__properties__/u:object_r:vendor_mm_video_prop:s0
+7763E80000	7763EA0000	O	r--s	/dev/__properties__/u:object_r:vendor_mm_parser_prop:s0
+7763EA0000	7763EC0000	O	r--s	/dev/__properties__/u:object_r:vendor_mm_osal_prop:s0
+7763EC0000	7763EE0000	O	r--s	/dev/__properties__/u:object_r:vendor_medsrv_set_64b:s0
+7763EE0000	7763F00000	O	r--s	/dev/__properties__/u:object_r:vendor_media_performance_class:s0
+7763F00000	7763F20000	O	r--s	/dev/__properties__/u:object_r:vendor_mdm_helper_prop:s0
+7763F20000	7763F40000	O	r--s	/dev/__properties__/u:object_r:vendor_location_prop:s0
+7763F40000	7763F60000	O	r--s	/dev/__properties__/u:object_r:vendor_km_strongbox_version_prop:s0
+7763F60000	7763F80000	O	r--s	/dev/__properties__/u:object_r:vendor_ipacm_prop:s0
+7763F80000	7763FA0000	O	r--s	/dev/__properties__/u:object_r:vendor_ipacm-diag_prop:s0
+7763FA0000	7763FC0000	O	r--s	/dev/__properties__/u:object_r:vendor_iop_prop:s0
+7763FC0000	7763FE0000	O	r--s	/dev/__properties__/u:object_r:vendor_ims_prop:s0
+7763FE0000	7764000000	O	r--s	/dev/__properties__/u:object_r:vendor_hvdcp_opti_prop:s0
+7764000000	7764020000	O	r--s	/dev/__properties__/u:object_r:vendor_gralloc_prop:s0
+7764020000	7764040000	O	r--s	/dev/__properties__/u:object_r:vendor_gpu_prop:s0
+7764040000	7764060000	O	r--s	/dev/__properties__/u:object_r:vendor_fst_prop:s0
+7764060000	7764080000	O	r--s	/dev/__properties__/u:object_r:vendor_face3d_producer_prop:s0
+7764080000	77640A0000	O	r--s	/dev/__properties__/u:object_r:vendor_exported_odm_prop:s0
+77640A0000	77640C0000	O	r--s	/dev/__properties__/u:object_r:vendor_ese_strongbox_prop:s0
+77640C0000	77640E0000	O	r--s	/dev/__properties__/u:object_r:vendor_ese_prop:s0
+77640E0000	7764100000	O	r--s	/dev/__properties__/u:object_r:vendor_dynamic_sensor_prop:s0
+7764100000	7764120000	O	r--s	/dev/__properties__/u:object_r:vendor_display_prop:s0
+7764120000	7764140000	O	r--s	/dev/__properties__/u:object_r:vendor_display_notch_prop:s0
+7764140000	7764160000	O	r--s	/dev/__properties__/u:object_r:vendor_disable_spu_prop:s0
+7764160000	7764180000	O	r--s	/dev/__properties__/u:object_r:vendor_default_prop:s0
+7764180000	77641A0000	O	r--s	/dev/__properties__/u:object_r:vendor_dcvs_prop:s0
+77641A0000	77641C0000	O	r--s	/dev/__properties__/u:object_r:vendor_dataqti_prop:s0
+77641C0000	77641E0000	O	r--s	/dev/__properties__/u:object_r:vendor_dataqdp_prop:s0
+77641E0000	7764200000	O	r--s	/dev/__properties__/u:object_r:vendor_dataadpl_prop:s0
+7764200000	7764220000	O	r--s	/dev/__properties__/u:object_r:vendor_data_shsusr_prop:s0
+7764220000	7764240000	O	r--s	/dev/__properties__/u:object_r:vendor_data_qmipriod_prop:s0
+7764240000	7764260000	O	r--s	/dev/__properties__/u:object_r:vendor_data_ko_prop:s0
+7764260000	7764280000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_vendor_wigigsvc_prop:s0
+7764280000	77642A0000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_vendor_rmt_storage_prop:s0
+77642A0000	77642C0000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_vendor_mmid_prop:s0
+77642C0000	77642E0000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_vendor_imsrcsservice_prop:s0
+77642E0000	7764300000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_vendor_hbtp_prop:s0
+7764300000	7764320000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_qmuxd_prop:s0
+7764320000	7764340000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_qcrild_prop:s0
+7764340000	7764360000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_port-bridge_prop:s0
+7764360000	7764380000	O	r--s	/dev/__properties__/u:object_r:vendor_ctl_netmgrd_prop:s0
+7764380000	77643A0000	O	r--s	/dev/__properties__/u:object_r:vendor_crash_detect_prop:s0
+77643A0000	77643C0000	O	r--s	/dev/__properties__/u:object_r:vendor_crash_cnt_prop:s0
+77643C0000	77643E0000	O	r--s	/dev/__properties__/u:object_r:vendor_core_ctl_prop:s0
+77643E0000	7764400000	O	r--s	/dev/__properties__/u:object_r:vendor_console_log_level_prop:s0
+7764400000	7764420000	O	r--s	/dev/__properties__/u:object_r:vendor_confqmaa:s0
+7764420000	7764440000	O	r--s	/dev/__properties__/u:object_r:vendor_cnd_vendor_prop:s0
+7764440000	7764460000	O	r--s	/dev/__properties__/u:object_r:vendor_cnd_prop:s0
+7764460000	7764480000	O	r--s	/dev/__properties__/u:object_r:vendor_cgroup_follow_prop:s0
+7764480000	77644A0000	O	r--s	/dev/__properties__/u:object_r:vendor_cap_configstore_dbg_prop:s0
+77644A0000	77644C0000	O	r--s	/dev/__properties__/u:object_r:vendor_camera_prop:s0
+77644C0000	77644E0000	O	r--s	/dev/__properties__/u:object_r:vendor_bservice_prop:s0
+77644E0000	7764500000	O	r--s	/dev/__properties__/u:object_r:vendor_bootreceiver_prop:s0
+7764500000	7764520000	O	r--s	/dev/__properties__/u:object_r:vendor_boot_mode_prop:s0
+7764520000	7764540000	O	r--s	/dev/__properties__/u:object_r:vendor_bluetooth_prop:s0
+7764540000	7764560000	O	r--s	/dev/__properties__/u:object_r:vendor_audio_ssr_prop:s0
+7764560000	7764580000	O	r--s	/dev/__properties__/u:object_r:vendor_audio_prop:s0
+7764580000	77645A0000	O	r--s	/dev/__properties__/u:object_r:vendor_alarm_boot_prop:s0
+77645A0000	77645C0000	O	r--s	/dev/__properties__/u:object_r:vendor_adsprpc_prop:s0
+77645C0000	77645E0000	O	r--s	/dev/__properties__/u:object_r:vehicle_hal_prop:s0
+77645E0000	7764600000	O	r--s	/dev/__properties__/u:object_r:userspace_reboot_test_prop:s0
+7764600000	7764620000	O	r--s	/dev/__properties__/u:object_r:userspace_reboot_log_prop:s0
+7764620000	7764640000	O	r--s	/dev/__properties__/u:object_r:userspace_reboot_exported_prop:s0
+7764640000	7764660000	O	r--s	/dev/__properties__/u:object_r:userspace_reboot_config_prop:s0
+7764660000	7764680000	O	r--s	/dev/__properties__/u:object_r:usb_prop:s0
+7764680000	77646A0000	O	r--s	/dev/__properties__/u:object_r:usb_control_prop:s0
+77646A0000	77646C0000	O	r--s	/dev/__properties__/u:object_r:usb_config_prop:s0
+77646C0000	77646E0000	O	r--s	/dev/__properties__/u:object_r:traced_perf_enabled_prop:s0
+77646E0000	7764700000	O	r--s	/dev/__properties__/u:object_r:traced_oome_heap_session_count_prop:s0
+7764700000	7764720000	O	r--s	/dev/__properties__/u:object_r:traced_lazy_prop:s0
+7764720000	7764740000	O	r--s	/dev/__properties__/u:object_r:traced_enabled_prop:s0
+7764740000	7764760000	O	r--s	/dev/__properties__/u:object_r:tombstone_config_prop:s0
+7764760000	7764780000	O	r--s	/dev/__properties__/u:object_r:time_prop:s0
+7764780000	77647A0000	O	r--s	/dev/__properties__/u:object_r:theme_prop:s0
+77647A0000	77647C0000	O	r--s	/dev/__properties__/u:object_r:test_harness_prop:s0
+77647C0000	77647E0000	O	r--s	/dev/__properties__/u:object_r:test_boot_reason_prop:s0
+77647E0000	7764800000	O	r--s	/dev/__properties__/u:object_r:telephony_status_prop:s0
+7764800000	7764820000	O	r--s	/dev/__properties__/u:object_r:systemsound_config_prop:s0
+7764820000	7764840000	O	r--s	/dev/__properties__/u:object_r:system_user_mode_emulation_prop:s0
+7764840000	7764860000	O	r--s	/dev/__properties__/u:object_r:system_trace_prop:s0
+7764860000	7764880000	O	r--s	/dev/__properties__/u:object_r:system_lmk_prop:s0
+7764880000	77648A0000	O	r--s	/dev/__properties__/u:object_r:system_jvmti_agent_prop:s0
+77648A0000	77648C0000	O	r--s	/dev/__properties__/u:object_r:system_boot_reason_prop:s0
+77648C0000	77648E0000	O	r--s	/dev/__properties__/u:object_r:system_adbd_prop:s0
+77648E0000	7764900000	O	r--s	/dev/__properties__/u:object_r:suspend_prop:s0
+7764900000	7764920000	O	r--s	/dev/__properties__/u:object_r:surfaceflinger_display_prop:s0
+7764920000	7764940000	O	r--s	/dev/__properties__/u:object_r:surfaceflinger_color_prop:s0
+7764940000	7764960000	O	r--s	/dev/__properties__/u:object_r:storagemanager_config_prop:s0
+7764960000	7764980000	O	r--s	/dev/__properties__/u:object_r:storage_config_prop:s0
+7764980000	77649A0000	O	r--s	/dev/__properties__/u:object_r:sqlite_log_prop:s0
+77649A0000	77649C0000	O	r--s	/dev/__properties__/u:object_r:socket_hook_prop:s0
+77649C0000	77649E0000	O	r--s	/dev/__properties__/u:object_r:snapuserd_prop:s0
+77649E0000	7764A00000	O	r--s	/dev/__properties__/u:object_r:smart_idle_maint_enabled_prop:s0
+7764A00000	7764A20000	O	r--s	/dev/__properties__/u:object_r:shell_prop:s0
+7764A20000	7764A40000	O	r--s	/dev/__properties__/u:object_r:setupwizard_prop:s0
+7764A40000	7764A60000	O	r--s	/dev/__properties__/u:object_r:serialno_prop:s0
+7764A60000	7764A80000	O	r--s	/dev/__properties__/u:object_r:sendbug_config_prop:s0
+7764A80000	7764AA0000	O	r--s	/dev/__properties__/u:object_r:safemode_prop:s0
+7764AA0000	7764AC0000	O	r--s	/dev/__properties__/u:object_r:rollback_test_prop:s0
+7764AC0000	7764AE0000	O	r--s	/dev/__properties__/u:object_r:retaildemo_prop:s0
+7764AE0000	7764B00000	O	r--s	/dev/__properties__/u:object_r:restorecon_prop:s0
+7764B00000	7764B20000	O	r--s	/dev/__properties__/u:object_r:remote_prov_prop:s0
+7764B20000	7764B40000	O	r--s	/dev/__properties__/u:object_r:recovery_config_prop:s0
+7764B40000	7764B60000	O	r--s	/dev/__properties__/u:object_r:rebootescrow_hal_prop:s0
+7764B60000	7764B80000	O	r--s	/dev/__properties__/u:object_r:radio_cdma_ecm_prop:s0
+7764B80000	7764BA0000	O	r--s	/dev/__properties__/u:object_r:qemu_hw_prop:s0
+7764BA0000	7764BC0000	O	r--s	/dev/__properties__/u:object_r:provisioned_prop:s0
+7764BC0000	7764BE0000	O	r--s	/dev/__properties__/u:object_r:property_service_version_prop:s0
+7764BE0000	7764C00000	O	r--s	/dev/__properties__/u:object_r:profcollectd_node_id_prop:s0
+7764C00000	7764C20000	O	r--s	/dev/__properties__/u:object_r:powerctl_prop:s0
+7764C20000	7764C40000	O	r--s	/dev/__properties__/u:object_r:power_debug_prop:s0
+7764C40000	7764C60000	O	r--s	/dev/__properties__/u:object_r:pm_prop:s0
+7764C60000	7764C80000	O	r--s	/dev/__properties__/u:object_r:persistent_properties_ready_prop:s0
+7764C80000	7764CA0000	O	r--s	/dev/__properties__/u:object_r:persist_vendor_debug_wifi_prop:s0
+7764CA0000	7764CC0000	O	r--s	/dev/__properties__/u:object_r:perf_drop_caches_prop:s0
+7764CC0000	7764CE0000	O	r--s	/dev/__properties__/u:object_r:pan_result_prop:s0
+7764CE0000	7764D00000	O	r--s	/dev/__properties__/u:object_r:overlay_prop:s0
+7764D00000	7764D20000	O	r--s	/dev/__properties__/u:object_r:ota_prop:s0
+7764D20000	7764D40000	O	r--s	/dev/__properties__/u:object_r:oem_unlock_prop:s0
+7764D40000	7764D60000	O	r--s	/dev/__properties__/u:object_r:nnapi_ext_deny_product_prop:s0
+7764D60000	7764D80000	O	r--s	/dev/__properties__/u:object_r:nfc_prop:s0
+7764D80000	7764DA0000	O	r--s	/dev/__properties__/u:object_r:netd_stable_secret_prop:s0
+7764DA0000	7764DC0000	O	r--s	/dev/__properties__/u:object_r:net_radio_prop:s0
+7764DC0000	7764DE0000	O	r--s	/dev/__properties__/u:object_r:net_dns_prop:s0
+7764DE0000	7764E00000	O	r--s	/dev/__properties__/u:object_r:net_connectivity_prop:s0
+7764E00000	7764E20000	O	r--s	/dev/__properties__/u:object_r:net_464xlat_fromvendor_prop:s0
+7764E20000	7764E40000	O	r--s	/dev/__properties__/u:object_r:module_sdkextensions_prop:s0
+7764E40000	7764E60000	O	r--s	/dev/__properties__/u:object_r:mock_ota_prop:s0
+7764E60000	7764E80000	O	r--s	/dev/__properties__/u:object_r:mmc_prop:s0
+7764E80000	7764EA0000	O	r--s	/dev/__properties__/u:object_r:mm_events_config_prop:s0
+7764EA0000	7764EC0000	O	r--s	/dev/__properties__/u:object_r:mediadrm_config_prop:s0
+7764EC0000	7764EE0000	O	r--s	/dev/__properties__/u:object_r:media_config_prop:s0
+7764EE0000	7764F00000	O	r--s	/dev/__properties__/u:object_r:lpdumpd_prop:s0
+7764F00000	7764F20000	O	r--s	/dev/__properties__/u:object_r:lowpan_prop:s0
+7764F20000	7764F40000	O	r--s	/dev/__properties__/u:object_r:lower_kptr_restrict_prop:s0
+7764F40000	7764F60000	O	r--s	/dev/__properties__/u:object_r:logpersistd_logging_prop:s0
+7764F60000	7764F80000	O	r--s	/dev/__properties__/u:object_r:logd_prop:s0
+7764F80000	7764FA0000	O	r--s	/dev/__properties__/u:object_r:localization_prop:s0
+7764FA0000	7764FC0000	O	r--s	/dev/__properties__/u:object_r:lmkd_prop:s0
+7764FC0000	7764FE0000	O	r--s	/dev/__properties__/u:object_r:llkd_prop:s0
+7764FE0000	7765000000	O	r--s	/dev/__properties__/u:object_r:last_boot_reason_prop:s0
+7765000000	7765020000	O	r--s	/dev/__properties__/u:object_r:keystore_listen_prop:s0
+7765020000	7765040000	O	r--s	/dev/__properties__/u:object_r:keystore_crash_prop:s0
+7765040000	7765060000	O	r--s	/dev/__properties__/u:object_r:keyguard_config_prop:s0
+7765060000	7765F66000	O	---p	
+7765F66000	7765F68000	A	rw-p	
+7765F68000	7766060000	O	---p	
+7766060000	7766080000	O	r--s	/dev/__properties__/u:object_r:init_svc_debug_prop:s0
+7766080000	77660A0000	O	r--s	/dev/__properties__/u:object_r:init_service_status_prop:s0
+77660A0000	77660C0000	O	r--s	/dev/__properties__/u:object_r:init_service_status_private_prop:s0
+77660C0000	77660E0000	O	r--s	/dev/__properties__/u:object_r:init_perf_lsm_hooks_prop:s0
+77660E0000	7766100000	O	r--s	/dev/__properties__/u:object_r:incremental_prop:s0
+7766100000	7766120000	O	r--s	/dev/__properties__/u:object_r:hypervisor_prop:s0
+7766120000	7766140000	O	r--s	/dev/__properties__/u:object_r:hwservicemanager_prop:s0
+7766140000	7766160000	O	r--s	/dev/__properties__/u:object_r:heapprofd_enabled_prop:s0
+7766160000	7766180000	O	r--s	/dev/__properties__/u:object_r:hal_instrumentation_prop:s0
+7766180000	77661A0000	O	r--s	/dev/__properties__/u:object_r:hal_dumpstate_config_prop:s0
+77661A0000	77661C0000	O	r--s	/dev/__properties__/u:object_r:gsid_prop:s0
+77661C0000	77661E0000	O	r--s	/dev/__properties__/u:object_r:gesture_prop:s0
+77661E0000	7766200000	O	r--s	/dev/__properties__/u:object_r:framework_watchdog_config_prop:s0
+7766200000	7766220000	O	r--s	/dev/__properties__/u:object_r:firstboot_prop:s0
+7766220000	7766240000	O	r--s	/dev/__properties__/u:object_r:ffs_control_prop:s0
+7766240000	7766260000	O	r--s	/dev/__properties__/u:object_r:ffs_config_prop:s0
+7766260000	7766280000	O	r--s	/dev/__properties__/u:object_r:fastbootd_protocol_prop:s0
+7766280000	77662A0000	O	r--s	/dev/__properties__/u:object_r:exported_pm_prop:s0
+77662A0000	77662C0000	O	r--s	/dev/__properties__/u:object_r:exported_overlay_prop:s0
+77662C0000	77662E0000	O	r--s	/dev/__properties__/u:object_r:exported_dumpstate_prop:s0
+77662E0000	7766300000	O	r--s	/dev/__properties__/u:object_r:exported_bluetooth_prop:s0
+7766300000	7766320000	O	r--s	/dev/__properties__/u:object_r:exported3_system_prop:s0
+7766320000	7766340000	O	r--s	/dev/__properties__/u:object_r:dynamic_system_prop:s0
+7766340000	7766360000	O	r--s	/dev/__properties__/u:object_r:dumpstate_prop:s0
+7766360000	7766380000	O	r--s	/dev/__properties__/u:object_r:dumpstate_options_prop:s0
+7766380000	77663A0000	O	r--s	/dev/__properties__/u:object_r:drm_service_config_prop:s0
+77663A0000	77663C0000	O	r--s	/dev/__properties__/u:object_r:dmesgd_start_prop:s0
+77663C0000	77663E0000	O	r--s	/dev/__properties__/u:object_r:dhcp_prop:s0
+77663E0000	7766400000	O	r--s	/dev/__properties__/u:object_r:device_logging_prop:s0
+7766400000	7766420000	O	r--s	/dev/__properties__/u:object_r:device_config_window_manager_native_boot_prop:s0
+7766420000	7766440000	O	r--s	/dev/__properties__/u:object_r:device_config_virtualization_framework_native_prop:s0
+7766440000	7766460000	O	r--s	/dev/__properties__/u:object_r:device_config_vendor_system_native_prop:s0
+7766460000	7766480000	O	r--s	/dev/__properties__/u:object_r:device_config_vendor_system_native_boot_prop:s0
+7766480000	77664A0000	O	r--s	/dev/__properties__/u:object_r:device_config_sys_traced_prop:s0
+77664A0000	77664C0000	O	r--s	/dev/__properties__/u:object_r:device_config_swcodec_native_prop:s0
+77664C0000	77664E0000	O	r--s	/dev/__properties__/u:object_r:device_config_surface_flinger_native_boot_prop:s0
+77664E0000	7766500000	O	r--s	/dev/__properties__/u:object_r:device_config_storage_native_boot_prop:s0
+7766500000	7766520000	O	r--s	/dev/__properties__/u:object_r:device_config_statsd_native_prop:s0
+7766520000	7766540000	O	r--s	/dev/__properties__/u:object_r:device_config_statsd_native_boot_prop:s0
+7766540000	7766560000	O	r--s	/dev/__properties__/u:object_r:device_config_reset_performed_prop:s0
+7766560000	7766580000	O	r--s	/dev/__properties__/u:object_r:device_config_profcollect_native_boot_prop:s0
+7766580000	77665A0000	O	r--s	/dev/__properties__/u:object_r:device_config_nnapi_native_prop:s0
+77665A0000	77665C0000	O	r--s	/dev/__properties__/u:object_r:device_config_netd_native_prop:s0
+77665C0000	77665E0000	O	r--s	/dev/__properties__/u:object_r:device_config_mglru_native_prop:s0
+77665E0000	7766600000	O	r--s	/dev/__properties__/u:object_r:device_config_media_native_prop:s0
+7766600000	7766722000	O	r--p	/vendor/lib64/hw/vulkan.adreno.so
+7766722000	77669A7000	Xs	r-xp	/vendor/lib64/hw/vulkan.adreno.so
+77669A7000	77669BC000	O	r--p	/vendor/lib64/hw/vulkan.adreno.so
+77669BC000	77669E4000	O	rw-p	/vendor/lib64/hw/vulkan.adreno.so
+77669E4000	77669FB000	O	rw-p	[anon:.bss]
+7766A00000	7767E00000	O	---p	
+7767E0F000	7767E2F000	O	r--s	/dev/__properties__/u:object_r:device_config_lmkd_native_prop:s0
+7767E2F000	7767E4F000	O	r--s	/dev/__properties__/u:object_r:device_config_input_native_boot_prop:s0
+7767E4F000	7767E6F000	O	r--s	/dev/__properties__/u:object_r:device_config_connectivity_prop:s0
+7767E6F000	7767E70000	O	---p	
+7767E70000	7767F6C000	O	rw-p	[anon:stack_and_tls:19891]
+7767F6C000	7767F6E000	O	---p	
+7767F6E000	7768231000	Ca	rw-p	[anon:scudo:secondary]
+7768231000	7768233000	O	---p	
+7768233000	77682CC000	Ca	rw-p	[anon:scudo:secondary]
+77682CC000	77682CD000	O	---p	
+77682CD000	7768CC0000	O	---p	
+7768CC0000	7768CC2000	A	rw-p	
+7768CC2000	776A0F6000	O	---p	
+776A0F6000	776A0F8000	A	rw-p	
+776A0F8000	776A2CD000	O	---p	
+776A2CD000	776A2CE000	O	---p	
+776A2CE000	776A2CF000	O	---p	[anon:stack_and_tls:19791]
+776A2CF000	776A3D6000	O	rw-p	[anon:stack_and_tls:19791]
+776A3D6000	776A3D8000	O	---p	
+776A3D8000	776A3D9000	O	---p	[anon:stack_and_tls:19792]
+776A3D9000	776A4D4000	O	rw-p	[anon:stack_and_tls:19792]
+776A4D4000	776A4D5000	O	---p	
+776A4D5000	776A4E0000	O	r--p	/system_ext/lib64/libpenguin_impl.so
+776A4E0000	776A4F4000	Xs	r-xp	/system_ext/lib64/libpenguin_impl.so
+776A4F4000	776A4F6000	O	r--p	/system_ext/lib64/libpenguin_impl.so
+776A4F6000	776A4F7000	O	rw-p	/system_ext/lib64/libpenguin_impl.so
+776A509000	776A529000	O	r--s	/dev/__properties__/u:object_r:device_config_configuration_prop:s0
+776A529000	776A549000	O	r--s	/dev/__properties__/u:object_r:device_config_boot_count_prop:s0
+776A549000	776A6BA000	O	---p	
+776A6BA000	776A6BC000	A	rw-p	
+776A6BC000	776B549000	O	---p	
+776B549000	776B54A000	O	---p	
+776B54A000	776B646000	O	rw-p	[anon:stack_and_tls:19790]
+776B646000	776B647000	O	---p	
+776B647000	776C1D2000	O	---p	
+776C1D2000	776C1D4000	A	rw-p	
+776C1D4000	776C647000	O	---p	
+776C647000	776D8C4000	Xa	r-xp	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/lib/arm64/libretroarch-activity.so
+776D8C4000	776DA15000	Cd	r--p	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/lib/arm64/libretroarch-activity.so
+776DA15000	776DA22000	Cd	rw-p	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/lib/arm64/libretroarch-activity.so
+776DA22000	776DB33000	Cb	rw-p	[anon:.bss]
+776DB44000	776DB64000	O	r--s	/dev/__properties__/u:object_r:device_config_activity_manager_native_boot_prop:s0
+776DB64000	776DB84000	O	r--s	/dev/__properties__/u:object_r:debuggerd_prop:s0
+776DB84000	776DB85000	O	r--p	/system_ext/lib64/libpenguin.so
+776DB85000	776DB87000	Xs	r-xp	/system_ext/lib64/libpenguin.so
+776DB87000	776DB88000	O	r--p	/system_ext/lib64/libpenguin.so
+776DB88000	776DB89000	O	rw-p	/system_ext/lib64/libpenguin.so
+776DB8D000	776DBAD000	O	r--s	/dev/__properties__/u:object_r:debugfs_restriction_prop:s0
+776DBAD000	776DBCD000	O	r--s	/dev/__properties__/u:object_r:dck_prop:s0
+776DBCD000	776DBCF000	O	r--p	/data/dalvik-cache/arm64/system@framework@QXPerformance.jar@classes.dex
+776DBCF000	776DBD2000	O	rw-p	/data/dalvik-cache/arm64/system@framework@QXPerformance.jar@classes.vdex
+776DBD2000	776DBD3000	O	r--p	/data/dalvik-cache/arm64/system@framework@QXPerformance.jar@classes.dex
+776DBD3000	776DBD4000	O	rw-p	/data/dalvik-cache/arm64/system@framework@QXPerformance.jar@classes.dex
+776DBE0000	776DC00000	O	r--s	/dev/__properties__/u:object_r:dalvik_prop:s0
+776DC00000	7770200000	O	---p	
+7770209000	777084E000	O	---p	
+777084E000	7770850000	A	rw-p	
+7770850000	7771209000	O	---p	
+7771209000	777120A000	O	---p	
+777120A000	777120B000	O	---p	[anon:stack_and_tls:19775]
+777120B000	7771312000	O	rw-p	[anon:stack_and_tls:19775]
+7771312000	7771313000	O	---p	
+7771313000	7771B80000	O	---p	
+7771B80000	7771B82000	A	rw-p	
+7771B82000	7772313000	O	---p	
+7772313000	7772314000	O	---p	
+7772314000	7772315000	O	---p	[anon:stack_and_tls:19776]
+7772315000	7772410000	O	rw-p	[anon:stack_and_tls:19776]
+7772410000	7772412000	O	---p	
+7772412000	7772413000	O	---p	[anon:stack_and_tls:19769]
+7772413000	777250E000	O	rw-p	[anon:stack_and_tls:19769]
+777250E000	777250F000	O	---p	
+777250F000	7773242000	O	---p	
+7773242000	7773244000	A	rw-p	
+7773244000	777350F000	O	---p	
+777350F000	7773511000	O	r--p	/apex/com.android.tethering/lib64/libframework-connectivity-jni.so
+7773511000	7773513000	Xs	r-xp	/apex/com.android.tethering/lib64/libframework-connectivity-jni.so
+7773513000	7773514000	O	r--p	/apex/com.android.tethering/lib64/libframework-connectivity-jni.so
+7773514000	7773515000	O	rw-p	/apex/com.android.tethering/lib64/libframework-connectivity-jni.so
+777351B000	777353B000	O	r--s	/dev/__properties__/u:object_r:ctl_tcmd_prop:s0
+777353B000	777355B000	O	r--s	/dev/__properties__/u:object_r:ctl_stop_prop:s0
+777355B000	7773670000	O	r--s	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/base.apk
+7773670000	7773671000	O	---p	
+7773671000	7773672000	O	---p	[anon:stack_and_tls:19766]
+7773672000	777376D000	O	rw-p	[anon:stack_and_tls:19766]
+777376D000	777376E000	O	---p	
+777376E000	7773770000	O	r--p	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/oat/arm64/base.odex
+7773770000	777377E000	O	rw-p	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/oat/arm64/base.vdex
+777377E000	777377F000	O	r--p	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/oat/arm64/base.odex
+777377F000	7773780000	O	rw-p	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/oat/arm64/base.odex
+7773796000	7773817000	As	r--s	/dev/ashmem/fontMap (deleted)
+7773817000	7773AAE000	O	---p	
+7773AAE000	7773AB0000	A	rw-p	
+7773AB0000	7774817000	O	---p	
+7774817000	7774818000	O	---p	
+7774818000	7774819000	O	---p	[anon:stack_and_tls:19762]
+7774819000	7774914000	O	rw-p	[anon:stack_and_tls:19762]
+7774914000	7774915000	O	---p	
+7774915000	7775798000	O	---p	
+7775798000	777579A000	A	rw-p	
+777579A000	7775915000	O	---p	
+7775915000	7775916000	O	---p	
+7775916000	7775917000	O	---p	[anon:stack_and_tls:19761]
+7775917000	7775A12000	O	rw-p	[anon:stack_and_tls:19761]
+7775A12000	7775A13000	O	---p	
+7775A13000	7775B11000	O	r--p	/dev/binderfs/binder
+7775B11000	7775B9A000	O	---p	
+7775B9A000	7775B9C000	A	rw-p	
+7775B9C000	77777F8000	O	---p	
+77777F8000	77777FA000	A	rw-p	
+77777FA000	7778742000	O	---p	
+7778742000	7778744000	A	rw-p	
+7778744000	7779986000	O	---p	
+7779986000	7779988000	A	rw-p	
+7779988000	7779D46000	O	---p	
+7779D46000	7779D48000	A	rw-p	
+7779D48000	777AB11000	O	---p	
+777AB11000	777AB12000	O	---p	
+777AB12000	777AB13000	O	---p	[anon:stack_and_tls:19757]
+777AB13000	777AC1A000	O	rw-p	[anon:stack_and_tls:19757]
+777AC1A000	777AC1C000	O	---p	
+777AC1C000	777AC1D000	O	---p	[anon:stack_and_tls:19756]
+777AC1D000	777AD24000	O	rw-p	[anon:stack_and_tls:19756]
+777AD24000	777AD26000	O	---p	
+777AD26000	777AD27000	O	---p	[anon:stack_and_tls:19755]
+777AD27000	777AE2E000	O	rw-p	[anon:stack_and_tls:19755]
+777AE2E000	777AE30000	O	---p	
+777AE30000	777AE31000	O	---p	[anon:stack_and_tls:19754]
+777AE31000	777AF38000	O	rw-p	[anon:stack_and_tls:19754]
+777AF38000	777AF39000	O	---p	
+777AF3D000	777AF9A000	V	rw-s	/dev/kgsl-3d0
+777AF9A000	777AFF7000	V	rw-s	/dev/kgsl-3d0
+777AFF7000	777B054000	V	rw-s	/dev/kgsl-3d0
+777B054000	777B0B1000	V	rw-s	/dev/kgsl-3d0
+777B0B1000	777B10E000	V	rw-s	/dev/kgsl-3d0
+777B10E000	777B16B000	V	rw-s	/dev/kgsl-3d0
+777B16B000	777B1C8000	V	rw-s	/dev/kgsl-3d0
+777B1C8000	777B225000	V	rw-s	/dev/kgsl-3d0
+777B225000	777B282000	V	rw-s	/dev/kgsl-3d0
+777B282000	777B2DF000	V	rw-s	/dev/kgsl-3d0
+777B2DF000	777B33C000	V	rw-s	/dev/kgsl-3d0
+777B33C000	777B399000	V	rw-s	/dev/kgsl-3d0
+777B399000	777B3F6000	V	rw-s	/dev/kgsl-3d0
+777B3F6000	777B453000	V	rw-s	/dev/kgsl-3d0
+777B453000	777B4B0000	V	rw-s	/dev/kgsl-3d0
+777B4B0000	777B50D000	V	rw-s	/dev/kgsl-3d0
+777B50D000	777B56A000	V	rw-s	/dev/kgsl-3d0
+777B56A000	777B5C7000	V	rw-s	/dev/kgsl-3d0
+777B5C7000	777B624000	V	rw-s	/dev/kgsl-3d0
+777B624000	777B681000	V	rw-s	/dev/kgsl-3d0
+777B681000	777B6DE000	V	rw-s	/dev/kgsl-3d0
+777B6DE000	777B73B000	V	rw-s	/dev/kgsl-3d0
+777B73B000	777B798000	V	rw-s	/dev/kgsl-3d0
+777B798000	777B7F5000	V	rw-s	/dev/kgsl-3d0
+777B7F5000	777B852000	V	rw-s	/dev/kgsl-3d0
+777B852000	777B8AF000	V	rw-s	/dev/kgsl-3d0
+777B8AF000	777B90C000	V	rw-s	/dev/kgsl-3d0
+777B90C000	777B969000	V	rw-s	/dev/kgsl-3d0
+777B969000	777B9C6000	V	rw-s	/dev/kgsl-3d0
+777B9C6000	777BA23000	V	rw-s	/dev/kgsl-3d0
+777BA23000	777BA80000	V	rw-s	/dev/kgsl-3d0
+777BA80000	777BADD000	V	rw-s	/dev/kgsl-3d0
+777BADD000	777BB3A000	V	rw-s	/dev/kgsl-3d0
+777BB3A000	777BB97000	V	rw-s	/dev/kgsl-3d0
+777BB97000	777BBF4000	V	rw-s	/dev/kgsl-3d0
+777BBF4000	777BC51000	V	rw-s	/dev/kgsl-3d0
+777BC51000	777BCAE000	V	rw-s	/dev/kgsl-3d0
+777BCAE000	777BD0B000	V	rw-s	/dev/kgsl-3d0
+777BD0B000	777BD68000	V	rw-s	/dev/kgsl-3d0
+777BD68000	777BDC5000	V	rw-s	/dev/kgsl-3d0
+777BDC5000	777BE22000	V	rw-s	/dev/kgsl-3d0
+777BE22000	777BE7F000	V	rw-s	/dev/kgsl-3d0
+777BE7F000	777BEDC000	V	rw-s	/dev/kgsl-3d0
+777BEDC000	777BF39000	V	rw-s	/dev/kgsl-3d0
+777BF39000	77BBF39000	O	---p	[anon:libwebview reservation]
+77BBF39000	77BBF3A000	O	r--p	/system/lib64/libwebviewchromium_loader.so
+77BBF3A000	77BBF3B000	Xs	r-xp	/system/lib64/libwebviewchromium_loader.so
+77BBF3B000	77BBF3C000	O	r--p	/system/lib64/libwebviewchromium_loader.so
+77BBF3C000	77BBF3D000	O	rw-p	/system/lib64/libwebviewchromium_loader.so
+77BBF45000	77BBF65000	O	r--s	/dev/__properties__/u:object_r:ctl_start_prop:s0
+77BBF65000	77BBF6F000	O	r--p	/system_ext/lib64/vendor.qti.hardware.iop@2.0.so
+77BBF6F000	77BBF7B000	Xs	r-xp	/system_ext/lib64/vendor.qti.hardware.iop@2.0.so
+77BBF7B000	77BBF7D000	O	r--p	/system_ext/lib64/vendor.qti.hardware.iop@2.0.so
+77BBF7D000	77BBF7E000	O	rw-p	/system_ext/lib64/vendor.qti.hardware.iop@2.0.so
+77BBF95000	77BBF98000	O	r--p	/system_ext/lib64/libqti_performance.so
+77BBF98000	77BBF9C000	Xs	r-xp	/system_ext/lib64/libqti_performance.so
+77BBF9C000	77BBF9D000	O	r--p	/system_ext/lib64/libqti_performance.so
+77BBF9D000	77BBF9E000	O	rw-p	/system_ext/lib64/libqti_performance.so
+77BBFB6000	77BBFD6000	O	r--s	/dev/__properties__/u:object_r:ctl_snapuserd_prop:s0
+77BBFD6000	77BBFDB000	O	r--p	/system/lib64/libcompiler_rt.so
+77BBFDB000	77BBFE3000	Xs	r-xp	/system/lib64/libcompiler_rt.so
+77BBFE3000	77BBFE4000	O	r--p	/system/lib64/libcompiler_rt.so
+77BBFFD000	77BC01D000	O	r--s	/dev/__properties__/u:object_r:ctl_sigstop_prop:s0
+77BC01D000	77BC16B000	O	r--p	/vendor/lib64/egl/libGLESv2_adreno.so
+77BC16B000	77BC544000	Xs	r-xp	/vendor/lib64/egl/libGLESv2_adreno.so
+77BC544000	77BC554000	O	r--p	/vendor/lib64/egl/libGLESv2_adreno.so
+77BC554000	77BC55A000	O	rw-p	/vendor/lib64/egl/libGLESv2_adreno.so
+77BC55A000	77BC580000	O	rw-p	[anon:.bss]
+77BC58F000	77BC5AF000	O	r--s	/dev/__properties__/u:object_r:ctl_rildaemon_prop:s0
+77BC5AF000	77BC5CF000	O	r--s	/dev/__properties__/u:object_r:ctl_restart_prop:s0
+77BC5CF000	77BC5D6000	O	r--p	/vendor/lib64/egl/eglSubDriverAndroid.so
+77BC5D6000	77BC5E5000	Xs	r-xp	/vendor/lib64/egl/eglSubDriverAndroid.so
+77BC5E5000	77BC5E7000	O	r--p	/vendor/lib64/egl/eglSubDriverAndroid.so
+77BC5E7000	77BC5E8000	O	rw-p	/vendor/lib64/egl/eglSubDriverAndroid.so
+77BC5E8000	77BC5EB000	O	rw-p	[anon:.bss]
+77BC600000	77BCE00000	O	---p	
+77BCE0D000	77BCED3000	O	r--p	/vendor/lib64/libgsl.so
+77BCED3000	77BD02D000	Xs	r-xp	/vendor/lib64/libgsl.so
+77BD02D000	77BD02E000	O	r--p	/vendor/lib64/libgsl.so
+77BD02E000	77BD02F000	O	rw-p	/vendor/lib64/libgsl.so
+77BD02F000	77BD030000	O	rw-p	[anon:.bss]
+77BD03B000	77BD05B000	O	r--s	/dev/__properties__/u:object_r:ctl_odsign_prop:s0
+77BD05B000	77BD07B000	O	r--s	/dev/__properties__/u:object_r:ctl_mediatranscoding_prop:s0
+77BD07B000	77BD09B000	O	r--s	/dev/__properties__/u:object_r:ctl_mdnsd_prop:s0
+77BD09B000	77BD0DC000	O	r--p	/vendor/lib64/libllvm-glnext.so
+77BD0DC000	77BD1A3000	Xs	r-xp	/vendor/lib64/libllvm-glnext.so
+77BD1A3000	77BD1A7000	O	r--p	/vendor/lib64/libllvm-glnext.so
+77BD1A7000	77BD1B8000	O	rw-p	/vendor/lib64/libllvm-glnext.so
+77BD1B8000	77BD1E3000	O	rw-p	[anon:.bss]
+77BD200000	77BF200000	O	---p	
+77BF21B000	77BF23B000	O	r--s	/dev/__properties__/u:object_r:ctl_interface_stop_prop:s0
+77BF23B000	77BF25B000	O	r--s	/dev/__properties__/u:object_r:ctl_interface_start_prop:s0
+77BF25B000	77BF26A000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapper@2.0.so
+77BF26A000	77BF279000	Xs	r-xp	/vendor/lib64/vendor.qti.hardware.display.mapper@2.0.so
+77BF279000	77BF27C000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapper@2.0.so
+77BF27C000	77BF27D000	O	rw-p	/vendor/lib64/vendor.qti.hardware.display.mapper@2.0.so
+77BF280000	77BF292000	O	r--p	/vendor/lib64/egl/libGLESv1_CM_adreno.so
+77BF292000	77BF2BD000	Xs	r-xp	/vendor/lib64/egl/libGLESv1_CM_adreno.so
+77BF2BD000	77BF2BE000	O	r--p	/vendor/lib64/egl/libGLESv1_CM_adreno.so
+77BF2BE000	77BF2BF000	O	rw-p	/vendor/lib64/egl/libGLESv1_CM_adreno.so
+77BF2BF000	77BF2C0000	O	rw-p	[anon:.bss]
+77BF2C5000	77BF2CA000	O	r--p	/vendor/lib64/egl/libEGL_adreno.so
+77BF2CA000	77BF2CF000	Xs	r-xp	/vendor/lib64/egl/libEGL_adreno.so
+77BF2CF000	77BF2D0000	O	r--p	/vendor/lib64/egl/libEGL_adreno.so
+77BF2D0000	77BF2D1000	O	rw-p	/vendor/lib64/egl/libEGL_adreno.so
+77BF2DF000	77BF2FF000	O	r--s	/dev/__properties__/u:object_r:ctl_interface_restart_prop:s0
+77BF2FF000	77BF31F000	O	r--s	/dev/__properties__/u:object_r:ctl_gsid_prop:s0
+77BF31F000	77BF327000	O	r--p	/apex/com.android.vndk.v33/lib64/libz.so
+77BF327000	77BF337000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libz.so
+77BF337000	77BF338000	O	r--p	/apex/com.android.vndk.v33/lib64/libz.so
+77BF338000	77BF339000	O	rw-p	/apex/com.android.vndk.v33/lib64/libz.so
+77BF345000	77BF34D000	O	r--p	/vendor/lib64/libadreno_utils.so
+77BF34D000	77BF35D000	Xs	r-xp	/vendor/lib64/libadreno_utils.so
+77BF35D000	77BF35E000	O	r--p	/vendor/lib64/libadreno_utils.so
+77BF35E000	77BF35F000	O	rw-p	/vendor/lib64/libadreno_utils.so
+77BF35F000	77BF361000	O	rw-p	[anon:.bss]
+77BF362000	77BF382000	O	r--s	/dev/__properties__/u:object_r:ctl_fuse_prop:s0
+77BF382000	77BF38D000	O	r--p	/vendor/lib64/hw/android.hardware.graphics.mapper@4.0-impl-qti-display.so
+77BF38D000	77BF397000	Xs	r-xp	/vendor/lib64/hw/android.hardware.graphics.mapper@4.0-impl-qti-display.so
+77BF397000	77BF399000	O	r--p	/vendor/lib64/hw/android.hardware.graphics.mapper@4.0-impl-qti-display.so
+77BF399000	77BF39A000	O	rw-p	/vendor/lib64/hw/android.hardware.graphics.mapper@4.0-impl-qti-display.so
+77BF39A000	77BF39B000	O	rw-p	[anon:.bss]
+77BF3B9000	77BF3D9000	O	r--s	/dev/__properties__/u:object_r:ctl_dumpstate_prop:s0
+77BF3D9000	77BF3DD000	O	r--p	/vendor/lib64/libvmmem.so
+77BF3DD000	77BF3E2000	Xs	r-xp	/vendor/lib64/libvmmem.so
+77BF3E2000	77BF3E3000	O	r--p	/vendor/lib64/libvmmem.so
+77BF3E3000	77BF3E4000	O	rw-p	/vendor/lib64/libvmmem.so
+77BF3E5000	77BF405000	O	r--s	/dev/__properties__/u:object_r:ctl_dpmd_prop:s0
+77BF405000	77BF447000	O	r--p	/apex/com.android.vndk.v33/lib64/libhidlbase.so
+77BF447000	77BF4A0000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libhidlbase.so
+77BF4A0000	77BF4AB000	O	r--p	/apex/com.android.vndk.v33/lib64/libhidlbase.so
+77BF4AB000	77BF4AC000	O	rw-p	/apex/com.android.vndk.v33/lib64/libhidlbase.so
+77BF4AF000	77BF4CF000	O	r--s	/dev/__properties__/u:object_r:ctl_default_prop:s0
+77BF4CF000	77BF4D7000	O	r--p	/apex/com.android.vndk.v33/lib64/libgralloctypes.so
+77BF4D7000	77BF4E1000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libgralloctypes.so
+77BF4E1000	77BF4E2000	O	r--p	/apex/com.android.vndk.v33/lib64/libgralloctypes.so
+77BF4E2000	77BF4E3000	O	rw-p	/apex/com.android.vndk.v33/lib64/libgralloctypes.so
+77BF4F9000	77BF519000	O	r--s	/dev/__properties__/u:object_r:ctl_console_prop:s0
+77BF519000	77BF52A000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.1.so
+77BF52A000	77BF53A000	Xs	r-xp	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.1.so
+77BF53A000	77BF53D000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.1.so
+77BF53D000	77BF53E000	O	rw-p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.1.so
+77BF53F000	77BF55F000	O	r--s	/dev/__properties__/u:object_r:ctl_bugreport_prop:s0
+77BF55F000	77BF56D000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@4.0.so
+77BF56D000	77BF57B000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@4.0.so
+77BF57B000	77BF57D000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@4.0.so
+77BF57D000	77BF57E000	O	rw-p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@4.0.so
+77BF59D000	77BF5AB000	O	r--p	/apex/com.android.vndk.v33/lib64/libutils.so
+77BF5AB000	77BF5B8000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libutils.so
+77BF5B8000	77BF5B9000	O	r--p	/apex/com.android.vndk.v33/lib64/libutils.so
+77BF5B9000	77BF5BA000	O	rw-p	/apex/com.android.vndk.v33/lib64/libutils.so
+77BF5CA000	77BF5CB000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.1.so
+77BF5CB000	77BF5CC000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.1.so
+77BF5CC000	77BF5CD000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.1.so
+77BF5D6000	77BF5F6000	O	r--s	/dev/__properties__/u:object_r:ctl_bootanim_prop:s0
+77BF5F6000	77BF616000	O	r--s	/dev/__properties__/u:object_r:ctl_apexd_prop:s0
+77BF616000	77BF626000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapper@4.0.so
+77BF626000	77BF636000	Xs	r-xp	/vendor/lib64/vendor.qti.hardware.display.mapper@4.0.so
+77BF636000	77BF639000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapper@4.0.so
+77BF639000	77BF63A000	O	rw-p	/vendor/lib64/vendor.qti.hardware.display.mapper@4.0.so
+77BF642000	77BF64D000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.0.so
+77BF64D000	77BF656000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.0.so
+77BF656000	77BF658000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.0.so
+77BF658000	77BF659000	O	rw-p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.0.so
+77BF669000	77BF689000	O	r--s	/dev/__properties__/u:object_r:ctl_adbd_prop:s0
+77BF689000	77BF696000	O	r--p	/vendor/lib64/libgralloccore.so
+77BF696000	77BF6A8000	Xs	r-xp	/vendor/lib64/libgralloccore.so
+77BF6A8000	77BF6A9000	O	r--p	/vendor/lib64/libgralloccore.so
+77BF6A9000	77BF6AA000	O	rw-p	/vendor/lib64/libgralloccore.so
+77BF6AA000	77BF6AD000	O	rw-p	[anon:.bss]
+77BF6B1000	77BF6D1000	O	r--s	/dev/__properties__/u:object_r:cpu_variant_prop:s0
+77BF6D1000	77BF6F1000	O	r--s	/dev/__properties__/u:object_r:cppreopt_prop:s0
+77BF6F1000	77BF6F2000	O	r--p	/apex/com.android.vndk.v33/lib64/libhardware.so
+77BF6F2000	77BF6F3000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libhardware.so
+77BF6F3000	77BF6F4000	O	r--p	/apex/com.android.vndk.v33/lib64/libhardware.so
+77BF704000	77BF718000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.3.so
+77BF718000	77BF72B000	Xs	r-xp	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.3.so
+77BF72B000	77BF72F000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.3.so
+77BF72F000	77BF730000	O	rw-p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.3.so
+77BF740000	77BF741000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.0.so
+77BF741000	77BF742000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.0.so
+77BF742000	77BF743000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.0.so
+77BF747000	77BF767000	O	r--s	/dev/__properties__/u:object_r:cold_boot_done_prop:s0
+77BF767000	77BF787000	O	r--s	/dev/__properties__/u:object_r:codec2_config_prop:s0
+77BF787000	77BF791000	O	r--p	/vendor/lib64/libgrallocutils.so
+77BF791000	77BF7A3000	Xs	r-xp	/vendor/lib64/libgrallocutils.so
+77BF7A3000	77BF7A4000	O	r--p	/vendor/lib64/libgrallocutils.so
+77BF7A4000	77BF7A5000	O	rw-p	/vendor/lib64/libgrallocutils.so
+77BF7A5000	77BF7A7000	O	rw-p	[anon:.bss]
+77BF7BD000	77BF7DD000	O	r--s	/dev/__properties__/u:object_r:charger_status_prop:s0
+77BF7DD000	77BF7E0000	O	r--p	/vendor/lib64/libgralloc.qti.so
+77BF7E0000	77BF7E5000	Xs	r-xp	/vendor/lib64/libgralloc.qti.so
+77BF7E5000	77BF7E6000	O	r--p	/vendor/lib64/libgralloc.qti.so
+77BF7E6000	77BF7E7000	O	rw-p	/vendor/lib64/libgralloc.qti.so
+77BF7F3000	77BF813000	O	r--s	/dev/__properties__/u:object_r:charger_prop:s0
+77BF813000	77BF821000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapper@3.0.so
+77BF821000	77BF830000	Xs	r-xp	/vendor/lib64/vendor.qti.hardware.display.mapper@3.0.so
+77BF830000	77BF832000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapper@3.0.so
+77BF832000	77BF833000	O	rw-p	/vendor/lib64/vendor.qti.hardware.display.mapper@3.0.so
+77BF83F000	77BF85F000	O	r--s	/dev/__properties__/u:object_r:charger_config_prop:s0
+77BF85F000	77BF868000	O	r--p	/apex/com.android.vndk.v33/lib64/libcutils.so
+77BF868000	77BF873000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libcutils.so
+77BF873000	77BF875000	O	r--p	/apex/com.android.vndk.v33/lib64/libcutils.so
+77BF875000	77BF876000	O	rw-p	/apex/com.android.vndk.v33/lib64/libcutils.so
+77BF881000	77BF893000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.0.so
+77BF893000	77BF8A7000	Xs	r-xp	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.0.so
+77BF8A7000	77BF8AA000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.0.so
+77BF8AA000	77BF8AB000	O	rw-p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.0.so
+77BF8C1000	77BF8E1000	O	r--s	/dev/__properties__/u:object_r:camerax_extensions_prop:s0
+77BF8E1000	77BF8EC000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@3.0.so
+77BF8EC000	77BF8F6000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@3.0.so
+77BF8F6000	77BF8F8000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@3.0.so
+77BF8F8000	77BF8F9000	O	rw-p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@3.0.so
+77BF901000	77BF902000	O	r--p	/apex/com.android.vndk.v33/lib64/libion.so
+77BF902000	77BF904000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libion.so
+77BF904000	77BF905000	O	r--p	/apex/com.android.vndk.v33/lib64/libion.so
+77BF905000	77BF906000	O	rw-p	/apex/com.android.vndk.v33/lib64/libion.so
+77BF921000	77BF941000	O	r--s	/dev/__properties__/u:object_r:camera_calibration_prop:s0
+77BF941000	77BF961000	O	r--s	/dev/__properties__/u:object_r:camera2_extensions_prop:s0
+77BF961000	77BF964000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common-V3-ndk.so
+77BF964000	77BF967000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common-V3-ndk.so
+77BF967000	77BF968000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common-V3-ndk.so
+77BF968000	77BF969000	O	rw-p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common-V3-ndk.so
+77BF981000	77BF993000	O	r--p	/apex/com.android.vndk.v33/lib64/libbase.so
+77BF993000	77BF9BD000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libbase.so
+77BF9BD000	77BF9BE000	O	r--p	/apex/com.android.vndk.v33/lib64/libbase.so
+77BF9BE000	77BF9BF000	O	rw-p	/apex/com.android.vndk.v33/lib64/libbase.so
+77BF9CD000	77BF9E0000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.2.so
+77BF9E0000	77BF9F3000	Xs	r-xp	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.2.so
+77BF9F3000	77BF9F6000	O	r--p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.2.so
+77BF9F6000	77BF9F7000	O	rw-p	/vendor/lib64/vendor.qti.hardware.display.mapperextensions@1.2.so
+77BFA15000	77BFA35000	O	r--s	/dev/__properties__/u:object_r:build_config_prop:s0
+77BFA35000	77BFA36000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.2.so
+77BFA36000	77BFA37000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.2.so
+77BFA37000	77BFA38000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.common@1.2.so
+77BFA43000	77BFA63000	O	r--s	/dev/__properties__/u:object_r:build_bootimage_prop:s0
+77BFA63000	77BFAAD000	O	r--p	/apex/com.android.vndk.v33/lib64/libc++.so
+77BFAAD000	77BFB0B000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libc++.so
+77BFB0B000	77BFB12000	O	r--p	/apex/com.android.vndk.v33/lib64/libc++.so
+77BFB12000	77BFB13000	O	rw-p	/apex/com.android.vndk.v33/lib64/libc++.so
+77BFB13000	77BFB16000	O	rw-p	[anon:.bss]
+77BFB30000	77BFB50000	O	r--s	/dev/__properties__/u:object_r:bpf_progs_loaded_prop:s0
+77BFB50000	77BFB70000	O	r--s	/dev/__properties__/u:object_r:boottime_public_prop:s0
+77BFB70000	77BFB90000	O	r--s	/dev/__properties__/u:object_r:boottime_prop:s0
+77BFB90000	77BFB9B000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.1.so
+77BFB9B000	77BFBA4000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.1.so
+77BFBA4000	77BFBA6000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.1.so
+77BFBA6000	77BFBA7000	O	rw-p	/apex/com.android.vndk.v33/lib64/android.hardware.graphics.mapper@2.1.so
+77BFBAA000	77BFBCA000	O	r--s	/dev/__properties__/u:object_r:bootloader_boot_reason_prop:s0
+77BFBCA000	77BFBD3000	O	r--p	/apex/com.android.vndk.v33/lib64/libdmabufheap.so
+77BFBD3000	77BFBDE000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/libdmabufheap.so
+77BFBDE000	77BFBDF000	O	r--p	/apex/com.android.vndk.v33/lib64/libdmabufheap.so
+77BFBDF000	77BFBE0000	O	rw-p	/apex/com.android.vndk.v33/lib64/libdmabufheap.so
+77BFBE0000	77BFC00000	O	r--s	/dev/__properties__/u:object_r:bootanim_system_prop:s0
+77BFC00000	77C2800000	O	---p	
+77C280D000	77C282D000	O	r--s	/dev/__properties__/u:object_r:bootanim_config_prop:s0
+77C282D000	77C284D000	O	r--s	/dev/__properties__/u:object_r:bluetooth_prop:s0
+77C284D000	77C284F000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.common-V2-ndk.so
+77C284F000	77C2851000	Xs	r-xp	/apex/com.android.vndk.v33/lib64/android.hardware.common-V2-ndk.so
+77C2851000	77C2852000	O	r--p	/apex/com.android.vndk.v33/lib64/android.hardware.common-V2-ndk.so
+77C2852000	77C2853000	O	rw-p	/apex/com.android.vndk.v33/lib64/android.hardware.common-V2-ndk.so
+77C2865000	77C2885000	O	r--s	/dev/__properties__/u:object_r:bluetooth_config_prop:s0
+77C2885000	77C28A5000	O	r--s	/dev/__properties__/u:object_r:bluetooth_audio_hal_prop:s0
+77C28A5000	77C28A7000	O	r--p	/system/framework/oat/arm64/android.test.base.odex
+77C28A7000	77C28A8000	O	rw-p	/system/framework/oat/arm64/android.test.base.vdex
+77C28A8000	77C28A9000	O	r--p	/system/framework/oat/arm64/android.test.base.odex
+77C28A9000	77C28AA000	O	rw-p	/system/framework/oat/arm64/android.test.base.odex
+77C28C9000	77C28E9000	O	r--s	/dev/__properties__/u:object_r:bluetooth_a2dp_offload_prop:s0
+77C28E9000	77C28EB000	O	r--p	/system/framework/oat/arm64/android.hidl.manager-V1.0-java.odex
+77C28EB000	77C28EC000	O	rw-p	/system/framework/oat/arm64/android.hidl.manager-V1.0-java.vdex
+77C28EC000	77C28ED000	O	r--p	/system/framework/oat/arm64/android.hidl.manager-V1.0-java.odex
+77C28ED000	77C28EE000	O	rw-p	/system/framework/oat/arm64/android.hidl.manager-V1.0-java.odex
+77C2905000	77C2907000	O	r--p	/system/framework/oat/arm64/android.hidl.base-V1.0-java.odex
+77C2907000	77C2908000	O	rw-p	/system/framework/oat/arm64/android.hidl.base-V1.0-java.vdex
+77C2908000	77C2909000	O	r--p	/system/framework/oat/arm64/android.hidl.base-V1.0-java.odex
+77C2909000	77C290A000	O	rw-p	/system/framework/oat/arm64/android.hidl.base-V1.0-java.odex
+77C2915000	77C2935000	O	r--s	/dev/__properties__/u:object_r:binder_cache_telephony_server_prop:s0
+77C2935000	77C2955000	O	r--s	/dev/__properties__/u:object_r:binder_cache_bluetooth_server_prop:s0
+77C2955000	77C2975000	O	r--s	/dev/__properties__/u:object_r:audio_prop:s0
+77C2975000	77C395C000	O	r--s	/system/framework/framework-res.apk
+77C395C000	77C3A1C000	O	r--s	/system/framework/framework-res.apk
+77C3A1C000	77C3A22000	O	r--p	/system/lib64/librs_jni.so
+77C3A22000	77C3A2C000	Xs	r-xp	/system/lib64/librs_jni.so
+77C3A2C000	77C3A2E000	O	r--p	/system/lib64/librs_jni.so
+77C3A2E000	77C3A2F000	O	rw-p	/system/lib64/librs_jni.so
+77C3A44000	77C3A50000	O	r--p	/system/lib64/librtp_jni.so
+77C3A50000	77C3A76000	Xs	r-xp	/system/lib64/librtp_jni.so
+77C3A76000	77C3A78000	O	r--p	/system/lib64/librtp_jni.so
+77C3A78000	77C3A79000	O	rw-p	/system/lib64/librtp_jni.so
+77C3A96000	77C3AA0000	O	r--p	/system/lib64/libstagefright_amrnb_common.so
+77C3AA0000	77C3AA9000	Xs	r-xp	/system/lib64/libstagefright_amrnb_common.so
+77C3AA9000	77C3AAA000	O	r--p	/system/lib64/libstagefright_amrnb_common.so
+77C3AB5000	77C3AD5000	O	r--s	/dev/__properties__/u:object_r:audio_config_prop:s0
+77C3AD5000	77C3ADA000	O	r--p	/system/lib64/libaudioeffect_jni.so
+77C3ADA000	77C3AE3000	Xs	r-xp	/system/lib64/libaudioeffect_jni.so
+77C3AE3000	77C3AE4000	O	r--p	/system/lib64/libaudioeffect_jni.so
+77C3AE4000	77C3AE5000	O	rw-p	/system/lib64/libaudioeffect_jni.so
+77C3AEA000	77C3B0A000	O	r--s	/dev/__properties__/u:object_r:arm64_memtag_prop:s0
+77C3B0A000	77C3B14000	O	r--p	/system/lib64/libsoundpool.so
+77C3B14000	77C3B22000	Xs	r-xp	/system/lib64/libsoundpool.so
+77C3B22000	77C3B23000	O	r--p	/system/lib64/libsoundpool.so
+77C3B23000	77C3B25000	O	rw-p	/system/lib64/libsoundpool.so
+77C3B33000	77C3B53000	O	r--s	/dev/__properties__/u:object_r:apk_verity_prop:s0
+77C3B53000	77C3BC9000	O	r--p	/system/lib64/libsonivox.so
+77C3BC9000	77C3BE1000	Xs	r-xp	/system/lib64/libsonivox.so
+77C3BE1000	77C3BE2000	O	r--p	/system/lib64/libsonivox.so
+77C3BE2000	77C3BE3000	O	rw-p	/system/lib64/libsonivox.so
+77C3BE3000	77C3BEA000	O	rw-p	[anon:.bss]
+77C3C06000	77C3C16000	O	r--p	/system/lib64/libmediadrmmetrics_full.so
+77C3C16000	77C3C28000	Xs	r-xp	/system/lib64/libmediadrmmetrics_full.so
+77C3C28000	77C3C2A000	O	r--p	/system/lib64/libmediadrmmetrics_full.so
+77C3C2A000	77C3C2B000	O	rw-p	/system/lib64/libmediadrmmetrics_full.so
+77C3C41000	77C3C56000	O	r--p	/system/lib64/libmtp.so
+77C3C56000	77C3C7B000	Xs	r-xp	/system/lib64/libmtp.so
+77C3C7B000	77C3C7E000	O	r--p	/system/lib64/libmtp.so
+77C3C7E000	77C3C7F000	O	rw-p	/system/lib64/libmtp.so
+77C3C8A000	77C3CAA000	O	r--s	/dev/__properties__/u:object_r:apexd_select_prop:s0
+77C3CAA000	77C3D7F000	O	r--p	/system/lib64/libprotobuf-cpp-full.so
+77C3D7F000	77C3ECD000	Xs	r-xp	/system/lib64/libprotobuf-cpp-full.so
+77C3ECD000	77C3ED8000	O	r--p	/system/lib64/libprotobuf-cpp-full.so
+77C3ED8000	77C3ED9000	O	rw-p	/system/lib64/libprotobuf-cpp-full.so
+77C3ED9000	77C3EDA000	O	rw-p	[anon:.bss]
+77C3EF3000	77C3F13000	O	r--s	/dev/__properties__/u:object_r:apexd_prop:s0
+77C3F13000	77C3F33000	O	r--s	/dev/__properties__/u:object_r:apexd_payload_metadata_prop:s0
+77C3F33000	77C3F53000	O	r--s	/dev/__properties__/u:object_r:apexd_config_prop:s0
+77C3F53000	77C3F8D000	O	r--p	/system/lib64/libmedia_jni.so
+77C3F8D000	77C3FE7000	Xs	r-xp	/system/lib64/libmedia_jni.so
+77C3FE7000	77C3FEE000	O	r--p	/system/lib64/libmedia_jni.so
+77C3FEE000	77C3FEF000	O	rw-p	/system/lib64/libmedia_jni.so
+77C3FEF000	77C3FF0000	O	rw-p	[anon:.bss]
+77C4000000	77C5600000	O	---p	
+77C560E000	77C562E000	O	r--s	/dev/__properties__/u:object_r:adbd_prop:s0
+77C562E000	77C5872000	B	r--p	/system/fonts/Roboto-Regular.ttf
+77C5872000	77C588E000	O	r--p	/apex/com.android.conscrypt/lib64/libjavacrypto.so
+77C588E000	77C58BB000	Xs	r-xp	/apex/com.android.conscrypt/lib64/libjavacrypto.so
+77C58BB000	77C58BD000	O	r--p	/apex/com.android.conscrypt/lib64/libjavacrypto.so
+77C58BD000	77C58BF000	O	rw-p	/apex/com.android.conscrypt/lib64/libjavacrypto.so
+77C58BF000	77C58C0000	O	rw-p	[anon:.bss]
+77C58C0000	77C591C000	O	r--p	/system/lib64/libcrypto.so
+77C591C000	77C5993000	Xs	r-xp	/system/lib64/libcrypto.so
+77C5993000	77C59E4000	Xs	--xp	/system/lib64/libcrypto.so
+77C59E4000	77C59E9000	Xs	r-xp	/system/lib64/libcrypto.so
+77C59E9000	77C59F9000	O	r--p	/system/lib64/libcrypto.so
+77C59F9000	77C59FA000	O	rw-p	/system/lib64/libcrypto.so
+77C59FA000	77C5A00000	O	rw-p	[anon:.bss]
+77C5A16000	77C5A33000	O	r--p	/system/lib64/libssl.so
+77C5A33000	77C5A72000	Xs	r-xp	/system/lib64/libssl.so
+77C5A72000	77C5A75000	O	r--p	/system/lib64/libssl.so
+77C5A75000	77C5A76000	O	rw-p	/system/lib64/libssl.so
+77C5A80000	77C5AA0000	O	r--s	/dev/__properties__/u:object_r:adbd_config_prop:s0
+77C5AA0000	77C5AEA000	O	r--p	/system/lib64/libc++.so
+77C5AEA000	77C5B48000	Xs	r-xp	/system/lib64/libc++.so
+77C5B48000	77C5B4F000	O	r--p	/system/lib64/libc++.so
+77C5B4F000	77C5B50000	O	rw-p	/system/lib64/libc++.so
+77C5B50000	77C5B53000	O	rw-p	[anon:.bss]
+77C5B56000	77C5B76000	O	r--s	/dev/__properties__/u:object_r:adaptive_haptics_prop:s0
+77C5B76000	77C5B96000	O	r--s	/dev/__properties__/u:object_r:ab_update_gki_prop:s0
+77C5B96000	77C5B99000	O	r--p	/system/lib64/libmediadrmmetrics_consumer.so
+77C5B99000	77C5B9C000	Xs	r-xp	/system/lib64/libmediadrmmetrics_consumer.so
+77C5B9C000	77C5B9D000	O	r--p	/system/lib64/libmediadrmmetrics_consumer.so
+77C5BBC000	77C5BDC000	O	r--s	/dev/__properties__/u:object_r:aaudio_config_prop:s0
+77C5BDC000	77C5BDD000	O	r--p	/system/lib64/libasyncio.so
+77C5BDD000	77C5BDE000	Xs	r-xp	/system/lib64/libasyncio.so
+77C5BDE000	77C5BDF000	O	r--p	/system/lib64/libasyncio.so
+77C5BE0000	77C5C00000	O	r--s	/dev/__properties__/u:object_r:aac_drc_prop:s0
+77C5C00000	77C7800000	O	---p	
+77C7816000	77C7836000	J	rw-p	[anon:dalvik-LinearAlloc]
+77C7836000	77C7856000	O	r--s	/dev/__properties__/u:object_r:vendor_afp_prop:s0
+77C7856000	77C919F000	O	r--s	/apex/com.android.i18n/etc/icu/icudt70l.dat
+77C919F000	77C91A0000	O	r--p	/apex/com.android.os.statsd/lib64/libstats_jni.so
+77C91A0000	77C91A1000	Xs	r-xp	/apex/com.android.os.statsd/lib64/libstats_jni.so
+77C91A1000	77C91A2000	O	r--p	/apex/com.android.os.statsd/lib64/libstats_jni.so
+77C91B8000	77C91D8000	J	rw-p	[anon:dalvik-LinearAlloc]
+77C91D8000	77C91E6000	O	r--p	/system_ext/lib64/vendor.qti.hardware.perf@2.3.so
+77C91E6000	77C91F5000	Xs	r-xp	/system_ext/lib64/vendor.qti.hardware.perf@2.3.so
+77C91F5000	77C91F8000	O	r--p	/system_ext/lib64/vendor.qti.hardware.perf@2.3.so
+77C91F8000	77C91F9000	O	rw-p	/system_ext/lib64/vendor.qti.hardware.perf@2.3.so
+77C9214000	77C9223000	O	r--p	/system_ext/lib64/vendor.qti.hardware.perf@2.1.so
+77C9223000	77C9238000	Xs	r-xp	/system_ext/lib64/vendor.qti.hardware.perf@2.1.so
+77C9238000	77C923C000	O	r--p	/system_ext/lib64/vendor.qti.hardware.perf@2.1.so
+77C923C000	77C923D000	O	rw-p	/system_ext/lib64/vendor.qti.hardware.perf@2.1.so
+77C9245000	77C9252000	O	r--p	/system_ext/lib64/vendor.qti.hardware.perf@2.2.so
+77C9252000	77C9261000	Xs	r-xp	/system_ext/lib64/vendor.qti.hardware.perf@2.2.so
+77C9261000	77C9264000	O	r--p	/system_ext/lib64/vendor.qti.hardware.perf@2.2.so
+77C9264000	77C9265000	O	rw-p	/system_ext/lib64/vendor.qti.hardware.perf@2.2.so
+77C927F000	77C929F000	J	rw-p	[anon:dalvik-LinearAlloc]
+77C929F000	77C92AA000	O	r--p	/system_ext/lib64/vendor.qti.hardware.perf@2.0.so
+77C92AA000	77C92B9000	Xs	r-xp	/system_ext/lib64/vendor.qti.hardware.perf@2.0.so
+77C92B9000	77C92BB000	O	r--p	/system_ext/lib64/vendor.qti.hardware.perf@2.0.so
+77C92BB000	77C92BC000	O	rw-p	/system_ext/lib64/vendor.qti.hardware.perf@2.0.so
+77C92C6000	77C92E6000	J	rw-p	[anon:dalvik-LinearAlloc]
+77C92E6000	77C92E7000	O	---p	
+77C92E7000	77C92E8000	O	---p	[anon:stack_and_tls:19753]
+77C92E8000	77C93EB000	O	rw-p	[anon:stack_and_tls:19753]
+77C93EB000	77C93EC000	O	---p	
+77C93EC000	77C9A3A000	O	---p	
+77C9A3A000	77C9A3C000	A	rw-p	
+77C9A3C000	77CA3EC000	O	---p	
+77CA3EC000	77CA3ED000	O	---p	
+77CA3ED000	77CA3EE000	O	---p	[anon:stack_and_tls:19752]
+77CA3EE000	77CA4E9000	O	rw-p	[anon:stack_and_tls:19752]
+77CA4E9000	77CA4EA000	O	---p	
+77CA4EA000	77CA8EE000	O	---p	
+77CA8EE000	77CA8F0000	A	rw-p	
+77CA8F0000	77CB4EA000	O	---p	
+77CB4EA000	77CB4EB000	O	---p	
+77CB4EB000	77CB4EC000	O	---p	[anon:stack_and_tls:19751]
+77CB4EC000	77CB5E7000	O	rw-p	[anon:stack_and_tls:19751]
+77CB5E7000	77CB5E8000	O	---p	
+77CB603000	77CB623000	V	rw-s	/dev/kgsl-3d0
+77CB623000	77CB643000	V	rw-s	/dev/kgsl-3d0
+77CB643000	77CB6A0000	V	rw-s	/dev/kgsl-3d0
+77CB6A0000	77CB6FD000	V	rw-s	/dev/kgsl-3d0
+77CB6FD000	77CB75A000	V	rw-s	/dev/kgsl-3d0
+77CB75A000	77CB7B7000	V	rw-s	/dev/kgsl-3d0
+77CB7B7000	77CB814000	V	rw-s	/dev/kgsl-3d0
+77CB814000	77CB871000	V	rw-s	/dev/kgsl-3d0
+77CB871000	77CB8CE000	V	rw-s	/dev/kgsl-3d0
+77CB8CE000	77CB92B000	V	rw-s	/dev/kgsl-3d0
+77CB92B000	77CB988000	V	rw-s	/dev/kgsl-3d0
+77CB988000	77CB9E5000	V	rw-s	/dev/kgsl-3d0
+77CB9E5000	77CBA42000	V	rw-s	/dev/kgsl-3d0
+77CBA42000	77CBA66000	V	rw-s	/dev/kgsl-3d0
+77CBA66000	77CBA88000	V	rw-s	/dev/kgsl-3d0
+77CBA88000	77CBADD000	V	rw-s	/dev/kgsl-3d0
+77CBADD000	77CBB22000	V	rw-s	/dev/kgsl-3d0
+77CBB22000	77CBB43000	V	rw-s	/dev/kgsl-3d0
+77CBB43000	77CBB98000	V	rw-s	/dev/kgsl-3d0
+77CBB98000	77CBBDD000	V	rw-s	/dev/kgsl-3d0
+77CBBDD000	77CBC32000	V	rw-s	/dev/kgsl-3d0
+77CBC32000	77CBC77000	V	rw-s	/dev/kgsl-3d0
+77CBC77000	77CBCD4000	V	rw-s	/dev/kgsl-3d0
+77CBCD4000	77CBD31000	V	rw-s	/dev/kgsl-3d0
+77CBD31000	77CBD8E000	V	rw-s	/dev/kgsl-3d0
+77CBD8E000	77CBDEB000	V	rw-s	/dev/kgsl-3d0
+77CBDEB000	77CBE48000	V	rw-s	/dev/kgsl-3d0
+77CBE48000	77CBEA5000	V	rw-s	/dev/kgsl-3d0
+77CBEA5000	77CBF02000	V	rw-s	/dev/kgsl-3d0
+77CBF02000	77CBF5F000	V	rw-s	/dev/kgsl-3d0
+77CBF5F000	77CBFBC000	V	rw-s	/dev/kgsl-3d0
+77CBFBC000	77CC019000	V	rw-s	/dev/kgsl-3d0
+77CC019000	77CC076000	V	rw-s	/dev/kgsl-3d0
+77CC076000	77CC0D3000	V	rw-s	/dev/kgsl-3d0
+77CC0D3000	77CC130000	V	rw-s	/dev/kgsl-3d0
+77CC130000	77CC18D000	V	rw-s	/dev/kgsl-3d0
+77CC18D000	77CC824000	O	---p	
+77CC824000	77CC826000	A	rw-p	
+77CC826000	77CD18D000	O	---p	
+77CD18D000	77CD18E000	O	---p	
+77CD18E000	77CD18F000	O	---p	[anon:stack_and_tls:25054]
+77CD18F000	77CD28A000	O	rw-p	[anon:stack_and_tls:25054]
+77CD28A000	77CD28B000	O	---p	
+77CD28B000	77CDFE4000	O	---p	
+77CDFE4000	77CDFE6000	A	rw-p	
+77CDFE6000	77CE28B000	O	---p	
+77CE28B000	77CE28C000	O	---p	
+77CE28C000	77CE28D000	O	---p	[anon:stack_and_tls:29847]
+77CE28D000	77CE388000	O	rw-p	[anon:stack_and_tls:29847]
+77CE388000	77CE389000	O	---p	
+77CE389000	77CE3DE000	V	rw-s	/dev/kgsl-3d0
+77CE3DE000	77CE423000	V	rw-s	/dev/kgsl-3d0
+77CE423000	77CE464000	V	rw-s	/dev/kgsl-3d0
+77CE464000	77CE484000	V	rw-s	/dev/kgsl-3d0
+77CE484000	77CE4C5000	V	rw-s	/dev/kgsl-3d0
+77CE4C5000	77CE4E5000	V	rw-s	/dev/kgsl-3d0
+77CE4E5000	77CE526000	V	rw-s	/dev/kgsl-3d0
+77CE526000	77CE546000	V	rw-s	/dev/kgsl-3d0
+77CE546000	77CE587000	V	rw-s	/dev/kgsl-3d0
+77CE587000	77CE5A7000	V	rw-s	/dev/kgsl-3d0
+77CE5A7000	77CE5C8000	V	rw-s	/dev/kgsl-3d0
+77CE5C8000	77CE5E8000	V	rw-s	/dev/kgsl-3d0
+77CE5E8000	77D25E8000	O	rw-s	/memfd:jit-cache (deleted)
+77D25E8000	77D25EB000	O	r--p	/system_ext/lib64/libskewknob_system.so
+77D25EB000	77D25F0000	Xs	r-xp	/system_ext/lib64/libskewknob_system.so
+77D25F0000	77D25F1000	O	r--p	/system_ext/lib64/libskewknob_system.so
+77D2600000	77D26D4000	O	r--p	/apex/com.android.art/lib64/libart-compiler.so
+77D26D4000	77D2800000	O	---p	
+77D2800000	77D2B39000	Xs	r-xp	/apex/com.android.art/lib64/libart-compiler.so
+77D2B39000	77D2C00000	O	---p	
+77D2C00000	77D2C17000	O	r--p	/apex/com.android.art/lib64/libart-compiler.so
+77D2C17000	77D2E16000	O	---p	
+77D2E16000	77D2E17000	O	rw-p	/apex/com.android.art/lib64/libart-compiler.so
+77D2E17000	77D2E1F000	O	rw-p	[anon:.bss]
+77D2E25000	77D2E45000	O	r--p	[anon:atexit handlers]
+77D2E45000	77D2E65000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D2E65000	77D2E66000	O	r--p	/system_ext/lib64/libqti-at.so
+77D2E66000	77D2E68000	Xs	r-xp	/system_ext/lib64/libqti-at.so
+77D2E68000	77D2E69000	O	r--p	/system_ext/lib64/libqti-at.so
+77D2E81000	77D2EA1000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D2EA1000	77D2EA7000	O	r--p	/system_ext/lib64/libqti-perfd-client_system.so
+77D2EA7000	77D2EB2000	Xs	r-xp	/system_ext/lib64/libqti-perfd-client_system.so
+77D2EB2000	77D2EB3000	O	r--p	/system_ext/lib64/libqti-perfd-client_system.so
+77D2EB3000	77D2EB4000	O	rw-p	/system_ext/lib64/libqti-perfd-client_system.so
+77D2EB4000	77D2EB5000	O	rw-p	[anon:.bss]
+77D2EBD000	77D2F1D000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D2F1D000	77D3000000	J	rw-p	[anon:dalvik-allocspace non moving space mark-bitmap 1]
+77D3000000	77D4600000	O	---p	
+77D4606000	77D4626000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D4626000	77D4646000	O	r--s	/dev/__properties__/u:object_r:graphics_config_prop:s0
+77D4646000	77D4647000	O	r--p	/apex/com.android.tethering/lib64/libframework-connectivity-tiramisu-jni.so
+77D4647000	77D4648000	Xs	r-xp	/apex/com.android.tethering/lib64/libframework-connectivity-tiramisu-jni.so
+77D4648000	77D4649000	O	r--p	/apex/com.android.tethering/lib64/libframework-connectivity-tiramisu-jni.so
+77D465E000	77D469E000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D469E000	77D4781000	J	rw-p	[anon:dalvik-allocspace non moving space live-bitmap 1]
+77D4781000	77D4799000	O	r--p	/apex/com.android.art/lib64/libopenjdk.so
+77D4799000	77D47B8000	Xs	r-xp	/apex/com.android.art/lib64/libopenjdk.so
+77D47B8000	77D47B9000	O	r--p	/apex/com.android.art/lib64/libopenjdk.so
+77D47B9000	77D47BB000	O	rw-p	/apex/com.android.art/lib64/libopenjdk.so
+77D47C0000	77D47C4000	O	r--p	/apex/com.android.art/lib64/libopenjdkjvm.so
+77D47C4000	77D47C8000	Xs	r-xp	/apex/com.android.art/lib64/libopenjdkjvm.so
+77D47C8000	77D47C9000	O	r--p	/apex/com.android.art/lib64/libopenjdkjvm.so
+77D47C9000	77D47CA000	O	rw-p	/apex/com.android.art/lib64/libopenjdkjvm.so
+77D47E0000	77D4800000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D4800000	77D4810000	O	r--p	/apex/com.android.art/lib64/libjavacore.so
+77D4810000	77D483B000	Xs	r-xp	/apex/com.android.art/lib64/libjavacore.so
+77D483B000	77D483C000	O	r--p	/apex/com.android.art/lib64/libjavacore.so
+77D483C000	77D483F000	O	rw-p	/apex/com.android.art/lib64/libjavacore.so
+77D485A000	77D485B000	O	r--p	/apex/com.android.art/lib64/libandroidio.so
+77D485B000	77D485C000	Xs	r-xp	/apex/com.android.art/lib64/libandroidio.so
+77D485C000	77D485D000	O	r--p	/apex/com.android.art/lib64/libandroidio.so
+77D485D000	77D485E000	O	rw-p	/apex/com.android.art/lib64/libandroidio.so
+77D4876000	77D4896000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D4896000	77D489D000	O	r--p	/apex/com.android.art/lib64/libexpat.so
+77D489D000	77D48B9000	Xs	r-xp	/apex/com.android.art/lib64/libexpat.so
+77D48B9000	77D48BB000	O	r--p	/apex/com.android.art/lib64/libexpat.so
+77D48C0000	77D491C000	O	r--p	/system/lib64/libcrypto.so
+77D491C000	77D4993000	Xs	r-xp	/system/lib64/libcrypto.so
+77D4993000	77D49E4000	Xs	--xp	/system/lib64/libcrypto.so
+77D49E4000	77D49E9000	Xs	r-xp	/system/lib64/libcrypto.so
+77D49E9000	77D49F9000	O	r--p	/system/lib64/libcrypto.so
+77D49F9000	77D49FA000	O	rw-p	/system/lib64/libcrypto.so
+77D49FA000	77D4A00000	O	rw-p	[anon:.bss]
+77D4A1E000	77D6367000	O	r--s	/apex/com.android.i18n/etc/icu/icudt70l.dat
+77D6367000	77D636E000	O	r--p	/apex/com.android.i18n/lib64/libicu_jni.so
+77D636E000	77D6379000	Xs	r-xp	/apex/com.android.i18n/lib64/libicu_jni.so
+77D6379000	77D637A000	O	r--p	/apex/com.android.i18n/lib64/libicu_jni.so
+77D637A000	77D637B000	O	rw-p	/apex/com.android.i18n/lib64/libicu_jni.so
+77D6385000	77D6387000	O	r--p	/system/lib64/libwebviewchromium_plat_support.so
+77D6387000	77D6389000	Xs	r-xp	/system/lib64/libwebviewchromium_plat_support.so
+77D6389000	77D638A000	O	r--p	/system/lib64/libwebviewchromium_plat_support.so
+77D638A000	77D638B000	O	rw-p	/system/lib64/libwebviewchromium_plat_support.so
+77D6398000	77D63F8000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D63F8000	77D63FA000	O	r--p	/system/lib64/libstdc++.so
+77D63FA000	77D63FC000	Xs	r-xp	/system/lib64/libstdc++.so
+77D63FC000	77D63FD000	O	r--p	/system/lib64/libstdc++.so
+77D63FD000	77D63FE000	O	rw-p	/system/lib64/libstdc++.so
+77D6408000	77D6428000	O	r--s	/dev/__properties__/u:object_r:binder_cache_system_server_prop:s0
+77D6428000	77D6437000	O	r--p	/system/lib64/libcamera2ndk.so
+77D6437000	77D6467000	Xs	r-xp	/system/lib64/libcamera2ndk.so
+77D6467000	77D646A000	O	r--p	/system/lib64/libcamera2ndk.so
+77D646A000	77D646B000	O	rw-p	/system/lib64/libcamera2ndk.so
+77D6475000	77D6495000	O	r--s	/dev/__properties__/u:object_r:use_memfd_prop:s0
+77D6495000	77D64E3000	O	r--s	/system/usr/hyphen-data/hyph-hu.hyb
+77D64E3000	77D6502000	O	r--p	/system/lib64/android.hardware.renderscript@1.0.so
+77D6502000	77D653A000	Xs	r-xp	/system/lib64/android.hardware.renderscript@1.0.so
+77D653A000	77D653F000	O	r--p	/system/lib64/android.hardware.renderscript@1.0.so
+77D653F000	77D6540000	O	rw-p	/system/lib64/android.hardware.renderscript@1.0.so
+77D6541000	77D6561000	O	r--s	/dev/__properties__/u:object_r:gwp_asan_prop:s0
+77D6561000	77D6568000	O	r--p	/system/lib64/libRS.so
+77D6568000	77D6571000	Xs	r-xp	/system/lib64/libRS.so
+77D6571000	77D6572000	O	r--p	/system/lib64/libRS.so
+77D6572000	77D6573000	O	rw-p	/system/lib64/libRS.so
+77D6573000	77D6574000	O	rw-p	[anon:.bss]
+77D657E000	77D659E000	O	r--s	/dev/__properties__/u:object_r:vendor_exported_system_prop:s0
+77D659E000	77D65A1000	O	r--p	/system/lib64/libutilscallstack.so
+77D65A1000	77D65A3000	Xs	r-xp	/system/lib64/libutilscallstack.so
+77D65A3000	77D65A4000	O	r--p	/system/lib64/libutilscallstack.so
+77D65A9000	77D65C9000	O	r--s	/dev/__properties__/u:object_r:lmkd_config_prop:s0
+77D65C9000	77D65CB000	O	r--p	/system/lib64/libOpenSLES.so
+77D65CB000	77D65CC000	Xs	r-xp	/system/lib64/libOpenSLES.so
+77D65CC000	77D65CD000	O	r--p	/system/lib64/libOpenSLES.so
+77D65E0000	77D6600000	O	r--s	/dev/__properties__/u:object_r:zygote_wrap_prop:s0
+77D6600000	77D9E00000	O	---p	
+77D9E02000	77D9E26000	O	r--s	/system/usr/hyphen-data/hyph-nn.hyb
+77D9E26000	77D9E4A000	O	r--s	/system/usr/hyphen-data/hyph-nb.hyb
+77D9E4A000	77D9E6B000	O	r--p	/system/lib64/libaaudio_internal.so
+77D9E6B000	77D9EA3000	Xs	r-xp	/system/lib64/libaaudio_internal.so
+77D9EA3000	77D9EAA000	O	r--p	/system/lib64/libaaudio_internal.so
+77D9EAA000	77D9EAB000	O	rw-p	/system/lib64/libaaudio_internal.so
+77D9EC2000	77D9EC4000	O	r--p	/system/lib64/libOpenMAXAL.so
+77D9EC4000	77D9EC5000	Xs	r-xp	/system/lib64/libOpenMAXAL.so
+77D9EC5000	77D9EC6000	O	r--p	/system/lib64/libOpenMAXAL.so
+77D9ECC000	77D9EEC000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D9EEC000	77D9F0C000	O	r--s	/dev/__properties__/u:object_r:vendor_public_vendor_default_prop:s0
+77D9F0C000	77D9F2C000	O	r--s	/dev/__properties__/u:object_r:zygote_config_prop:s0
+77D9F2C000	77D9F2F000	O	r--p	/system/lib64/libjnigraphics.so
+77D9F2F000	77D9F31000	Xs	r-xp	/system/lib64/libjnigraphics.so
+77D9F31000	77D9F32000	O	r--p	/system/lib64/libjnigraphics.so
+77D9F32000	77D9F33000	O	rw-p	/system/lib64/libjnigraphics.so
+77D9F46000	77D9F4A000	O	r--p	/system/lib64/libamidi.so
+77D9F4A000	77D9F4E000	Xs	r-xp	/system/lib64/libamidi.so
+77D9F4E000	77D9F4F000	O	r--p	/system/lib64/libamidi.so
+77D9F4F000	77D9F50000	O	rw-p	/system/lib64/libamidi.so
+77D9F69000	77D9F89000	O	r--s	/dev/__properties__/u:object_r:vndk_prop:s0
+77D9F89000	77D9F90000	O	r--p	/system/lib64/aaudio-aidl-cpp.so
+77D9F90000	77D9F99000	Xs	r-xp	/system/lib64/aaudio-aidl-cpp.so
+77D9F99000	77D9F9C000	O	r--p	/system/lib64/aaudio-aidl-cpp.so
+77D9F9C000	77D9F9D000	O	rw-p	/system/lib64/aaudio-aidl-cpp.so
+77D9FA7000	77D9FC7000	O	r--s	/dev/__properties__/u:object_r:vendor_persist_dpm_prop:s0
+77D9FC7000	77D9FE7000	J	rw-p	[anon:dalvik-LinearAlloc]
+77D9FE7000	77D9FEB000	O	r--p	/system/lib64/libaaudio.so
+77D9FEB000	77D9FEF000	Xs	r-xp	/system/lib64/libaaudio.so
+77D9FEF000	77D9FF0000	O	r--p	/system/lib64/libaaudio.so
+77DA000000	77DD600000	O	---p	
+77DD619000	77DD659000	J	rw-p	[anon:dalvik-LinearAlloc]
+77DD659000	77DD6A6000	O	r--p	/system/lib64/libxml2.so
+77DD6A6000	77DD790000	Xs	r-xp	/system/lib64/libxml2.so
+77DD790000	77DD793000	O	r--p	/system/lib64/libxml2.so
+77DD793000	77DD795000	O	rw-p	/system/lib64/libxml2.so
+77DD795000	77DD796000	O	rw-p	[anon:.bss]
+77DD7A5000	77DD7A6000	O	---p	
+77DD7A6000	77DD7FF000	Ca	rw-p	[anon:scudo:secondary]
+77DD7FF000	77DD800000	O	---p	
+77DD800000	77DF200000	O	---p	
+77DF20F000	77DF24F000	J	rw-p	[anon:dalvik-LinearAlloc]
+77DF24F000	77DF265000	O	r--p	/system/lib64/libandroid.so
+77DF265000	77DF278000	Xs	r-xp	/system/lib64/libandroid.so
+77DF278000	77DF27B000	O	r--p	/system/lib64/libandroid.so
+77DF27B000	77DF27C000	O	rw-p	/system/lib64/libandroid.so
+77DF287000	77DF29B000	O	r--p	/apex/com.android.art/lib64/libperfetto_hprof.so
+77DF29B000	77DF307000	Xs	r-xp	/apex/com.android.art/lib64/libperfetto_hprof.so
+77DF307000	77DF30A000	O	r--p	/apex/com.android.art/lib64/libperfetto_hprof.so
+77DF30A000	77DF30B000	O	rw-p	/apex/com.android.art/lib64/libperfetto_hprof.so
+77DF30B000	77DF30D000	O	rw-p	[anon:.bss]
+77DF322000	77DF362000	J	rw-p	[anon:dalvik-LinearAlloc]
+77DF362000	77DF367000	O	r--p	/apex/com.android.art/lib64/libadbconnection.so
+77DF367000	77DF370000	Xs	r-xp	/apex/com.android.art/lib64/libadbconnection.so
+77DF370000	77DF371000	O	r--p	/apex/com.android.art/lib64/libadbconnection.so
+77DF371000	77DF372000	O	rw-p	/apex/com.android.art/lib64/libadbconnection.so
+77DF384000	77DF390000	O	r--p	/apex/com.android.adbd/lib64/libadbconnection_client.so
+77DF390000	77DF3B6000	Xs	r-xp	/apex/com.android.adbd/lib64/libadbconnection_client.so
+77DF3B6000	77DF3B9000	O	r--p	/apex/com.android.adbd/lib64/libadbconnection_client.so
+77DF3B9000	77DF3BA000	O	rw-p	/apex/com.android.adbd/lib64/libadbconnection_client.so
+77DF3BA000	77DF3BB000	O	rw-p	[anon:.bss]
+77DF3D9000	77DF4D0000	O	r--p	/apex/com.android.wifi/javalib/framework-wifi.jar
+77DF4D0000	77DF54B000	O	r--p	/apex/com.android.tethering/javalib/framework-connectivity.jar
+77DF54B000	77DF5F2000	O	r--p	/apex/com.android.ipsec/javalib/android.net.ipsec.ike.jar
+77DF5F2000	77DF6F2000	J	rw-p	[anon:dalvik-non-moving-space inter region ref bitmap]
+77DF6F2000	77E06F2000	J	rw-p	[anon:dalvik-region-space inter region ref bitmap]
+77E06F2000	77E08F2000	J	rw-p	[anon:dalvik-rb copying gc mark stack]
+77E08F2000	77E10F2000	J	rw-p	[anon:dalvik-concurrent copying gc mark stack]
+77E10F2000	77E12F2000	J	rw-p	[anon:dalvik-rb copying gc mark stack]
+77E12F2000	77E1AF2000	J	rw-p	[anon:dalvik-concurrent copying gc mark stack]
+77E1AF2000	77E22F3000	J	rw-p	[anon:dalvik-live stack]
+77E22F3000	77E2AF4000	Jh	rw-p	[anon:dalvik-allocation stack]
+77E2AF4000	77E2EF5000	J	rw-p	[anon:dalvik-card table]
+77E2EF5000	77E2FF5000	Jh	rw-p	[anon:dalvik-large object free list space allocation info map]
+77E2FF5000	77E3FF5000	J	rw-p	[anon:dalvik-region space live bitmap]
+77E3FF5000	77E40F5000	J	rw-p	[anon:dalvik-allocspace zygote / non moving space mark-bitmap 0]
+77E40F5000	77E41F5000	J	rw-p	[anon:dalvik-allocspace zygote / non moving space live-bitmap 0]
+77E41F5000	77E44A9000	O	r--p	/apex/com.android.i18n/javalib/core-icu4j.jar
+77E44A9000	77E453A000	O	r--p	/system/framework/ims-common.jar
+77E453A000	77E4604000	O	r--p	/system/framework/voip-common.jar
+77E4604000	77E4983000	O	r--p	/system/framework/telephony-common.jar
+77E4983000	77E5308000	O	r--p	/system/framework/framework.jar
+77E5308000	77E5C90000	O	r--p	/system/framework/framework.jar
+77E5C90000	77E64EF000	O	r--p	/system/framework/framework.jar
+77E64EF000	77E6E44000	O	r--p	/system/framework/framework.jar
+77E6E44000	77E6F6C000	O	r--p	/apex/com.android.art/javalib/apache-xml.jar
+77E6F6C000	77E70D5000	O	r--p	/apex/com.android.art/javalib/bouncycastle.jar
+77E70D5000	77E715F000	O	r--p	/apex/com.android.art/javalib/core-libart.jar
+77E715F000	77E7666000	O	r--p	/apex/com.android.art/javalib/core-oj.jar
+77E7666000	77E766A000	O	r--p	/system/lib64/libartpalette-system.so
+77E766A000	77E766F000	Xs	r-xp	/system/lib64/libartpalette-system.so
+77E766F000	77E7670000	O	r--p	/system/lib64/libartpalette-system.so
+77E7670000	77E7671000	O	rw-p	/system/lib64/libartpalette-system.so
+77E7690000	77E7693000	O	r--p	/system/lib64/libtombstoned_client.so
+77E7693000	77E7697000	Xs	r-xp	/system/lib64/libtombstoned_client.so
+77E7697000	77E7698000	O	r--p	/system/lib64/libtombstoned_client.so
+77E76B7000	77E76D7000	J	rw-p	[anon:dalvik-LinearAlloc]
+77E76D7000	77E76E1000	O	r--p	/system/lib64/libbacktrace.so
+77E76E1000	77E76FC000	Xs	r-xp	/system/lib64/libbacktrace.so
+77E76FC000	77E76FF000	O	r--p	/system/lib64/libbacktrace.so
+77E76FF000	77E7700000	O	rw-p	/system/lib64/libbacktrace.so
+77E7715000	77E7735000	J	rw-p	[anon:dalvik-LinearAlloc]
+77E7735000	77E7737000	O	r--p	/apex/com.android.art/lib64/libartpalette.so
+77E7737000	77E7738000	Xs	r-xp	/apex/com.android.art/lib64/libartpalette.so
+77E7738000	77E7739000	O	r--p	/apex/com.android.art/lib64/libartpalette.so
+77E7739000	77E773A000	O	rw-p	/apex/com.android.art/lib64/libartpalette.so
+77E774E000	77E775A000	O	r--p	/apex/com.android.art/lib64/libprofile.so
+77E775A000	77E7771000	Xs	r-xp	/apex/com.android.art/lib64/libprofile.so
+77E7771000	77E7772000	O	r--p	/apex/com.android.art/lib64/libprofile.so
+77E7772000	77E7773000	O	rw-p	/apex/com.android.art/lib64/libprofile.so
+77E777A000	77E779A000	J	rw-p	[anon:dalvik-LinearAlloc]
+77E779A000	77E779E000	O	r--p	/system/lib64/liblz4.so
+77E779E000	77E77BF000	Xs	r-xp	/system/lib64/liblz4.so
+77E77BF000	77E77C0000	O	r--p	/system/lib64/liblz4.so
+77E77C2000	77E77E2000	J	rw-p	[anon:dalvik-LinearAlloc]
+77E77E2000	77E77E6000	O	r--p	/system/lib64/heapprofd_client_api.so
+77E77E6000	77E77EE000	Xs	r-xp	/system/lib64/heapprofd_client_api.so
+77E77EE000	77E77EF000	O	r--p	/system/lib64/heapprofd_client_api.so
+77E77EF000	77E77F0000	O	rw-p	/system/lib64/heapprofd_client_api.so
+77E77F0000	77E77F9000	O	rw-p	[anon:.bss]
+77E7800000	77E7938000	O	r--p	/apex/com.android.art/lib64/libart.so
+77E7938000	77E7A00000	O	---p	
+77E7A00000	77E7F4C000	Xs	r-xp	/apex/com.android.art/lib64/libart.so
+77E7F4C000	77E8000000	O	---p	
+77E8000000	77E8011000	O	r--p	/apex/com.android.art/lib64/libart.so
+77E8011000	77E8210000	O	---p	
+77E8210000	77E8214000	O	rw-p	/apex/com.android.art/lib64/libart.so
+77E8214000	77E8217000	O	rw-p	[anon:.bss]
+77E8219000	77E828F000	O	r--s	/apex/com.android.tzdata/etc/tz/tzdata
+77E828F000	77E8297000	O	r--p	/system/lib64/libziparchive.so
+77E8297000	77E82A2000	Xs	r-xp	/system/lib64/libziparchive.so
+77E82A2000	77E82A3000	O	r--p	/system/lib64/libziparchive.so
+77E82BD000	77E82DD000	J	rw-p	[anon:dalvik-LinearAlloc]
+77E82DD000	77E830D000	O	r--p	/system/lib64/libunwindstack.so
+77E830D000	77E8366000	Xs	r-xp	/system/lib64/libunwindstack.so
+77E8366000	77E836C000	O	r--p	/system/lib64/libunwindstack.so
+77E836C000	77E836D000	O	rw-p	/system/lib64/libunwindstack.so
+77E837A000	77E839A000	O	r--s	/dev/__properties__/u:object_r:radio_control_prop:s0
+77E839A000	77E83B3000	O	r--p	/apex/com.android.art/lib64/libdexfile.so
+77E83B3000	77E83DE000	Xs	r-xp	/apex/com.android.art/lib64/libdexfile.so
+77E83DE000	77E83E0000	O	r--p	/apex/com.android.art/lib64/libdexfile.so
+77E83E0000	77E8400000	J	rw-p	[anon:dalvik-LinearAlloc]
+77E8400000	77EA800000	O	---p	
+77EA805000	77EA825000	J	rw-p	[anon:dalvik-LinearAlloc]
+77EA825000	77EA845000	O	r--s	/dev/__properties__/u:object_r:hdmi_config_prop:s0
+77EA845000	77EA865000	O	r--s	/dev/__properties__/u:object_r:packagemanager_config_prop:s0
+77EA865000	77EA8D9000	O	r--p	/system/lib64/libmediaplayerservice.so
+77EA8D9000	77EA9CB000	Xs	r-xp	/system/lib64/libmediaplayerservice.so
+77EA9CB000	77EA9D7000	O	r--p	/system/lib64/libmediaplayerservice.so
+77EA9D7000	77EA9D8000	O	rw-p	/system/lib64/libmediaplayerservice.so
+77EA9E0000	77EAA00000	J	rw-p	[anon:dalvik-LinearAlloc]
+77EAA00000	77EB000000	O	---p	
+77EB00D000	77EB04D000	J	rw-p	[anon:dalvik-LinearAlloc]
+77EB04D000	77EB055000	O	r--p	/system/lib64/liblzma.so
+77EB055000	77EB074000	Xs	r-xp	/system/lib64/liblzma.so
+77EB074000	77EB075000	O	r--p	/system/lib64/liblzma.so
+77EB075000	77EB076000	O	rw-p	/system/lib64/liblzma.so
+77EB076000	77EB07C000	O	rw-p	[anon:.bss]
+77EB08C000	77EB093000	O	---p	
+77EB093000	77EB0D3000	Ca	rw-p	[anon:scudo:primary]
+77EB0D3000	77FB093000	O	---p	
+77FB093000	77FB0D3000	Ca	rw-p	[anon:scudo:primary]
+77FB0D3000	780B090000	O	---p	
+780B090000	780B0D0000	Ca	rw-p	[anon:scudo:primary]
+780B0D0000	780B150000	Ca	rw-p	[anon:scudo:primary]
+780B150000	781B08F000	O	---p	
+781B08F000	781B10F000	Ca	rw-p	[anon:scudo:primary]
+781B10F000	781B18F000	Ca	rw-p	[anon:scudo:primary]
+781B18F000	782B094000	O	---p	
+782B094000	782B0D4000	Ca	rw-p	[anon:scudo:primary]
+782B0D4000	782B114000	Ca	rw-p	[anon:scudo:primary]
+782B114000	783B094000	O	---p	
+783B094000	783B0D4000	Ca	rw-p	[anon:scudo:primary]
+783B0D4000	784B08F000	O	---p	
+784B08F000	784B0CF000	Ca	rw-p	[anon:scudo:primary]
+784B0CF000	785B09C000	O	---p	
+785B09C000	785B0DC000	Ca	rw-p	[anon:scudo:primary]
+785B0DC000	785B15C000	Ca	rw-p	[anon:scudo:primary]
+785B15C000	786B097000	O	---p	
+786B097000	786B117000	Ca	rw-p	[anon:scudo:primary]
+786B117000	786B157000	Ca	rw-p	[anon:scudo:primary]
+786B157000	787B08D000	O	---p	
+787B08D000	787B0CD000	Ca	rw-p	[anon:scudo:primary]
+787B0CD000	788B09A000	O	---p	
+788B09A000	788B11A000	Ca	rw-p	[anon:scudo:primary]
+788B11A000	789B09B000	O	---p	
+789B09B000	789B0DB000	Ca	rw-p	[anon:scudo:primary]
+789B0DB000	78AB09B000	O	---p	
+78AB09B000	78AB0DB000	Ca	rw-p	[anon:scudo:primary]
+78AB0DB000	78BB096000	O	---p	
+78BB096000	78BB0D6000	Ca	rw-p	[anon:scudo:primary]
+78BB0D6000	78CB095000	O	---p	
+78CB095000	78CB0D5000	Ca	rw-p	[anon:scudo:primary]
+78CB0D5000	78CB195000	Ca	rw-p	[anon:scudo:primary]
+78CB195000	78DB09A000	O	---p	
+78DB09A000	78DB0DA000	Ca	rw-p	[anon:scudo:primary]
+78DB0DA000	78DB11A000	Ca	rw-p	[anon:scudo:primary]
+78DB11A000	78EB092000	O	---p	
+78EB092000	78EB192000	Ca	rw-p	[anon:scudo:primary]
+78EB192000	78EB252000	Ca	rw-p	[anon:scudo:primary]
+78EB252000	78FB092000	O	---p	
+78FB092000	78FB0D2000	Ca	rw-p	[anon:scudo:primary]
+78FB0D2000	78FB112000	Ca	rw-p	[anon:scudo:primary]
+78FB112000	790B096000	O	---p	
+790B096000	790B0D6000	Ca	rw-p	[anon:scudo:primary]
+790B0D6000	791B094000	O	---p	
+791B094000	791B0D4000	Ca	rw-p	[anon:scudo:primary]
+791B0D4000	791B114000	Ca	rw-p	[anon:scudo:primary]
+791B114000	792B092000	O	---p	
+792B092000	792B0D2000	Ca	rw-p	[anon:scudo:primary]
+792B0D2000	792B112000	Ca	rw-p	[anon:scudo:primary]
+792B112000	793B08F000	O	---p	
+793B08F000	793B0CF000	Ca	rw-p	[anon:scudo:primary]
+793B0CF000	793B1CF000	Ca	rw-p	[anon:scudo:primary]
+793B1CF000	794B097000	O	---p	
+794B097000	794B0D7000	Ca	rw-p	[anon:scudo:primary]
+794B0D7000	795B095000	O	---p	
+795B095000	795B0D5000	Ca	rw-p	[anon:scudo:primary]
+795B0D5000	795B155000	Ca	rw-p	[anon:scudo:primary]
+795B155000	796B093000	O	---p	
+796B093000	796B0D3000	Ca	rw-p	[anon:scudo:primary]
+796B0D3000	796B113000	Ca	rw-p	[anon:scudo:primary]
+796B113000	797B098000	O	---p	
+797B098000	797B0D8000	Ca	rw-p	[anon:scudo:primary]
+797B0D8000	797B218000	Ca	rw-p	[anon:scudo:primary]
+797B218000	798B096000	O	---p	
+798B096000	798B0D6000	Ca	rw-p	[anon:scudo:primary]
+798B0D6000	798B116000	Ca	rw-p	[anon:scudo:primary]
+798B116000	799B099000	O	---p	
+799B099000	799B0D9000	Ca	rw-p	[anon:scudo:primary]
+799B0D9000	799B159000	Ca	rw-p	[anon:scudo:primary]
+799B159000	79AB097000	O	---p	
+79AB097000	79AB0D7000	Ca	rw-p	[anon:scudo:primary]
+79AB0D7000	79AB117000	Ca	rw-p	[anon:scudo:primary]
+79AB117000	79BB096000	O	---p	
+79BB096000	79BB0D6000	Ca	rw-p	[anon:scudo:primary]
+79BB0D6000	79BB156000	Ca	rw-p	[anon:scudo:primary]
+79BB156000	79CB097000	O	---p	
+79CB097000	79CB0D7000	Ca	rw-p	[anon:scudo:primary]
+79CB0D7000	79CB617000	Ca	rw-p	[anon:scudo:primary]
+79CB617000	79DB090000	O	---p	
+79DB090000	79DB0D0000	Ca	rw-p	[anon:scudo:primary]
+79DB0D0000	79DB1D0000	Ca	rw-p	[anon:scudo:primary]
+79DB1D0000	79EB09A000	O	---p	
+79EB09A000	79EB11A000	Ca	rw-p	[anon:scudo:primary]
+79EB11A000	79EB51A000	Ca	rw-p	[anon:scudo:primary]
+79EB51A000	79FB09C000	O	---p	
+79FB09C000	79FB11C000	Ca	rw-p	[anon:scudo:primary]
+79FB11C000	79FB21C000	Ca	rw-p	[anon:scudo:primary]
+79FB21C000	7A0B092000	O	---p	
+7A0B092000	7A0B112000	Ca	rw-p	[anon:scudo:primary]
+7A0B112000	7A0B212000	Ca	rw-p	[anon:scudo:primary]
+7A0B212000	7A1B090000	O	---p	
+7A1B090000	7A1B0D0000	Ca	rw-p	[anon:scudo:primary]
+7A1B0D0000	7A1B1D0000	Ca	rw-p	[anon:scudo:primary]
+7A1B1D0000	7A2B08D000	O	---p	
+7A2B08D000	7A2B10D000	Ca	rw-p	[anon:scudo:primary]
+7A2B10D000	7A2B14D000	Ca	rw-p	[anon:scudo:primary]
+7A2B14D000	7A3B092000	O	---p	
+7A3B092000	7A3B0D2000	Ca	rw-p	[anon:scudo:primary]
+7A3B0D2000	7A3B192000	Ca	rw-p	[anon:scudo:primary]
+7A3B192000	7A4B093000	O	---p	
+7A4B093000	7A4B113000	Ca	rw-p	[anon:scudo:primary]
+7A4B113000	7A4B353000	Ca	rw-p	[anon:scudo:primary]
+7A4B353000	7A5B08C000	O	---p	
+7A5B08C000	7A5B08F000	O	---p	[anon:cfi shadow]
+7A5B08F000	7A5B090000	O	r--p	[anon:cfi shadow]
+7A5B090000	7A5B363000	O	---p	[anon:cfi shadow]
+7A5B363000	7A5B364000	O	r--p	[anon:cfi shadow]
+7A5B364000	7A5B446000	O	---p	[anon:cfi shadow]
+7A5B446000	7A5B447000	O	r--p	[anon:cfi shadow]
+7A5B447000	7A5B448000	O	r--p	[anon:cfi shadow]
+7A5B448000	7A5B449000	O	---p	[anon:cfi shadow]
+7A5B449000	7A5B44A000	O	r--p	[anon:cfi shadow]
+7A5B44A000	7A5B44B000	O	r--p	[anon:cfi shadow]
+7A5B44B000	7A5B44C000	O	r--p	[anon:cfi shadow]
+7A5B44C000	7A5B462000	O	---p	[anon:cfi shadow]
+7A5B462000	7A5B463000	O	r--p	[anon:cfi shadow]
+7A5B463000	7A5B464000	O	r--p	[anon:cfi shadow]
+7A5B464000	7ADB08C000	O	---p	[anon:cfi shadow]
+7ADB08C000	7ADB0D6000	O	r--p	/system/lib64/libc++.so
+7ADB0D6000	7ADB134000	Xs	r-xp	/system/lib64/libc++.so
+7ADB134000	7ADB13B000	O	r--p	/system/lib64/libc++.so
+7ADB13B000	7ADB13C000	O	rw-p	/system/lib64/libc++.so
+7ADB13C000	7ADB13F000	O	rw-p	[anon:.bss]
+7ADB156000	7ADB15C000	O	r--p	/system/lib64/libbufferhub.so
+7ADB15C000	7ADB164000	Xs	r-xp	/system/lib64/libbufferhub.so
+7ADB164000	7ADB165000	O	r--p	/system/lib64/libbufferhub.so
+7ADB165000	7ADB166000	O	rw-p	/system/lib64/libbufferhub.so
+7ADB17E000	7ADB19E000	J	rw-p	[anon:dalvik-LinearAlloc]
+7ADB19E000	7ADB1A6000	O	r--p	/system/lib64/libnetdutils.so
+7ADB1A6000	7ADB1B4000	Xs	r-xp	/system/lib64/libnetdutils.so
+7ADB1B4000	7ADB1B5000	O	r--p	/system/lib64/libnetdutils.so
+7ADB1B5000	7ADB1B6000	O	rw-p	/system/lib64/libnetdutils.so
+7ADB1B6000	7ADB1B7000	O	rw-p	[anon:.bss]
+7ADB1C0000	7ADB1D0000	O	r--p	/system/lib64/libpng.so
+7ADB1D0000	7ADB1F9000	Xs	r-xp	/system/lib64/libpng.so
+7ADB1F9000	7ADB1FA000	O	r--p	/system/lib64/libpng.so
+7ADB20E000	7ADB21A000	O	r--p	/system/lib64/android.hardware.graphics.mapper@2.1.so
+7ADB21A000	7ADB227000	Xs	r-xp	/system/lib64/android.hardware.graphics.mapper@2.1.so
+7ADB227000	7ADB229000	O	r--p	/system/lib64/android.hardware.graphics.mapper@2.1.so
+7ADB229000	7ADB22A000	O	rw-p	/system/lib64/android.hardware.graphics.mapper@2.1.so
+7ADB22A000	7ADB24A000	J	rw-p	[anon:dalvik-LinearAlloc]
+7ADB24A000	7ADB26A000	O	r--s	/dev/__properties__/u:object_r:log_prop:s0
+7ADB26A000	7ADB26E000	O	r--p	/system/lib64/libstagefright_codecbase.so
+7ADB26E000	7ADB273000	Xs	r-xp	/system/lib64/libstagefright_codecbase.so
+7ADB273000	7ADB274000	O	r--p	/system/lib64/libstagefright_codecbase.so
+7ADB274000	7ADB275000	O	rw-p	/system/lib64/libstagefright_codecbase.so
+7ADB291000	7ADB29A000	O	r--p	/system/lib64/android.hidl.memory.token@1.0.so
+7ADB29A000	7ADB2A1000	Xs	r-xp	/system/lib64/android.hidl.memory.token@1.0.so
+7ADB2A1000	7ADB2A3000	O	r--p	/system/lib64/android.hidl.memory.token@1.0.so
+7ADB2A3000	7ADB2A4000	O	rw-p	/system/lib64/android.hidl.memory.token@1.0.so
+7ADB2AC000	7ADB2CC000	O	r--s	/dev/__properties__/u:object_r:persist_wm_debug_prop:s0
+7ADB2CC000	7ADB2EC000	J	rw-p	[anon:dalvik-LinearAlloc]
+7ADB2EC000	7ADB2ED000	O	r--p	/system/lib64/libandroid_runtime_lazy.so
+7ADB2ED000	7ADB2EE000	Xs	r-xp	/system/lib64/libandroid_runtime_lazy.so
+7ADB2EE000	7ADB2EF000	O	r--p	/system/lib64/libandroid_runtime_lazy.so
+7ADB2EF000	7ADB2F0000	O	rw-p	/system/lib64/libandroid_runtime_lazy.so
+7ADB300000	7ADB327000	O	r--p	/system/lib64/android.hardware.media.omx@1.0.so
+7ADB327000	7ADB372000	Xs	r-xp	/system/lib64/android.hardware.media.omx@1.0.so
+7ADB372000	7ADB37C000	O	r--p	/system/lib64/android.hardware.media.omx@1.0.so
+7ADB37C000	7ADB37D000	O	rw-p	/system/lib64/android.hardware.media.omx@1.0.so
+7ADB38D000	7ADB390000	O	r--p	/system/lib64/libaudiomanager.so
+7ADB390000	7ADB392000	Xs	r-xp	/system/lib64/libaudiomanager.so
+7ADB392000	7ADB393000	O	r--p	/system/lib64/libaudiomanager.so
+7ADB393000	7ADB394000	O	rw-p	/system/lib64/libaudiomanager.so
+7ADB3AF000	7ADB3EF000	J	rw-p	[anon:dalvik-LinearAlloc]
+7ADB3EF000	7ADB3F4000	O	r--p	/system/lib64/libcamera_metadata.so
+7ADB3F4000	7ADB3FA000	Xs	r-xp	/system/lib64/libcamera_metadata.so
+7ADB3FA000	7ADB3FB000	O	r--p	/system/lib64/libcamera_metadata.so
+7ADB3FB000	7ADB3FD000	O	rw-p	/system/lib64/libcamera_metadata.so
+7ADB3FF000	7ADB41F000	J	rw-p	[anon:dalvik-LinearAlloc]
+7ADB41F000	7ADB420000	O	r--p	/system/lib64/android.hardware.graphics.common@1.0.so
+7ADB420000	7ADB422000	Xs	r-xp	/system/lib64/android.hardware.graphics.common@1.0.so
+7ADB422000	7ADB423000	O	r--p	/system/lib64/android.hardware.graphics.common@1.0.so
+7ADB42B000	7ADB44B000	O	r--s	/dev/__properties__/u:object_r:config_prop:s0
+7ADB44B000	7ADB46B000	J	rw-p	[anon:dalvik-LinearAlloc]
+7ADB46B000	7ADB4A2000	O	r--p	/system/lib64/libandroidfw.so
+7ADB4A2000	7ADB4EF000	Xs	r-xp	/system/lib64/libandroidfw.so
+7ADB4EF000	7ADB4F2000	O	r--p	/system/lib64/libandroidfw.so
+7ADB4F2000	7ADB4F3000	O	rw-p	/system/lib64/libandroidfw.so
+7ADB50A000	7ADB531000	O	r--p	/system/lib64/android.hardware.drm@1.4.so
+7ADB531000	7ADB55E000	Xs	r-xp	/system/lib64/android.hardware.drm@1.4.so
+7ADB55E000	7ADB567000	O	r--p	/system/lib64/android.hardware.drm@1.4.so
+7ADB567000	7ADB568000	O	rw-p	/system/lib64/android.hardware.drm@1.4.so
+7ADB580000	7ADB588000	O	r--p	/system/lib64/spatializer-aidl-cpp.so
+7ADB588000	7ADB594000	Xs	r-xp	/system/lib64/spatializer-aidl-cpp.so
+7ADB594000	7ADB597000	O	r--p	/system/lib64/spatializer-aidl-cpp.so
+7ADB597000	7ADB598000	O	rw-p	/system/lib64/spatializer-aidl-cpp.so
+7ADB5A9000	7ADB5C9000	O	r--s	/dev/__properties__/u:object_r:telephony_config_prop:s0
+7ADB5C9000	7ADB5DC000	O	r--p	/system/lib64/libGLESv2.so
+7ADB5DC000	7ADB5E2000	Xs	r-xp	/system/lib64/libGLESv2.so
+7ADB5E2000	7ADB5E3000	O	r--p	/system/lib64/libGLESv2.so
+7ADB5E5000	7ADB625000	J	rw-p	[anon:dalvik-LinearAlloc]
+7ADB625000	7ADB631000	O	r--p	/system/lib64/libsensor.so
+7ADB631000	7ADB63A000	Xs	r-xp	/system/lib64/libsensor.so
+7ADB63A000	7ADB63D000	O	r--p	/system/lib64/libsensor.so
+7ADB63D000	7ADB63E000	O	rw-p	/system/lib64/libsensor.so
+7ADB654000	7ADB81F000	O	r--p	/system/lib64/libpdfium.so
+7ADB81F000	7ADBA53000	Xs	r-xp	/system/lib64/libpdfium.so
+7ADBA53000	7ADBA61000	O	r--p	/system/lib64/libpdfium.so
+7ADBA61000	7ADBA64000	O	rw-p	/system/lib64/libpdfium.so
+7ADBA64000	7ADBA65000	O	rw-p	[anon:.bss]
+7ADBA76000	7ADBA96000	O	r--s	/dev/__properties__/u:object_r:media_variant_prop:s0
+7ADBA96000	7ADBAC0000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7ADBAC0000	7ADBAD0000	O	r--p	/system/lib64/libaudiofoundation.so
+7ADBAD0000	7ADBAFB000	Xs	r-xp	/system/lib64/libaudiofoundation.so
+7ADBAFB000	7ADBAFD000	O	r--p	/system/lib64/libaudiofoundation.so
+7ADBAFD000	7ADBAFE000	O	rw-p	/system/lib64/libaudiofoundation.so
+7ADBB1B000	7ADBB3E000	O	r--p	/system/lib64/libmediadrm.so
+7ADBB3E000	7ADBB72000	Xs	r-xp	/system/lib64/libmediadrm.so
+7ADBB72000	7ADBB76000	O	r--p	/system/lib64/libmediadrm.so
+7ADBB76000	7ADBB77000	O	rw-p	/system/lib64/libmediadrm.so
+7ADBB77000	7ADBBB7000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7ADBBB7000	7ADBBB9000	O	r--p	/system/lib64/libspeexresampler.so
+7ADBBB9000	7ADBBBB000	Xs	r-xp	/system/lib64/libspeexresampler.so
+7ADBBBB000	7ADBBBC000	O	r--p	/system/lib64/libspeexresampler.so
+7ADBBDB000	7ADBBE4000	O	r--p	/system/lib64/libdmabufheap.so
+7ADBBE4000	7ADBBEF000	Xs	r-xp	/system/lib64/libdmabufheap.so
+7ADBBEF000	7ADBBF0000	O	r--p	/system/lib64/libdmabufheap.so
+7ADBBF0000	7ADBBF1000	O	rw-p	/system/lib64/libdmabufheap.so
+7ADBC00000	7ADF400000	O	---p	
+7ADF40C000	7ADF44C000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7ADF44C000	7ADF473000	O	r--p	/system/lib64/libui.so
+7ADF473000	7ADF49B000	Xs	r-xp	/system/lib64/libui.so
+7ADF49B000	7ADF49E000	O	r--p	/system/lib64/libui.so
+7ADF49E000	7ADF49F000	O	rw-p	/system/lib64/libui.so
+7ADF49F000	7ADF4A0000	O	rw-p	[anon:.bss]
+7ADF4B8000	7ADF4F8000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7ADF4F8000	7ADF5B5000	O	r--p	/system/lib64/libandroid_runtime.so
+7ADF5B5000	7ADF70C000	Xs	r-xp	/system/lib64/libandroid_runtime.so
+7ADF70C000	7ADF72A000	O	r--p	/system/lib64/libandroid_runtime.so
+7ADF72A000	7ADF72C000	O	rw-p	/system/lib64/libandroid_runtime.so
+7ADF72C000	7ADF72E000	O	rw-p	[anon:.bss]
+7ADF743000	7ADF783000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7ADF783000	7ADF791000	O	r--p	/system/lib64/libaudioutils.so
+7ADF791000	7ADF7A6000	Xs	r-xp	/system/lib64/libaudioutils.so
+7ADF7A6000	7ADF7A7000	O	r--p	/system/lib64/libaudioutils.so
+7ADF7C2000	7ADF7D1000	O	r--p	/system/lib64/libincfs.so
+7ADF7D1000	7ADF7ED000	Xs	r-xp	/system/lib64/libincfs.so
+7ADF7ED000	7ADF7EE000	O	r--p	/system/lib64/libincfs.so
+7ADF7EE000	7ADF7EF000	O	rw-p	/system/lib64/libincfs.so
+7ADF800000	7AE2A00000	O	---p	
+7AE2A02000	7AE2A42000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7AE2A42000	7AE2A50000	O	r--p	/system/lib64/android.hardware.graphics.mapper@4.0.so
+7AE2A50000	7AE2A62000	Xs	r-xp	/system/lib64/android.hardware.graphics.mapper@4.0.so
+7AE2A62000	7AE2A65000	O	r--p	/system/lib64/android.hardware.graphics.mapper@4.0.so
+7AE2A65000	7AE2A66000	O	rw-p	/system/lib64/android.hardware.graphics.mapper@4.0.so
+7AE2A7D000	7AE2A9D000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7AE2A9D000	7AE2AA1000	O	r--p	/system/lib64/lib-platform-compat-native-api.so
+7AE2AA1000	7AE2AA3000	Xs	r-xp	/system/lib64/lib-platform-compat-native-api.so
+7AE2AA3000	7AE2AA5000	O	r--p	/system/lib64/lib-platform-compat-native-api.so
+7AE2AA5000	7AE2AA6000	O	rw-p	/system/lib64/lib-platform-compat-native-api.so
+7AE2AC3000	7AE2AC9000	O	r--p	/system/lib64/effect-aidl-cpp.so
+7AE2AC9000	7AE2ACF000	Xs	r-xp	/system/lib64/effect-aidl-cpp.so
+7AE2ACF000	7AE2AD1000	O	r--p	/system/lib64/effect-aidl-cpp.so
+7AE2AD1000	7AE2AD2000	O	rw-p	/system/lib64/effect-aidl-cpp.so
+7AE2ADA000	7AE2B1A000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7AE2B1A000	7AE2B1F000	O	r--p	/system/lib64/android.hardware.graphics.allocator-V1-ndk.so
+7AE2B1F000	7AE2B25000	Xs	r-xp	/system/lib64/android.hardware.graphics.allocator-V1-ndk.so
+7AE2B25000	7AE2B26000	O	r--p	/system/lib64/android.hardware.graphics.allocator-V1-ndk.so
+7AE2B26000	7AE2B27000	O	rw-p	/system/lib64/android.hardware.graphics.allocator-V1-ndk.so
+7AE2B27000	7AE2B67000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7AE2B67000	7AE2B6D000	O	r--p	/system/lib64/libdataloader.so
+7AE2B6D000	7AE2B78000	Xs	r-xp	/system/lib64/libdataloader.so
+7AE2B78000	7AE2B79000	O	r--p	/system/lib64/libdataloader.so
+7AE2B79000	7AE2B7A000	O	rw-p	/system/lib64/libdataloader.so
+7AE2B8B000	7AE2BAB000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7AE2BAB000	7AE2BB0000	O	r--p	/system/lib64/libbpf_bcc.so
+7AE2BB0000	7AE2BB5000	Xs	r-xp	/system/lib64/libbpf_bcc.so
+7AE2BB5000	7AE2BB7000	O	r--p	/system/lib64/libbpf_bcc.so
+7AE2BB7000	7AE2BB8000	O	rw-p	/system/lib64/libbpf_bcc.so
+7AE2BC0000	7AE2BCE000	O	r--p	/system/lib64/audiopolicy-aidl-cpp.so
+7AE2BCE000	7AE2BFB000	Xs	r-xp	/system/lib64/audiopolicy-aidl-cpp.so
+7AE2BFB000	7AE2BFF000	O	r--p	/system/lib64/audiopolicy-aidl-cpp.so
+7AE2BFF000	7AE2C00000	O	rw-p	/system/lib64/audiopolicy-aidl-cpp.so
+7AE2C07000	7AE2C27000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7AE2C27000	7AE2C30000	O	r--p	/system/lib64/libmeminfo.so
+7AE2C30000	7AE2C3D000	Xs	r-xp	/system/lib64/libmeminfo.so
+7AE2C3D000	7AE2C3E000	O	r--p	/system/lib64/libmeminfo.so
+7AE2C3E000	7AE2C3F000	O	rw-p	/system/lib64/libmeminfo.so
+7AE2C47000	7AE2C67000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7AE2C67000	7AE2C6C000	O	r--p	/system/lib64/android.hardware.memtrack-V1-ndk.so
+7AE2C6C000	7AE2C72000	Xs	r-xp	/system/lib64/android.hardware.memtrack-V1-ndk.so
+7AE2C72000	7AE2C73000	O	r--p	/system/lib64/android.hardware.memtrack-V1-ndk.so
+7AE2C73000	7AE2C74000	O	rw-p	/system/lib64/android.hardware.memtrack-V1-ndk.so
+7AE2C91000	7AE2CC2000	O	r--p	/system/lib64/libvintf.so
+7AE2CC2000	7AE2D1C000	Xs	r-xp	/system/lib64/libvintf.so
+7AE2D1C000	7AE2D20000	O	r--p	/system/lib64/libvintf.so
+7AE2D20000	7AE2D21000	O	rw-p	/system/lib64/libvintf.so
+7AE2D3B000	7AE2D5B000	J	rw-p	[anon:dalvik-CompilerMetadata]
+7AE2D5B000	7AE2D73000	O	r--p	/system/lib64/libwilhelm.so
+7AE2D73000	7AE2D97000	Xs	r-xp	/system/lib64/libwilhelm.so
+7AE2D97000	7AE2D9C000	O	r--p	/system/lib64/libwilhelm.so
+7AE2D9C000	7AE2D9D000	O	rw-p	/system/lib64/libwilhelm.so
+7AE2DB3000	7AE2DD3000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE2DD3000	7AE2DE1000	O	r--p	/system/lib64/android.hardware.configstore@1.0.so
+7AE2DE1000	7AE2DF3000	Xs	r-xp	/system/lib64/android.hardware.configstore@1.0.so
+7AE2DF3000	7AE2DF6000	O	r--p	/system/lib64/android.hardware.configstore@1.0.so
+7AE2DF6000	7AE2DF7000	O	rw-p	/system/lib64/android.hardware.configstore@1.0.so
+7AE2E08000	7AE2E28000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE2E28000	7AE2E2D000	O	r--p	/system/lib64/libmediametrics.so
+7AE2E2D000	7AE2E38000	Xs	r-xp	/system/lib64/libmediametrics.so
+7AE2E38000	7AE2E39000	O	r--p	/system/lib64/libmediametrics.so
+7AE2E39000	7AE2E3A000	O	rw-p	/system/lib64/libmediametrics.so
+7AE2E42000	7AE2E47000	O	r--p	/system/lib64/liblog.so
+7AE2E47000	7AE2E51000	Xs	r-xp	/system/lib64/liblog.so
+7AE2E51000	7AE2E52000	O	r--p	/system/lib64/liblog.so
+7AE2E52000	7AE2E53000	O	rw-p	/system/lib64/liblog.so
+7AE2E63000	7AE2E83000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE2E83000	7AE2E95000	O	r--p	/system/lib64/libvulkan.so
+7AE2E95000	7AE2EAD000	Xs	r-xp	/system/lib64/libvulkan.so
+7AE2EAD000	7AE2EAF000	O	r--p	/system/lib64/libvulkan.so
+7AE2EAF000	7AE2EB0000	O	rw-p	/system/lib64/libvulkan.so
+7AE2ECA000	7AE2F14000	O	r--p	/system/lib64/libc++.so
+7AE2F14000	7AE2F72000	Xs	r-xp	/system/lib64/libc++.so
+7AE2F72000	7AE2F79000	O	r--p	/system/lib64/libc++.so
+7AE2F79000	7AE2F7A000	O	rw-p	/system/lib64/libc++.so
+7AE2F7A000	7AE2F7D000	O	rw-p	[anon:.bss]
+7AE2F83000	7AE2F87000	O	r--p	/system/lib64/libheif.so
+7AE2F87000	7AE2F8C000	Xs	r-xp	/system/lib64/libheif.so
+7AE2F8C000	7AE2F8D000	O	r--p	/system/lib64/libheif.so
+7AE2FAC000	7AE2FCC000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE2FCC000	7AE2FD5000	O	r--p	/system/lib64/libcutils.so
+7AE2FD5000	7AE2FE0000	Xs	r-xp	/system/lib64/libcutils.so
+7AE2FE0000	7AE2FE2000	O	r--p	/system/lib64/libcutils.so
+7AE2FE2000	7AE2FE3000	O	rw-p	/system/lib64/libcutils.so
+7AE2FF0000	7AE3030000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3030000	7AE305D000	O	r--p	/system/lib64/libcamera_client.so
+7AE305D000	7AE30AA000	Xs	r-xp	/system/lib64/libcamera_client.so
+7AE30AA000	7AE30B7000	O	r--p	/system/lib64/libcamera_client.so
+7AE30B7000	7AE30B8000	O	rw-p	/system/lib64/libcamera_client.so
+7AE30B8000	7AE30B9000	O	rw-p	[anon:.bss]
+7AE30C3000	7AE30E3000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE30E3000	7AE30F6000	O	r--p	/system/lib64/libGLESv3.so
+7AE30F6000	7AE30FC000	Xs	r-xp	/system/lib64/libGLESv3.so
+7AE30FC000	7AE30FD000	O	r--p	/system/lib64/libGLESv3.so
+7AE3105000	7AE3128000	O	r--p	/system/lib64/android.hardware.drm@1.0.so
+7AE3128000	7AE3167000	Xs	r-xp	/system/lib64/android.hardware.drm@1.0.so
+7AE3167000	7AE316F000	O	r--p	/system/lib64/android.hardware.drm@1.0.so
+7AE316F000	7AE3171000	O	rw-p	/system/lib64/android.hardware.drm@1.0.so
+7AE3172000	7AE3192000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3192000	7AE3193000	O	r--p	/system/lib64/libmediandk_utils.so
+7AE3193000	7AE3195000	Xs	r-xp	/system/lib64/libmediandk_utils.so
+7AE3195000	7AE3196000	O	r--p	/system/lib64/libmediandk_utils.so
+7AE31A2000	7AE31C2000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE31C2000	7AE31CB000	O	r--p	/system/lib64/libimg_utils.so
+7AE31CB000	7AE31DC000	Xs	r-xp	/system/lib64/libimg_utils.so
+7AE31DC000	7AE31DE000	O	r--p	/system/lib64/libimg_utils.so
+7AE31DE000	7AE31DF000	O	rw-p	/system/lib64/libimg_utils.so
+7AE31DF000	7AE31E0000	O	rw-p	[anon:.bss]
+7AE31E3000	7AE3203000	O	r--s	/dev/__properties__/u:object_r:camera_config_prop:s0
+7AE3203000	7AE320C000	O	r--p	/system/lib64/android.hardware.memtrack@1.0.so
+7AE320C000	7AE3217000	Xs	r-xp	/system/lib64/android.hardware.memtrack@1.0.so
+7AE3217000	7AE3219000	O	r--p	/system/lib64/android.hardware.memtrack@1.0.so
+7AE3219000	7AE321A000	O	rw-p	/system/lib64/android.hardware.memtrack@1.0.so
+7AE321F000	7AE325F000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE325F000	7AE3267000	O	r--p	/system/lib64/libziparchive.so
+7AE3267000	7AE3272000	Xs	r-xp	/system/lib64/libziparchive.so
+7AE3272000	7AE3273000	O	r--p	/system/lib64/libziparchive.so
+7AE3282000	7AE328E000	O	r--p	/apex/com.android.i18n/lib64/libicu.so
+7AE328E000	7AE3291000	Xs	r-xp	/apex/com.android.i18n/lib64/libicu.so
+7AE3291000	7AE3292000	O	r--p	/apex/com.android.i18n/lib64/libicu.so
+7AE32A3000	7AE32C3000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE32C3000	7AE32CB000	O	r--p	/system/lib64/libcodec2_hidl_client@1.0.so
+7AE32CB000	7AE32DC000	Xs	r-xp	/system/lib64/libcodec2_hidl_client@1.0.so
+7AE32DC000	7AE32DD000	O	r--p	/system/lib64/libcodec2_hidl_client@1.0.so
+7AE32DD000	7AE32DE000	O	rw-p	/system/lib64/libcodec2_hidl_client@1.0.so
+7AE32EA000	7AE330A000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE330A000	7AE3310000	O	r--p	/system/lib64/libhidl-gen-utils.so
+7AE3310000	7AE3317000	Xs	r-xp	/system/lib64/libhidl-gen-utils.so
+7AE3317000	7AE3318000	O	r--p	/system/lib64/libhidl-gen-utils.so
+7AE3320000	7AE3360000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3360000	7AE3362000	O	r--p	/system/lib64/av-types-aidl-cpp.so
+7AE3362000	7AE3364000	Xs	r-xp	/system/lib64/av-types-aidl-cpp.so
+7AE3364000	7AE3365000	O	r--p	/system/lib64/av-types-aidl-cpp.so
+7AE3384000	7AE3399000	O	r--p	/system/lib64/libmediandk.so
+7AE3399000	7AE33B9000	Xs	r-xp	/system/lib64/libmediandk.so
+7AE33B9000	7AE33BB000	O	r--p	/system/lib64/libmediandk.so
+7AE33BB000	7AE33BC000	O	rw-p	/system/lib64/libmediandk.so
+7AE33BC000	7AE33BD000	O	rw-p	[anon:.bss]
+7AE33CC000	7AE33EC000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE33EC000	7AE33ED000	O	r--p	/system/lib64/android.hardware.media@1.0.so
+7AE33ED000	7AE33EF000	Xs	r-xp	/system/lib64/android.hardware.media@1.0.so
+7AE33EF000	7AE33F0000	O	r--p	/system/lib64/android.hardware.media@1.0.so
+7AE3407000	7AE3430000	O	r--p	/system/lib64/android.hardware.drm@1.2.so
+7AE3430000	7AE3468000	Xs	r-xp	/system/lib64/android.hardware.drm@1.2.so
+7AE3468000	7AE3472000	O	r--p	/system/lib64/android.hardware.drm@1.2.so
+7AE3472000	7AE3473000	O	rw-p	/system/lib64/android.hardware.drm@1.2.so
+7AE3482000	7AE3486000	O	r--p	/system/lib64/libbpf_minimal.so
+7AE3486000	7AE348E000	Xs	r-xp	/system/lib64/libbpf_minimal.so
+7AE348E000	7AE348F000	O	r--p	/system/lib64/libbpf_minimal.so
+7AE348F000	7AE3490000	O	rw-p	/system/lib64/libbpf_minimal.so
+7AE34AC000	7AE34F7000	B	r--p	/system/fonts/RobotoStatic-Regular.ttf
+7AE34F7000	7AE34F8000	O	r--p	/system/lib64/libhardware.so
+7AE34F8000	7AE34F9000	Xs	r-xp	/system/lib64/libhardware.so
+7AE34F9000	7AE34FA000	O	r--p	/system/lib64/libhardware.so
+7AE3512000	7AE351C000	O	r--p	/system/lib64/libbinder_ndk.so
+7AE351C000	7AE3527000	Xs	r-xp	/system/lib64/libbinder_ndk.so
+7AE3527000	7AE3529000	O	r--p	/system/lib64/libbinder_ndk.so
+7AE3529000	7AE352A000	O	rw-p	/system/lib64/libbinder_ndk.so
+7AE3545000	7AE3546000	O	r--p	/system/lib64/android.hardware.graphics.common@1.1.so
+7AE3546000	7AE3548000	Xs	r-xp	/system/lib64/android.hardware.graphics.common@1.1.so
+7AE3548000	7AE3549000	O	r--p	/system/lib64/android.hardware.graphics.common@1.1.so
+7AE355B000	7AE359B000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE359B000	7AE35A1000	O	r--p	/system/lib64/libpiex.so
+7AE35A1000	7AE35B4000	Xs	r-xp	/system/lib64/libpiex.so
+7AE35B4000	7AE35B5000	O	r--p	/system/lib64/libpiex.so
+7AE35B5000	7AE35B6000	O	rw-p	/system/lib64/libpiex.so
+7AE35BA000	7AE35DA000	O	r--s	/dev/__properties__/u:object_r:qemu_sf_lcd_density_prop:s0
+7AE35DA000	7AE35E2000	O	r--p	/system/lib64/libstagefright_bufferqueue_helper.so
+7AE35E2000	7AE35EF000	Xs	r-xp	/system/lib64/libstagefright_bufferqueue_helper.so
+7AE35EF000	7AE35F0000	O	r--p	/system/lib64/libstagefright_bufferqueue_helper.so
+7AE35F0000	7AE35F1000	O	rw-p	/system/lib64/libstagefright_bufferqueue_helper.so
+7AE35FE000	7AE361E000	O	r--s	/dev/__properties__/u:object_r:surfaceflinger_prop:s0
+7AE361E000	7AE361F000	O	r--p	/system/lib64/libsync.so
+7AE361F000	7AE3620000	Xs	r-xp	/system/lib64/libsync.so
+7AE3620000	7AE3621000	O	r--p	/system/lib64/libsync.so
+7AE3621000	7AE3622000	O	rw-p	/system/lib64/libsync.so
+7AE362A000	7AE364A000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE364A000	7AE3651000	O	r--p	/system/lib64/libexpat.so
+7AE3651000	7AE366D000	Xs	r-xp	/system/lib64/libexpat.so
+7AE366D000	7AE366F000	O	r--p	/system/lib64/libexpat.so
+7AE3672000	7AE3692000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3692000	7AE369C000	O	r--p	/system/lib64/android.hardware.graphics.allocator@4.0.so
+7AE369C000	7AE36A7000	Xs	r-xp	/system/lib64/android.hardware.graphics.allocator@4.0.so
+7AE36A7000	7AE36A9000	O	r--p	/system/lib64/android.hardware.graphics.allocator@4.0.so
+7AE36A9000	7AE36AA000	O	rw-p	/system/lib64/android.hardware.graphics.allocator@4.0.so
+7AE36B3000	7AE36D3000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE36D3000	7AE36D4000	O	r--p	/system/lib64/libnativebridge_lazy.so
+7AE36D4000	7AE36D5000	Xs	r-xp	/system/lib64/libnativebridge_lazy.so
+7AE36D5000	7AE36D6000	O	r--p	/system/lib64/libnativebridge_lazy.so
+7AE36D6000	7AE36D7000	O	rw-p	/system/lib64/libnativebridge_lazy.so
+7AE36F2000	7AE3732000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3732000	7AE3735000	O	r--p	/system/lib64/libhidlmemory.so
+7AE3735000	7AE3737000	Xs	r-xp	/system/lib64/libhidlmemory.so
+7AE3737000	7AE3738000	O	r--p	/system/lib64/libhidlmemory.so
+7AE3738000	7AE3739000	O	rw-p	/system/lib64/libhidlmemory.so
+7AE3752000	7AE376E000	O	r--p	/system/lib64/libmediautils.so
+7AE376E000	7AE37A8000	Xs	r-xp	/system/lib64/libmediautils.so
+7AE37A8000	7AE37AE000	O	r--p	/system/lib64/libmediautils.so
+7AE37AE000	7AE37AF000	O	rw-p	/system/lib64/libmediautils.so
+7AE37C6000	7AE37E6000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE37E6000	7AE37EB000	O	r--p	/system/lib64/android.media.audio.common.types-V1-cpp.so
+7AE37EB000	7AE37F2000	Xs	r-xp	/system/lib64/android.media.audio.common.types-V1-cpp.so
+7AE37F2000	7AE37F3000	O	r--p	/system/lib64/android.media.audio.common.types-V1-cpp.so
+7AE37F3000	7AE37F4000	O	rw-p	/system/lib64/android.media.audio.common.types-V1-cpp.so
+7AE3802000	7AE380B000	O	r--p	/system/lib64/libnativedisplay.so
+7AE380B000	7AE3814000	Xs	r-xp	/system/lib64/libnativedisplay.so
+7AE3814000	7AE3815000	O	r--p	/system/lib64/libnativedisplay.so
+7AE3815000	7AE3816000	O	rw-p	/system/lib64/libnativedisplay.so
+7AE3824000	7AE3844000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3844000	7AE3857000	O	r--p	/system/lib64/android.hardware.media.c2@1.1.so
+7AE3857000	7AE3875000	Xs	r-xp	/system/lib64/android.hardware.media.c2@1.1.so
+7AE3875000	7AE3879000	O	r--p	/system/lib64/android.hardware.media.c2@1.1.so
+7AE3879000	7AE387A000	O	rw-p	/system/lib64/android.hardware.media.c2@1.1.so
+7AE3880000	7AE38C0000	O	r--p	/system/lib64/libharfbuzz_ng.so
+7AE38C0000	7AE39BD000	Xs	r-xp	/system/lib64/libharfbuzz_ng.so
+7AE39BD000	7AE39BE000	O	r--p	/system/lib64/libharfbuzz_ng.so
+7AE39BE000	7AE39C0000	O	rw-p	/system/lib64/libharfbuzz_ng.so
+7AE39D1000	7AE39D2000	O	r--p	/system/lib64/libvndksupport.so
+7AE39D2000	7AE39D3000	Xs	r-xp	/system/lib64/libvndksupport.so
+7AE39D3000	7AE39D4000	O	r--p	/system/lib64/libvndksupport.so
+7AE39D4000	7AE39D5000	O	rw-p	/system/lib64/libvndksupport.so
+7AE39E5000	7AE3A05000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3A05000	7AE3A16000	O	r--p	/system/lib64/audioflinger-aidl-cpp.so
+7AE3A16000	7AE3A42000	Xs	r-xp	/system/lib64/audioflinger-aidl-cpp.so
+7AE3A42000	7AE3A48000	O	r--p	/system/lib64/audioflinger-aidl-cpp.so
+7AE3A48000	7AE3A49000	O	rw-p	/system/lib64/audioflinger-aidl-cpp.so
+7AE3A53000	7AE3AB3000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3AB3000	7AE3AFD000	O	r--p	/system/lib64/libc++.so
+7AE3AFD000	7AE3B5B000	Xs	r-xp	/system/lib64/libc++.so
+7AE3B5B000	7AE3B62000	O	r--p	/system/lib64/libc++.so
+7AE3B62000	7AE3B63000	O	rw-p	/system/lib64/libc++.so
+7AE3B63000	7AE3B66000	O	rw-p	[anon:.bss]
+7AE3B7B000	7AE3BDB000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE3BDB000	7AE3BE4000	O	r--p	/system/lib64/libtinyxml2.so
+7AE3BE4000	7AE3BF6000	Xs	r-xp	/system/lib64/libtinyxml2.so
+7AE3BF6000	7AE3BF7000	O	r--p	/system/lib64/libtinyxml2.so
+7AE3BF7000	7AE3BF8000	O	rw-p	/system/lib64/libtinyxml2.so
+7AE3C00000	7AE4C00000	O	---p	
+7AE4C0B000	7AE4C4B000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE4C4B000	7AE4C4E000	O	r--p	/system/lib64/android.hardware.graphics.common-V3-ndk.so
+7AE4C4E000	7AE4C52000	Xs	r-xp	/system/lib64/android.hardware.graphics.common-V3-ndk.so
+7AE4C52000	7AE4C53000	O	r--p	/system/lib64/android.hardware.graphics.common-V3-ndk.so
+7AE4C53000	7AE4C54000	O	rw-p	/system/lib64/android.hardware.graphics.common-V3-ndk.so
+7AE4C69000	7AE4C89000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE4C89000	7AE4C91000	O	r--p	/system/lib64/libpermission.so
+7AE4C91000	7AE4C98000	Xs	r-xp	/system/lib64/libpermission.so
+7AE4C98000	7AE4C9B000	O	r--p	/system/lib64/libpermission.so
+7AE4C9B000	7AE4C9C000	O	rw-p	/system/lib64/libpermission.so
+7AE4CA5000	7AE4CC5000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE4CC5000	7AE4CF7000	O	r--p	/system/lib64/android.hardware.media.c2@1.0.so
+7AE4CF7000	7AE4D5C000	Xs	r-xp	/system/lib64/android.hardware.media.c2@1.0.so
+7AE4D5C000	7AE4D68000	O	r--p	/system/lib64/android.hardware.media.c2@1.0.so
+7AE4D68000	7AE4D69000	O	rw-p	/system/lib64/android.hardware.media.c2@1.0.so
+7AE4D87000	7AE4DC7000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE4DC7000	7AE4DD8000	O	r--p	/system/lib64/android.hardware.drm@1.3.so
+7AE4DD8000	7AE4DEB000	Xs	r-xp	/system/lib64/android.hardware.drm@1.3.so
+7AE4DEB000	7AE4DEF000	O	r--p	/system/lib64/android.hardware.drm@1.3.so
+7AE4DEF000	7AE4DF0000	O	rw-p	/system/lib64/android.hardware.drm@1.3.so
+7AE4E00000	7AE6C00000	O	---p	
+7AE6C00000	7AE6C79000	O	r--p	/apex/com.android.media/javalib/updatable-media.jar
+7AE6C79000	7AE6C7B000	O	r--p	/system/lib64/libfmq.so
+7AE6C7B000	7AE6C7C000	Xs	r-xp	/system/lib64/libfmq.so
+7AE6C7C000	7AE6C7D000	O	r--p	/system/lib64/libfmq.so
+7AE6C7D000	7AE6C7E000	O	rw-p	/system/lib64/libfmq.so
+7AE6C82000	7AE6D72000	O	r--p	/apex/com.android.i18n/lib64/libicui18n.so
+7AE6D72000	7AE6F1D000	Xs	r-xp	/apex/com.android.i18n/lib64/libicui18n.so
+7AE6F1D000	7AE6F31000	O	r--p	/apex/com.android.i18n/lib64/libicui18n.so
+7AE6F31000	7AE6F32000	O	rw-p	/apex/com.android.i18n/lib64/libicui18n.so
+7AE6F32000	7AE6F33000	O	rw-p	[anon:.bss]
+7AE6F37000	7AE6F38000	O	---p	
+7AE6F38000	7AE6F40000	O	rw-p	[anon:thread signal stack]
+7AE6F50000	7AE6F90000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE6F90000	7AE6F97000	O	r--p	/system/lib64/libselinux.so
+7AE6F97000	7AE6FA9000	Xs	r-xp	/system/lib64/libselinux.so
+7AE6FA9000	7AE6FAA000	O	r--p	/system/lib64/libselinux.so
+7AE6FAA000	7AE6FAB000	O	rw-p	/system/lib64/libselinux.so
+7AE6FAB000	7AE6FAD000	O	rw-p	[anon:.bss]
+7AE6FB0000	7AE6FC0000	V	rw-s	/dev/kgsl-3d0
+7AE6FC0000	7AE6FD6000	O	r--p	/system/lib64/android.hardware.graphics.bufferqueue@1.0.so
+7AE6FD6000	7AE6FF8000	Xs	r-xp	/system/lib64/android.hardware.graphics.bufferqueue@1.0.so
+7AE6FF8000	7AE6FFC000	O	r--p	/system/lib64/android.hardware.graphics.bufferqueue@1.0.so
+7AE6FFC000	7AE6FFD000	O	rw-p	/system/lib64/android.hardware.graphics.bufferqueue@1.0.so
+7AE7000000	7AE8E00000	O	---p	
+7AE8E03000	7AE8E13000	V	rw-s	/dev/kgsl-3d0
+7AE8E13000	7AE8E53000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE8E53000	7AE8E64000	O	r--p	/system/lib64/libstagefright_bufferpool@2.0.1.so
+7AE8E64000	7AE8E7D000	Xs	r-xp	/system/lib64/libstagefright_bufferpool@2.0.1.so
+7AE8E7D000	7AE8E7F000	O	r--p	/system/lib64/libstagefright_bufferpool@2.0.1.so
+7AE8E7F000	7AE8E80000	O	rw-p	/system/lib64/libstagefright_bufferpool@2.0.1.so
+7AE8E82000	7AE8E92000	V	rw-s	/dev/kgsl-3d0
+7AE8E92000	7AE8E9F000	O	r--p	/system/lib64/android.hidl.memory@1.0.so
+7AE8E9F000	7AE8EAD000	Xs	r-xp	/system/lib64/android.hidl.memory@1.0.so
+7AE8EAD000	7AE8EB0000	O	r--p	/system/lib64/android.hidl.memory@1.0.so
+7AE8EB0000	7AE8EB1000	O	rw-p	/system/lib64/android.hidl.memory@1.0.so
+7AE8EB9000	7AE8EC9000	V	rw-s	/dev/kgsl-3d0
+7AE8EC9000	7AE8ED3000	O	r--p	/system/lib64/libbacktrace.so
+7AE8ED3000	7AE8EEE000	Xs	r-xp	/system/lib64/libbacktrace.so
+7AE8EEE000	7AE8EF1000	O	r--p	/system/lib64/libbacktrace.so
+7AE8EF1000	7AE8EF2000	O	rw-p	/system/lib64/libbacktrace.so
+7AE8EF3000	7AE8F13000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE8F13000	7AE8F15000	O	r--p	/system/lib64/libusbhost.so
+7AE8F15000	7AE8F18000	Xs	r-xp	/system/lib64/libusbhost.so
+7AE8F18000	7AE8F19000	O	r--p	/system/lib64/libusbhost.so
+7AE8F25000	7AE8F35000	V	rw-s	/dev/kgsl-3d0
+7AE8F35000	7AE8F55000	O	r--s	/dev/__properties__/u:object_r:build_odm_prop:s0
+7AE8F55000	7AE8F75000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE8F75000	7AE8F76000	O	r--p	/system/lib64/libnativeloader_lazy.so
+7AE8F76000	7AE8F77000	Xs	r-xp	/system/lib64/libnativeloader_lazy.so
+7AE8F77000	7AE8F78000	O	r--p	/system/lib64/libnativeloader_lazy.so
+7AE8F78000	7AE8F79000	O	rw-p	/system/lib64/libnativeloader_lazy.so
+7AE8F7C000	7AE8F7D000	O	---p	
+7AE8F7D000	7AE8F85000	O	rw-p	[anon:thread signal stack]
+7AE8F85000	7AE8F92000	O	r--p	/system/lib64/android.hardware.configstore@1.1.so
+7AE8F92000	7AE8F9F000	Xs	r-xp	/system/lib64/android.hardware.configstore@1.1.so
+7AE8F9F000	7AE8FA2000	O	r--p	/system/lib64/android.hardware.configstore@1.1.so
+7AE8FA2000	7AE8FA3000	O	rw-p	/system/lib64/android.hardware.configstore@1.1.so
+7AE8FA5000	7AE8FA6000	O	---p	
+7AE8FA6000	7AE8FAE000	O	rw-p	[anon:thread signal stack]
+7AE8FAE000	7AE8FBE000	V	rw-s	/dev/kgsl-3d0
+7AE8FBE000	7AE8FDE000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE8FDE000	7AE8FE1000	O	r--p	/system/lib64/libhardware_legacy.so
+7AE8FE1000	7AE8FE4000	Xs	r-xp	/system/lib64/libhardware_legacy.so
+7AE8FE4000	7AE8FE5000	O	r--p	/system/lib64/libhardware_legacy.so
+7AE8FE5000	7AE8FE6000	O	rw-p	/system/lib64/libhardware_legacy.so
+7AE8FEA000	7AE8FEB000	O	---p	
+7AE8FEB000	7AE8FF3000	O	rw-p	[anon:thread signal stack]
+7AE8FF3000	7AE9003000	V	rw-s	/dev/kgsl-3d0
+7AE9003000	7AE9005000	O	r--p	/system/lib64/libshmemcompat.so
+7AE9005000	7AE9007000	Xs	r-xp	/system/lib64/libshmemcompat.so
+7AE9007000	7AE9008000	O	r--p	/system/lib64/libshmemcompat.so
+7AE900A000	7AE9026000	V	rw-s	/dev/kgsl-3d0
+7AE9026000	7AE9046000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE9046000	7AE904C000	O	r--p	/system/lib64/libGLESv1_CM.so
+7AE904C000	7AE904E000	Xs	r-xp	/system/lib64/libGLESv1_CM.so
+7AE904E000	7AE904F000	O	r--p	/system/lib64/libGLESv1_CM.so
+7AE9051000	7AE9061000	V	rw-s	/dev/kgsl-3d0
+7AE9061000	7AE9081000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE9081000	7AE9096000	O	r--p	/system/lib64/android.hardware.media.c2@1.2.so
+7AE9096000	7AE90B6000	Xs	r-xp	/system/lib64/android.hardware.media.c2@1.2.so
+7AE90B6000	7AE90BB000	O	r--p	/system/lib64/android.hardware.media.c2@1.2.so
+7AE90BB000	7AE90BC000	O	rw-p	/system/lib64/android.hardware.media.c2@1.2.so
+7AE90BE000	7AE90D6000	A	rw-p	
+7AE90D6000	7AE90F6000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AE90F6000	7AE9126000	O	r--p	/system/lib64/libunwindstack.so
+7AE9126000	7AE917F000	Xs	r-xp	/system/lib64/libunwindstack.so
+7AE917F000	7AE9185000	O	r--p	/system/lib64/libunwindstack.so
+7AE9185000	7AE9186000	O	rw-p	/system/lib64/libunwindstack.so
+7AE9186000	7AE918E000	V	rw-s	/dev/kgsl-3d0
+7AE918E000	7AE9200000	O	r--p	/apex/com.android.conscrypt/javalib/conscrypt.jar
+7AE9200000	7AEA400000	O	---p	
+7AEA400000	7AEA460000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEA460000	7AEA461000	O	r--p	/system/lib64/libcodec2_hidl_client@1.1.so
+7AEA461000	7AEA463000	Xs	r-xp	/system/lib64/libcodec2_hidl_client@1.1.so
+7AEA463000	7AEA464000	O	r--p	/system/lib64/libcodec2_hidl_client@1.1.so
+7AEA464000	7AEA465000	O	---p	
+7AEA465000	7AEA46D000	O	rw-p	[anon:thread signal stack]
+7AEA470000	7AEA478000	V	rw-s	/dev/kgsl-3d0
+7AEA478000	7AEA483000	V	rw-s	/dev/kgsl-3d0
+7AEA483000	7AEA4B6000	O	r--p	/system/lib64/libsfplugin_ccodec.so
+7AEA4B6000	7AEA542000	Xs	r-xp	/system/lib64/libsfplugin_ccodec.so
+7AEA542000	7AEA549000	O	r--p	/system/lib64/libsfplugin_ccodec.so
+7AEA549000	7AEA54A000	O	rw-p	/system/lib64/libsfplugin_ccodec.so
+7AEA54A000	7AEA54B000	O	rw-p	[anon:.bss]
+7AEA54D000	7AEA56D000	O	r--s	/dev/__properties__/u:object_r:framework_status_prop:s0
+7AEA56D000	7AEA5AD000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEA5AD000	7AEA5EA000	O	r--p	/apex/com.android.runtime/lib64/bionic/libc.so
+7AEA5EA000	7AEA674000	Xs	r-xp	/apex/com.android.runtime/lib64/bionic/libc.so
+7AEA674000	7AEA678000	O	r--p	/apex/com.android.runtime/lib64/bionic/libc.so
+7AEA678000	7AEA67A000	O	rw-p	/apex/com.android.runtime/lib64/bionic/libc.so
+7AEA67A000	7AEABCE000	O	rw-p	[anon:.bss]
+7AEABCE000	7AEABCF000	O	r--p	[anon:.bss]
+7AEABCF000	7AEABD7000	O	rw-p	[anon:.bss]
+7AEABD7000	7AEABD8000	O	---p	
+7AEABD8000	7AEABE0000	O	rw-p	[anon:thread signal stack]
+7AEABE0000	7AEAC00000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEAC00000	7AEC600000	O	---p	
+7AEC603000	7AEC604000	O	---p	
+7AEC604000	7AEC60C000	O	rw-p	[anon:thread signal stack]
+7AEC60C000	7AEC66C000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEC66C000	7AEC6C8000	O	r--p	/system/lib64/libcrypto.so
+7AEC6C8000	7AEC73F000	Xs	r-xp	/system/lib64/libcrypto.so
+7AEC73F000	7AEC790000	Xs	--xp	/system/lib64/libcrypto.so
+7AEC790000	7AEC795000	Xs	r-xp	/system/lib64/libcrypto.so
+7AEC795000	7AEC7A5000	O	r--p	/system/lib64/libcrypto.so
+7AEC7A5000	7AEC7A6000	O	rw-p	/system/lib64/libcrypto.so
+7AEC7A6000	7AEC7AC000	O	rw-p	[anon:.bss]
+7AEC7AC000	7AEC7B7000	V	rw-s	/dev/kgsl-3d0
+7AEC7B7000	7AEC7B8000	O	---p	
+7AEC7B8000	7AEC7C0000	O	rw-p	[anon:thread signal stack]
+7AEC7C0000	7AEC800000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEC800000	7AECE00000	O	---p	
+7AECE00000	7AECE40000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AECE40000	7AECE52000	O	r--p	/system/lib64/libbase.so
+7AECE52000	7AECE7C000	Xs	r-xp	/system/lib64/libbase.so
+7AECE7C000	7AECE7D000	O	r--p	/system/lib64/libbase.so
+7AECE7D000	7AECE7E000	O	rw-p	/system/lib64/libbase.so
+7AECE82000	7AECEA2000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AECEA2000	7AECF27000	O	r--p	/system/lib64/libgui.so
+7AECF27000	7AECFD6000	Xs	r-xp	/system/lib64/libgui.so
+7AECFD6000	7AECFFC000	O	r--p	/system/lib64/libgui.so
+7AECFFC000	7AECFFD000	O	rw-p	/system/lib64/libgui.so
+7AED000000	7AED600000	O	---p	
+7AED601000	7AED61F000	O	r--s	/system/usr/hyphen-data/hyph-de-ch-1901.hyb
+7AED61F000	7AED65A000	O	r--s	/apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+7AED65A000	7AED664000	O	r--p	/system/lib64/android.hidl.token@1.0.so
+7AED664000	7AED66C000	Xs	r-xp	/system/lib64/android.hidl.token@1.0.so
+7AED66C000	7AED66E000	O	r--p	/system/lib64/android.hidl.token@1.0.so
+7AED66E000	7AED66F000	O	rw-p	/system/lib64/android.hidl.token@1.0.so
+7AED66F000	7AED68F000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AED68F000	7AED691000	O	r--p	/system/lib64/libmedia_omx_client.so
+7AED691000	7AED694000	Xs	r-xp	/system/lib64/libmedia_omx_client.so
+7AED694000	7AED695000	O	r--p	/system/lib64/libmedia_omx_client.so
+7AED696000	7AED6D6000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AED6D6000	7AED6F1000	O	r--p	/system/lib64/android.hardware.drm@1.1.so
+7AED6F1000	7AED716000	Xs	r-xp	/system/lib64/android.hardware.drm@1.1.so
+7AED716000	7AED71C000	O	r--p	/system/lib64/android.hardware.drm@1.1.so
+7AED71C000	7AED71D000	O	rw-p	/system/lib64/android.hardware.drm@1.1.so
+7AED71D000	7AED725000	V	rw-s	/dev/kgsl-3d0
+7AED725000	7AED745000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AED745000	7AED757000	O	r--p	/system/lib64/android.hardware.drm-V1-ndk.so
+7AED757000	7AED778000	Xs	r-xp	/system/lib64/android.hardware.drm-V1-ndk.so
+7AED778000	7AED77A000	O	r--p	/system/lib64/android.hardware.drm-V1-ndk.so
+7AED77A000	7AED77B000	O	rw-p	/system/lib64/android.hardware.drm-V1-ndk.so
+7AED782000	7AED7A2000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AED7A2000	7AED7AF000	O	r--p	/system/lib64/libmedia_helper.so
+7AED7AF000	7AED7BF000	Xs	r-xp	/system/lib64/libmedia_helper.so
+7AED7BF000	7AED7C0000	O	r--p	/system/lib64/libmedia_helper.so
+7AED7C1000	7AED7D5000	O	r--p	/system/lib64/libEGL.so
+7AED7D5000	7AED7ED000	Xs	r-xp	/system/lib64/libEGL.so
+7AED7ED000	7AED7F2000	O	r--p	/system/lib64/libEGL.so
+7AED7F2000	7AED7F3000	O	rw-p	/system/lib64/libEGL.so
+7AED7F3000	7AED7FB000	O	rw-p	[anon:.bss]
+7AED7FF000	7AED80F000	V	rw-s	/dev/kgsl-3d0
+7AED80F000	7AED82F000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AED82F000	7AED832000	O	r--p	/system/lib64/libnetd_client.so
+7AED832000	7AED837000	Xs	r-xp	/system/lib64/libnetd_client.so
+7AED837000	7AED838000	O	r--p	/system/lib64/libnetd_client.so
+7AED838000	7AED839000	O	rw-p	/system/lib64/libnetd_client.so
+7AED840000	7AED844000	O	r--p	/system/lib64/capture_state_listener-aidl-cpp.so
+7AED844000	7AED847000	Xs	r-xp	/system/lib64/capture_state_listener-aidl-cpp.so
+7AED847000	7AED849000	O	r--p	/system/lib64/capture_state_listener-aidl-cpp.so
+7AED849000	7AED84A000	O	rw-p	/system/lib64/capture_state_listener-aidl-cpp.so
+7AED84C000	7AED88C000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AED88C000	7AED89A000	O	r--p	/system/lib64/libutils.so
+7AED89A000	7AED8A7000	Xs	r-xp	/system/lib64/libutils.so
+7AED8A7000	7AED8A8000	O	r--p	/system/lib64/libutils.so
+7AED8A8000	7AED8A9000	O	rw-p	/system/lib64/libutils.so
+7AED8A9000	7AED8B9000	V	rw-s	/dev/kgsl-3d0
+7AED8B9000	7AED8D9000	O	r--s	/dev/__properties__/u:object_r:hw_timeout_multiplier_prop:s0
+7AED8D9000	7AED8F0000	O	r--p	/system/lib64/android.hardware.cas@1.0.so
+7AED8F0000	7AED91A000	Xs	r-xp	/system/lib64/android.hardware.cas@1.0.so
+7AED91A000	7AED920000	O	r--p	/system/lib64/android.hardware.cas@1.0.so
+7AED920000	7AED921000	O	rw-p	/system/lib64/android.hardware.cas@1.0.so
+7AED921000	7AED941000	O	r--s	/dev/__properties__/u:object_r:exported_default_prop:s0
+7AED941000	7AED943000	O	r--p	/apex/com.android.art/lib64/libnativebridge.so
+7AED943000	7AED945000	Xs	r-xp	/apex/com.android.art/lib64/libnativebridge.so
+7AED945000	7AED946000	O	r--p	/apex/com.android.art/lib64/libnativebridge.so
+7AED946000	7AED947000	O	rw-p	/apex/com.android.art/lib64/libnativebridge.so
+7AED947000	7AED948000	O	---p	
+7AED948000	7AED950000	O	rw-p	[anon:thread signal stack]
+7AED950000	7AED9B4000	J	rw-p	[anon:dalvik-indirect ref table]
+7AED9B4000	7AED9B5000	O	r--p	/system/lib64/libandroid_net.so
+7AED9B5000	7AED9B6000	Xs	r-xp	/system/lib64/libandroid_net.so
+7AED9B6000	7AED9B7000	O	r--p	/system/lib64/libandroid_net.so
+7AED9B8000	7AED9C8000	V	rw-s	/dev/kgsl-3d0
+7AED9C8000	7AED9D6000	O	r--p	/system/lib64/libcodec2_client.so
+7AED9D6000	7AED9F2000	Xs	r-xp	/system/lib64/libcodec2_client.so
+7AED9F2000	7AED9F4000	O	r--p	/system/lib64/libcodec2_client.so
+7AED9F4000	7AED9F5000	O	rw-p	/system/lib64/libcodec2_client.so
+7AED9F5000	7AED9F6000	O	---p	
+7AED9F6000	7AED9FE000	O	rw-p	[anon:thread signal stack]
+7AED9FE000	7AEDA1E000	O	r--s	/dev/__properties__/u:object_r:radio_prop:s0
+7AEDA1E000	7AEDA20000	O	r--p	/system/lib64/libstagefright_surface_utils.so
+7AEDA20000	7AEDA23000	Xs	r-xp	/system/lib64/libstagefright_surface_utils.so
+7AEDA23000	7AEDA24000	O	r--p	/system/lib64/libstagefright_surface_utils.so
+7AEDA2A000	7AEDA4A000	O	r--s	/dev/__properties__/u:object_r:soc_prop:s0
+7AEDA4A000	7AEDA6A000	O	r--s	/dev/__properties__/u:object_r:build_vendor_prop:s0
+7AEDA6A000	7AEDA6B000	O	r--p	/system/lib64/libstagefright_http_support.so
+7AEDA6B000	7AEDA6D000	Xs	r-xp	/system/lib64/libstagefright_http_support.so
+7AEDA6D000	7AEDA6E000	O	r--p	/system/lib64/libstagefright_http_support.so
+7AEDA6E000	7AEDA72000	V	rw-s	/dev/kgsl-3d0
+7AEDA72000	7AEDA73000	O	---p	
+7AEDA73000	7AEDA7B000	O	rw-p	[anon:thread signal stack]
+7AEDA7B000	7AEDA9B000	O	r--s	/dev/__properties__/u:object_r:boot_status_prop:s0
+7AEDA9B000	7AEDA9D000	O	r--p	/system/lib64/libprocinfo.so
+7AEDA9D000	7AEDA9E000	Xs	r-xp	/system/lib64/libprocinfo.so
+7AEDA9E000	7AEDA9F000	O	r--p	/system/lib64/libprocinfo.so
+7AEDA9F000	7AEDABD000	O	r--s	/system/usr/hyphen-data/hyph-de-1996.hyb
+7AEDABD000	7AEDADD000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEDADD000	7AEDB22000	O	r--p	/system/lib64/libaudioclient.so
+7AEDB22000	7AEDBAF000	Xs	r-xp	/system/lib64/libaudioclient.so
+7AEDBAF000	7AEDBBB000	O	r--p	/system/lib64/libaudioclient.so
+7AEDBBB000	7AEDBBC000	O	rw-p	/system/lib64/libaudioclient.so
+7AEDBBD000	7AEDBDD000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEDBDD000	7AEDBE1000	O	r--p	/system/lib64/libtimeinstate.so
+7AEDBE1000	7AEDBEA000	Xs	r-xp	/system/lib64/libtimeinstate.so
+7AEDBEA000	7AEDBEB000	O	r--p	/system/lib64/libtimeinstate.so
+7AEDBEB000	7AEDBEC000	O	rw-p	/system/lib64/libtimeinstate.so
+7AEDBEE000	7AEDBEF000	O	---p	
+7AEDBEF000	7AEDBF7000	O	rw-p	[anon:thread signal stack]
+7AEDBF7000	7AEDBF8000	O	---p	
+7AEDBF8000	7AEDC00000	O	rw-p	[anon:thread signal stack]
+7AEDC00000	7AEDC51000	O	r--p	/system/lib64/libbinder.so
+7AEDC51000	7AEDCB0000	Xs	r-xp	/system/lib64/libbinder.so
+7AEDCB0000	7AEDCBE000	O	r--p	/system/lib64/libbinder.so
+7AEDCBE000	7AEDCBF000	O	rw-p	/system/lib64/libbinder.so
+7AEDCC1000	7AEDCE1000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEDCE1000	7AEDCE2000	O	r--p	/system/lib64/libion.so
+7AEDCE2000	7AEDCE4000	Xs	r-xp	/system/lib64/libion.so
+7AEDCE4000	7AEDCE5000	O	r--p	/system/lib64/libion.so
+7AEDCE5000	7AEDCE6000	O	rw-p	/system/lib64/libion.so
+7AEDCE9000	7AEDCEA000	O	---p	
+7AEDCEA000	7AEDCF2000	O	rw-p	[anon:thread signal stack]
+7AEDCF2000	7AEDCF3000	O	---p	
+7AEDCF3000	7AEDCFB000	O	rw-p	[anon:thread signal stack]
+7AEDCFB000	7AEDD1B000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEDD1B000	7AEDD1D000	O	r--p	/system/lib64/server_configurable_flags.so
+7AEDD1D000	7AEDD1F000	Xs	r-xp	/system/lib64/server_configurable_flags.so
+7AEDD1F000	7AEDD20000	O	r--p	/system/lib64/server_configurable_flags.so
+7AEDD21000	7AEDD25000	V	rw-s	/dev/kgsl-3d0
+7AEDD25000	7AEDD26000	O	---p	
+7AEDD26000	7AEDD2E000	O	rw-p	[anon:thread signal stack]
+7AEDD2E000	7AEDD4E000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEDD4E000	7AEDD58000	O	r--p	/system/lib64/android.hardware.graphics.allocator@2.0.so
+7AEDD58000	7AEDD64000	Xs	r-xp	/system/lib64/android.hardware.graphics.allocator@2.0.so
+7AEDD64000	7AEDD66000	O	r--p	/system/lib64/android.hardware.graphics.allocator@2.0.so
+7AEDD66000	7AEDD67000	O	rw-p	/system/lib64/android.hardware.graphics.allocator@2.0.so
+7AEDD67000	7AEDD6F000	V	rw-s	/dev/kgsl-3d0
+7AEDD6F000	7AEDD8F000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEDD8F000	7AEDD90000	O	r--p	/system/lib64/android.hardware.configstore-utils.so
+7AEDD90000	7AEDD92000	Xs	r-xp	/system/lib64/android.hardware.configstore-utils.so
+7AEDD92000	7AEDD93000	O	r--p	/system/lib64/android.hardware.configstore-utils.so
+7AEDD96000	7AEDD97000	O	---p	
+7AEDD97000	7AEDD9F000	O	rw-p	[anon:thread signal stack]
+7AEDD9F000	7AEDDA0000	O	---p	
+7AEDDA0000	7AEDDA8000	O	rw-p	[anon:thread signal stack]
+7AEDDA8000	7AEDDE8000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEDDE8000	7AEDDEF000	O	r--p	/system/lib64/libaudiopolicy.so
+7AEDDEF000	7AEDDFD000	Xs	r-xp	/system/lib64/libaudiopolicy.so
+7AEDDFD000	7AEDDFE000	O	r--p	/system/lib64/libaudiopolicy.so
+7AEDE00000	7AEDE04000	V	rw-s	/dev/kgsl-3d0
+7AEDE04000	7AEDE19000	O	r--p	/system/lib64/libstagefright_foundation.so
+7AEDE19000	7AEDE3A000	Xs	r-xp	/system/lib64/libstagefright_foundation.so
+7AEDE3A000	7AEDE3C000	O	r--p	/system/lib64/libstagefright_foundation.so
+7AEDE3C000	7AEDE3D000	O	rw-p	/system/lib64/libstagefright_foundation.so
+7AEDE3E000	7AEDE40000	V	rw-s	/dev/kgsl-3d0
+7AEDE40000	7AEDE41000	O	---p	
+7AEDE41000	7AEDE49000	O	rw-p	[anon:thread signal stack]
+7AEDE49000	7AEDE8B000	O	r--p	/system/lib64/libhidlbase.so
+7AEDE8B000	7AEDEE4000	Xs	r-xp	/system/lib64/libhidlbase.so
+7AEDEE4000	7AEDEEF000	O	r--p	/system/lib64/libhidlbase.so
+7AEDEEF000	7AEDEF0000	O	rw-p	/system/lib64/libhidlbase.so
+7AEDEF0000	7AEDEF8000	V	rw-s	/dev/kgsl-3d0
+7AEDEF8000	7AEDF38000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEDF38000	7AEDF39000	O	r--p	/system/lib64/libcodec2_hidl_client@1.2.so
+7AEDF39000	7AEDF3B000	Xs	r-xp	/system/lib64/libcodec2_hidl_client@1.2.so
+7AEDF3B000	7AEDF3C000	O	r--p	/system/lib64/libcodec2_hidl_client@1.2.so
+7AEDF3C000	7AEDF3E000	V	rw-s	/dev/kgsl-3d0
+7AEDF3E000	7AEDF47000	V	rw-s	/dev/kgsl-3d0
+7AEDF47000	7AEDF57000	V	rw-s	/dev/kgsl-3d0
+7AEDF57000	7AEDF8A000	O	r--p	/system/lib64/libmedia.so
+7AEDF8A000	7AEDFE4000	Xs	r-xp	/system/lib64/libmedia.so
+7AEDFE4000	7AEDFF7000	O	r--p	/system/lib64/libmedia.so
+7AEDFF7000	7AEDFF8000	O	rw-p	/system/lib64/libmedia.so
+7AEDFF8000	7AEE000000	V	rw-s	/dev/kgsl-3d0
+7AEE000000	7AEE13A000	O	r--p	/system/lib64/libhwui.so
+7AEE13A000	7AEE200000	O	---p	
+7AEE200000	7AEE71A000	Xs	r-xp	/system/lib64/libhwui.so
+7AEE71A000	7AEE800000	O	---p	
+7AEE800000	7AEE828000	O	r--p	/system/lib64/libhwui.so
+7AEE828000	7AEEA27000	O	---p	
+7AEEA27000	7AEEA31000	O	rw-p	/system/lib64/libhwui.so
+7AEEA31000	7AEEA38000	O	rw-p	[anon:.bss]
+7AEEA39000	7AEEA3A000	O	---p	
+7AEEA3A000	7AEEA42000	O	rw-p	[anon:thread signal stack]
+7AEEA42000	7AEEA82000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEEA82000	7AEEA92000	O	r--p	/system/lib64/libstagefright_framecapture_utils.so
+7AEEA92000	7AEEAAF000	Xs	r-xp	/system/lib64/libstagefright_framecapture_utils.so
+7AEEAAF000	7AEEAB1000	O	r--p	/system/lib64/libstagefright_framecapture_utils.so
+7AEEAB1000	7AEEAB2000	O	rw-p	/system/lib64/libstagefright_framecapture_utils.so
+7AEEAB2000	7AEEAB3000	As	r--s	/dev/ashmem/90158cd5-9c2b-4e3c-9782-c326ac394432 (deleted)
+7AEEAB3000	7AEEAD3000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEEAD3000	7AEEAF2000	O	r--p	/system/lib64/libprocessgroup.so
+7AEEAF2000	7AEEB27000	Xs	r-xp	/system/lib64/libprocessgroup.so
+7AEEB27000	7AEEB29000	O	r--p	/system/lib64/libprocessgroup.so
+7AEEB29000	7AEEB2A000	O	rw-p	/system/lib64/libprocessgroup.so
+7AEEB2B000	7AEEB2F000	V	rw-s	/dev/kgsl-3d0
+7AEEB2F000	7AEEB6F000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEEB6F000	7AEEB74000	O	r--p	/system/lib64/libdebuggerd_client.so
+7AEEB74000	7AEEB79000	Xs	r-xp	/system/lib64/libdebuggerd_client.so
+7AEEB79000	7AEEB7A000	O	r--p	/system/lib64/libdebuggerd_client.so
+7AEEB7A000	7AEEB82000	V	rw-s	/dev/kgsl-3d0
+7AEEB82000	7AEEB92000	V	rw-s	/dev/kgsl-3d0
+7AEEB92000	7AEEBA6000	O	r--p	/system/lib64/libRScpp.so
+7AEEBA6000	7AEEBD6000	Xs	r-xp	/system/lib64/libRScpp.so
+7AEEBD6000	7AEEBD7000	O	r--p	/system/lib64/libRScpp.so
+7AEEBD7000	7AEEBD8000	O	rw-p	/system/lib64/libRScpp.so
+7AEEBD8000	7AEEBE0000	V	rw-s	/dev/kgsl-3d0
+7AEEBE0000	7AEEC00000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEEC00000	7AEFC00000	O	---p	
+7AEFC00000	7AEFC04000	V	rw-s	/dev/kgsl-3d0
+7AEFC04000	7AEFC27000	O	r--p	/system/lib64/libsqlite.so
+7AEFC27000	7AEFD19000	Xs	r-xp	/system/lib64/libsqlite.so
+7AEFD19000	7AEFD1B000	O	r--p	/system/lib64/libsqlite.so
+7AEFD1B000	7AEFD1E000	O	rw-p	/system/lib64/libsqlite.so
+7AEFD1E000	7AEFD1F000	O	rw-p	[anon:.bss]
+7AEFD1F000	7AEFD23000	V	rw-s	/dev/kgsl-3d0
+7AEFD23000	7AEFD87000	J	rw-p	[anon:dalvik-indirect ref table]
+7AEFD87000	7AEFD9B000	O	r--p	/system/lib64/android.hardware.graphics.bufferqueue@2.0.so
+7AEFD9B000	7AEFDB8000	Xs	r-xp	/system/lib64/android.hardware.graphics.bufferqueue@2.0.so
+7AEFDB8000	7AEFDBC000	O	r--p	/system/lib64/android.hardware.graphics.bufferqueue@2.0.so
+7AEFDBC000	7AEFDBD000	O	rw-p	/system/lib64/android.hardware.graphics.bufferqueue@2.0.so
+7AEFDBE000	7AEFDDE000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AEFDDE000	7AEFDE8000	O	r--p	/system/lib64/libSurfaceFlingerProp.so
+7AEFDE8000	7AEFDF1000	Xs	r-xp	/system/lib64/libSurfaceFlingerProp.so
+7AEFDF1000	7AEFDF2000	O	r--p	/system/lib64/libSurfaceFlingerProp.so
+7AEFDF2000	7AEFDF3000	O	rw-p	/system/lib64/libSurfaceFlingerProp.so
+7AEFDF3000	7AEFDF7000	V	rw-s	/dev/kgsl-3d0
+7AEFDF7000	7AEFDF8000	O	---p	
+7AEFDF8000	7AEFE00000	O	rw-p	[anon:thread signal stack]
+7AEFE00000	7AF3A00000	O	---p	
+7AF3A00000	7AF3A40000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF3A40000	7AF3A54000	O	r--p	/system/lib64/libaudioclient_aidl_conversion.so
+7AF3A54000	7AF3A7D000	Xs	r-xp	/system/lib64/libaudioclient_aidl_conversion.so
+7AF3A7D000	7AF3A7F000	O	r--p	/system/lib64/libaudioclient_aidl_conversion.so
+7AF3A7F000	7AF3A80000	O	rw-p	/system/lib64/libaudioclient_aidl_conversion.so
+7AF3A80000	7AF3A82000	V	rw-s	/dev/kgsl-3d0
+7AF3A82000	7AF3A8C000	O	r--p	/system/lib64/libmemunreachable.so
+7AF3A8C000	7AF3AAF000	Xs	r-xp	/system/lib64/libmemunreachable.so
+7AF3AAF000	7AF3AB2000	O	r--p	/system/lib64/libmemunreachable.so
+7AF3AB2000	7AF3AB3000	O	rw-p	/system/lib64/libmemunreachable.so
+7AF3AB3000	7AF3AD3000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF3AD3000	7AF3AFD000	O	r--p	/system/lib64/libft2.so
+7AF3AFD000	7AF3B65000	Xs	r-xp	/system/lib64/libft2.so
+7AF3B65000	7AF3B6A000	O	r--p	/system/lib64/libft2.so
+7AF3B6A000	7AF3B6B000	O	---p	
+7AF3B6B000	7AF3B73000	O	rw-p	[anon:thread signal stack]
+7AF3B73000	7AF3B93000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF3B93000	7AF3B98000	O	r--p	/system/lib64/libappfuse.so
+7AF3B98000	7AF3B9F000	Xs	r-xp	/system/lib64/libappfuse.so
+7AF3B9F000	7AF3BA0000	O	r--p	/system/lib64/libappfuse.so
+7AF3BA0000	7AF3BA1000	O	rw-p	/system/lib64/libappfuse.so
+7AF3BA1000	7AF3BA2000	V	rw-s	/dev/kgsl-3d0
+7AF3BA2000	7AF3BC0000	O	r--s	/system/usr/hyphen-data/hyph-de-1901.hyb
+7AF3BC0000	7AF3BD6000	O	r--p	/system/lib64/android.hardware.camera.device@3.2.so
+7AF3BD6000	7AF3BF8000	Xs	r-xp	/system/lib64/android.hardware.camera.device@3.2.so
+7AF3BF8000	7AF3BFD000	O	r--p	/system/lib64/android.hardware.camera.device@3.2.so
+7AF3BFD000	7AF3BFE000	O	rw-p	/system/lib64/android.hardware.camera.device@3.2.so
+7AF3BFE000	7AF3C00000	V	rw-s	/dev/kgsl-3d0
+7AF3C00000	7AF3C01000	O	---p	
+7AF3C01000	7AF3C09000	O	rw-p	[anon:thread signal stack]
+7AF3C09000	7AF3C0A000	V	rw-s	/dev/kgsl-3d0
+7AF3C0A000	7AF3C12000	O	rw-s	/dmabuf:
+7AF3C12000	7AF3CC3000	O	r--p	/apex/com.android.i18n/lib64/libicuuc.so
+7AF3CC3000	7AF3DD5000	Xs	r-xp	/apex/com.android.i18n/lib64/libicuuc.so
+7AF3DD5000	7AF3DEA000	O	r--p	/apex/com.android.i18n/lib64/libicuuc.so
+7AF3DEA000	7AF3DEB000	O	rw-p	/apex/com.android.i18n/lib64/libicuuc.so
+7AF3DEB000	7AF3DED000	O	rw-p	[anon:.bss]
+7AF3DED000	7AF3DEE000	V	rw-s	/dev/kgsl-3d0
+7AF3DEE000	7AF3E00000	O	r--s	/system/usr/hyphen-data/hyph-sv.hyb
+7AF3E00000	7AF7800000	O	---p	
+7AF7800000	7AF7840000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7840000	7AF784B000	O	r--p	/system/lib64/android.hardware.cas.native@1.0.so
+7AF784B000	7AF7857000	Xs	r-xp	/system/lib64/android.hardware.cas.native@1.0.so
+7AF7857000	7AF7859000	O	r--p	/system/lib64/android.hardware.cas.native@1.0.so
+7AF7859000	7AF785A000	O	rw-p	/system/lib64/android.hardware.cas.native@1.0.so
+7AF785A000	7AF785E000	V	rw-s	/dev/kgsl-3d0
+7AF785E000	7AF785F000	O	---p	
+7AF785F000	7AF7867000	O	rw-p	[anon:thread signal stack]
+7AF7867000	7AF7887000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7887000	7AF7898000	O	r--p	/system/lib64/libmedia_omx.so
+7AF7898000	7AF78AF000	Xs	r-xp	/system/lib64/libmedia_omx.so
+7AF78AF000	7AF78B6000	O	r--p	/system/lib64/libmedia_omx.so
+7AF78B6000	7AF78B7000	O	rw-p	/system/lib64/libmedia_omx.so
+7AF78B7000	7AF78B8000	O	---p	
+7AF78B8000	7AF78C0000	O	rw-p	[anon:thread signal stack]
+7AF78C0000	7AF78C1000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AF78C1000	7AF78C9000	O	rw-s	/dmabuf:
+7AF78C9000	7AF78E9000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF78E9000	7AF78F0000	O	r--p	/system/lib64/libdatasource.so
+7AF78F0000	7AF78FB000	Xs	r-xp	/system/lib64/libdatasource.so
+7AF78FB000	7AF78FD000	O	r--p	/system/lib64/libdatasource.so
+7AF78FD000	7AF78FE000	O	rw-p	/system/lib64/libdatasource.so
+7AF78FE000	7AF78FF000	V	rw-s	/dev/kgsl-3d0
+7AF78FF000	7AF7901000	V	rw-s	/dev/kgsl-3d0
+7AF7901000	7AF7909000	O	rw-s	/dmabuf:
+7AF7909000	7AF790E000	O	r--p	/system/lib64/framework-permission-aidl-cpp.so
+7AF790E000	7AF7911000	Xs	r-xp	/system/lib64/framework-permission-aidl-cpp.so
+7AF7911000	7AF7913000	O	r--p	/system/lib64/framework-permission-aidl-cpp.so
+7AF7913000	7AF7914000	O	rw-p	/system/lib64/framework-permission-aidl-cpp.so
+7AF7914000	7AF7915000	V	rw-s	/dev/kgsl-3d0
+7AF7915000	7AF7916000	V	rw-s	/dev/kgsl-3d0
+7AF7916000	7AF791B000	As	rw-s	/dev/ashmem/AudioFlinger::Client(19744) (deleted)
+7AF791B000	7AF795B000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF795B000	7AF795F000	O	r--p	/system/lib64/mediametricsservice-aidl-cpp.so
+7AF795F000	7AF7962000	Xs	r-xp	/system/lib64/mediametricsservice-aidl-cpp.so
+7AF7962000	7AF7964000	O	r--p	/system/lib64/mediametricsservice-aidl-cpp.so
+7AF7964000	7AF7965000	O	rw-p	/system/lib64/mediametricsservice-aidl-cpp.so
+7AF7965000	7AF7967000	V	rw-s	/dev/kgsl-3d0
+7AF7967000	7AF7968000	O	---p	
+7AF7968000	7AF7970000	O	rw-p	[anon:thread signal stack]
+7AF7970000	7AF7980000	O	r--s	/system/usr/hyphen-data/hyph-sk.hyb
+7AF7980000	7AF7996000	O	r--p	/system/lib64/libnblog.so
+7AF7996000	7AF79BA000	Xs	r-xp	/system/lib64/libnblog.so
+7AF79BA000	7AF79BC000	O	r--p	/system/lib64/libnblog.so
+7AF79BC000	7AF79BD000	O	rw-p	/system/lib64/libnblog.so
+7AF79BD000	7AF79BF000	V	rw-s	/dev/kgsl-3d0
+7AF79BF000	7AF79C7000	O	rw-s	/dmabuf:
+7AF79C7000	7AF79D0000	O	r--p	/system/lib64/android.hidl.allocator@1.0.so
+7AF79D0000	7AF79D8000	Xs	r-xp	/system/lib64/android.hidl.allocator@1.0.so
+7AF79D8000	7AF79DA000	O	r--p	/system/lib64/android.hidl.allocator@1.0.so
+7AF79DA000	7AF79DB000	O	rw-p	/system/lib64/android.hidl.allocator@1.0.so
+7AF79DB000	7AF79DC000	V	rw-s	/dev/kgsl-3d0
+7AF79DC000	7AF79DE000	V	rw-s	/dev/kgsl-3d0
+7AF79DE000	7AF79F1000	O	r--s	/system/usr/hyphen-data/hyph-nl.hyb
+7AF79F1000	7AF7A11000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7A11000	7AF7A18000	O	r--p	/system/lib64/libstagefright_xmlparser.so
+7AF7A18000	7AF7A29000	Xs	r-xp	/system/lib64/libstagefright_xmlparser.so
+7AF7A29000	7AF7A2A000	O	r--p	/system/lib64/libstagefright_xmlparser.so
+7AF7A2A000	7AF7A2B000	O	rw-p	/system/lib64/libstagefright_xmlparser.so
+7AF7A2B000	7AF7A2C000	V	rw-s	/dev/kgsl-3d0
+7AF7A2C000	7AF7A2F000	V	rw-s	/dev/kgsl-3d0
+7AF7A2F000	7AF7A39000	O	r--s	/system/usr/hyphen-data/hyph-lv.hyb
+7AF7A39000	7AF7A42000	O	r--s	/system/usr/hyphen-data/hyph-ga.hyb
+7AF7A42000	7AF7A62000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7A62000	7AF7A63000	O	r--p	/system/lib64/libETC1.so
+7AF7A63000	7AF7A65000	Xs	r-xp	/system/lib64/libETC1.so
+7AF7A65000	7AF7A66000	O	r--p	/system/lib64/libETC1.so
+7AF7A66000	7AF7A67000	V	rw-s	/dev/kgsl-3d0
+7AF7A67000	7AF7A68000	V	rw-s	/dev/kgsl-3d0
+7AF7A68000	7AF7A85000	O	r--s	/system/framework/ext.jar
+7AF7A85000	7AF7A86000	O	r--p	/system/lib64/libpackagelistparser.so
+7AF7A86000	7AF7A87000	Xs	r-xp	/system/lib64/libpackagelistparser.so
+7AF7A87000	7AF7A88000	O	r--p	/system/lib64/libpackagelistparser.so
+7AF7A88000	7AF7A89000	V	rw-s	/dev/kgsl-3d0
+7AF7A89000	7AF7A8A000	V	rw-s	/dev/kgsl-3d0
+7AF7A8A000	7AF7A8D000	V	rw-s	/dev/kgsl-3d0
+7AF7A8D000	7AF7A9C000	O	r--s	/system/usr/hyphen-data/hyph-en-us.hyb
+7AF7A9C000	7AF7AD7000	O	r--s	/apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+7AF7AD7000	7AF7AE2000	O	r--p	/system/lib64/libbufferhubqueue.so
+7AF7AE2000	7AF7AF1000	Xs	r-xp	/system/lib64/libbufferhubqueue.so
+7AF7AF1000	7AF7AF2000	O	r--p	/system/lib64/libbufferhubqueue.so
+7AF7AF2000	7AF7AF3000	O	rw-p	/system/lib64/libbufferhubqueue.so
+7AF7AF3000	7AF7AF6000	V	rw-s	/dev/kgsl-3d0
+7AF7AF6000	7AF7B02000	O	r--s	/system/usr/hyphen-data/hyph-en-gb.hyb
+7AF7B02000	7AF7B37000	O	r--p	/system/lib64/libprotobuf-cpp-lite.so
+7AF7B37000	7AF7B79000	Xs	r-xp	/system/lib64/libprotobuf-cpp-lite.so
+7AF7B79000	7AF7B7B000	O	r--p	/system/lib64/libprotobuf-cpp-lite.so
+7AF7B7B000	7AF7B7C000	O	rw-p	/system/lib64/libprotobuf-cpp-lite.so
+7AF7B7C000	7AF7B7D000	V	rw-s	/dev/kgsl-3d0
+7AF7B7D000	7AF7B7E000	V	rw-s	/dev/kgsl-3d0
+7AF7B7E000	7AF7B9E000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7B9E000	7AF7B9F000	O	r--p	/apex/com.android.runtime/lib64/bionic/libdl.so
+7AF7B9F000	7AF7BA0000	Xs	r-xp	/apex/com.android.runtime/lib64/bionic/libdl.so
+7AF7BA0000	7AF7BA1000	O	r--p	/apex/com.android.runtime/lib64/bionic/libdl.so
+7AF7BA1000	7AF7BA2000	O	---p	
+7AF7BA2000	7AF7BA3000	O	r--p	[anon:.bss]
+7AF7BA3000	7AF7BA4000	V	rw-s	/dev/kgsl-3d0
+7AF7BA4000	7AF7BA5000	V	rw-s	/dev/kgsl-3d0
+7AF7BA5000	7AF7BC5000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7BC5000	7AF7BC9000	O	r--p	/system/lib64/audioclient-types-aidl-cpp.so
+7AF7BC9000	7AF7BD0000	Xs	r-xp	/system/lib64/audioclient-types-aidl-cpp.so
+7AF7BD0000	7AF7BD1000	O	r--p	/system/lib64/audioclient-types-aidl-cpp.so
+7AF7BD1000	7AF7BD4000	V	rw-s	/dev/kgsl-3d0
+7AF7BD4000	7AF7BD8000	V	rw-s	/dev/kgsl-3d0
+7AF7BD8000	7AF7BE1000	O	r--s	/system/usr/hyphen-data/hyph-cy.hyb
+7AF7BE1000	7AF7C01000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7C01000	7AF7C03000	O	r--p	/system/lib64/libmemtrack.so
+7AF7C03000	7AF7C05000	Xs	r-xp	/system/lib64/libmemtrack.so
+7AF7C05000	7AF7C06000	O	r--p	/system/lib64/libmemtrack.so
+7AF7C06000	7AF7C07000	O	rw-p	/system/lib64/libmemtrack.so
+7AF7C07000	7AF7C09000	V	rw-s	/dev/kgsl-3d0
+7AF7C09000	7AF7C0E000	O	r--s	/system/usr/hyphen-data/hyph-uk.hyb
+7AF7C0E000	7AF7C20000	O	r--s	/system/usr/hyphen-data/hyph-af.hyb
+7AF7C20000	7AF7C40000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7C40000	7AF7C42000	O	r--p	/system/lib64/android.hardware.common-V2-ndk.so
+7AF7C42000	7AF7C45000	Xs	r-xp	/system/lib64/android.hardware.common-V2-ndk.so
+7AF7C45000	7AF7C46000	O	r--p	/system/lib64/android.hardware.common-V2-ndk.so
+7AF7C46000	7AF7C47000	O	rw-p	/system/lib64/android.hardware.common-V2-ndk.so
+7AF7C47000	7AF7C5E000	O	r--s	/system/framework/telephony-common.jar
+7AF7C5E000	7AF7C5F000	O	---p	
+7AF7C5F000	7AF7CA4000	Ca	rw-p	[anon:scudo:secondary]
+7AF7CA4000	7AF7CA5000	O	---p	
+7AF7CA5000	7AF7CA7000	O	r--p	/system/lib64/libmedia_jni_utils.so
+7AF7CA7000	7AF7CA9000	Xs	r-xp	/system/lib64/libmedia_jni_utils.so
+7AF7CA9000	7AF7CAA000	O	r--p	/system/lib64/libmedia_jni_utils.so
+7AF7CAA000	7AF7CAB000	V	rw-s	/dev/kgsl-3d0
+7AF7CAB000	7AF7CBB000	O	r--s	/system/usr/hyphen-data/hyph-cs.hyb
+7AF7CBB000	7AF7CDB000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7CDB000	7AF7CE3000	O	r--p	/system/lib64/libz.so
+7AF7CE3000	7AF7CF3000	Xs	r-xp	/system/lib64/libz.so
+7AF7CF3000	7AF7CF4000	O	r--p	/system/lib64/libz.so
+7AF7CF4000	7AF7CF5000	O	rw-p	/system/lib64/libz.so
+7AF7CF5000	7AF7CFA000	O	r--s	/system/usr/hyphen-data/hyph-ru.hyb
+7AF7CFA000	7AF7CFB000	V	rw-s	/dev/kgsl-3d0
+7AF7CFB000	7AF7CFC000	V	rw-s	/dev/kgsl-3d0
+7AF7CFC000	7AF7CFD000	V	rw-s	/dev/kgsl-3d0
+7AF7CFD000	7AF7CFE000	V	rw-s	/dev/kgsl-3d0
+7AF7CFE000	7AF7CFF000	V	rw-s	/dev/kgsl-3d0
+7AF7CFF000	7AF7D00000	V	rw-s	/dev/kgsl-3d0
+7AF7D00000	7AF7D01000	V	rw-s	/dev/kgsl-3d0
+7AF7D01000	7AF7D02000	O	---p	
+7AF7D02000	7AF7D0A000	O	rw-p	[anon:thread signal stack]
+7AF7D0A000	7AF7D10000	O	r--p	/system/lib64/libmedia_codeclist.so
+7AF7D10000	7AF7D17000	Xs	r-xp	/system/lib64/libmedia_codeclist.so
+7AF7D17000	7AF7D19000	O	r--p	/system/lib64/libmedia_codeclist.so
+7AF7D19000	7AF7D1A000	O	rw-p	/system/lib64/libmedia_codeclist.so
+7AF7D1A000	7AF7D1B000	V	rw-s	/dev/kgsl-3d0
+7AF7D1B000	7AF7D1D000	A	rw-p	
+7AF7D1D000	7AF7D20000	O	r--s	/system/usr/hyphen-data/hyph-ka.hyb
+7AF7D20000	7AF7D40000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7D40000	7AF7D41000	O	r--p	/system/lib64/android.hidl.safe_union@1.0.so
+7AF7D41000	7AF7D42000	Xs	r-xp	/system/lib64/android.hidl.safe_union@1.0.so
+7AF7D42000	7AF7D43000	O	r--p	/system/lib64/android.hidl.safe_union@1.0.so
+7AF7D43000	7AF7D44000	A	rw-p	
+7AF7D44000	7AF7D45000	O	r--s	/dev/cgroup_info/cgroup.rc
+7AF7D45000	7AF7D52000	O	r--s	/system/usr/hyphen-data/hyph-cu.hyb
+7AF7D52000	7AF7DB6000	O	rw-p	[anon:linker_alloc]
+7AF7DB6000	7AF7DB8000	O	r--p	/system/lib64/libstagefright_omx_utils.so
+7AF7DB8000	7AF7DBA000	Xs	r-xp	/system/lib64/libstagefright_omx_utils.so
+7AF7DBA000	7AF7DBB000	O	r--p	/system/lib64/libstagefright_omx_utils.so
+7AF7DBB000	7AF7DBC000	O	rw-p	/system/lib64/libstagefright_omx_utils.so
+7AF7DBC000	7AF7DBD000	O	r--s	/system/usr/hyphen-data/hyph-und-ethi.hyb
+7AF7DBD000	7AF7DBE000	O	r--s	/system/usr/hyphen-data/hyph-tk.hyb
+7AF7DBE000	7AF7DC7000	O	r--p	/system/framework/android.test.base.jar
+7AF7DC7000	7AF7DDB000	O	r--p	/system/lib64/android.hardware.graphics.composer3-V1-ndk.so
+7AF7DDB000	7AF7DFD000	Xs	r-xp	/system/lib64/android.hardware.graphics.composer3-V1-ndk.so
+7AF7DFD000	7AF7DFF000	O	r--p	/system/lib64/android.hardware.graphics.composer3-V1-ndk.so
+7AF7DFF000	7AF7E00000	O	rw-p	/system/lib64/android.hardware.graphics.composer3-V1-ndk.so
+7AF7E00000	7AF7E01000	O	r--s	/system/usr/hyphen-data/hyph-te.hyb
+7AF7E01000	7AF7E07000	O	r--s	/system/usr/hyphen-data/hyph-et.hyb
+7AF7E07000	7AF7E0F000	O	r--p	/system/framework/android.hidl.manager-V1.0-java.jar
+7AF7E0F000	7AF7E2F000	J	rw-p	[anon:dalvik-LinearAlloc]
+7AF7E2F000	7AF7E4D000	O	r--p	/system/lib64/libclang_rt.ubsan_standalone-aarch64-android.so
+7AF7E4D000	7AF7E80000	Xs	r-xp	/system/lib64/libclang_rt.ubsan_standalone-aarch64-android.so
+7AF7E80000	7AF7E84000	O	r--p	/system/lib64/libclang_rt.ubsan_standalone-aarch64-android.so
+7AF7E84000	7AF7E87000	O	rw-p	/system/lib64/libclang_rt.ubsan_standalone-aarch64-android.so
+7AF7E87000	7AF80A9000	O	rw-p	[anon:.bss]
+7AF80A9000	7AF8107000	O	r--p	/apex/com.android.tethering/javalib/framework-connectivity-t.jar
+7AF8107000	7AF8149000	O	r--p	/system/lib64/libdng_sdk.so
+7AF8149000	7AF81C5000	Xs	r-xp	/system/lib64/libdng_sdk.so
+7AF81C5000	7AF81CB000	O	r--p	/system/lib64/libdng_sdk.so
+7AF81CB000	7AF81CC000	O	rw-p	/system/lib64/libdng_sdk.so
+7AF81CC000	7AF81CD000	J	rw-p	[anon:dalvik-indirect ref table]
+7AF81CD000	7AF81CE000	As	r--s	/dev/ashmem/90158cd5-9c2b-4e3c-9782-c326ac394432 (deleted)
+7AF81CE000	7AF81CF000	As	r--s	/dev/ashmem/90158cd5-9c2b-4e3c-9782-c326ac394432 (deleted)
+7AF81CF000	7AF81D0000	O	r--s	/data/resource-cache/data@resource-cache@com.android.systemui-accent-zEUb.frro@idmap
+7AF81D0000	7AF81D1000	O	r--s	/data/resource-cache/data@resource-cache@com.android.systemui-neutral-wngX.frro@idmap
+7AF81D1000	7AF81D2000	V	rw-s	/dev/kgsl-3d0
+7AF81D2000	7AF81D3000	V	rw-s	/dev/kgsl-3d0
+7AF81D3000	7AF81D4000	V	rw-s	/dev/kgsl-3d0
+7AF81D4000	7AF81D5000	V	rw-s	/dev/kgsl-3d0
+7AF81D5000	7AF81D6000	V	rw-s	/dev/kgsl-3d0
+7AF81D6000	7AF81D7000	V	rw-s	/dev/kgsl-3d0
+7AF81D7000	7AF81E7000	V	rw-s	/dev/kgsl-3d0
+7AF81E7000	7AF8200000	O	r--p	/apex/com.android.uwb/javalib/framework-uwb.jar
+7AF8200000	7AF9000000	O	---p	
+7AF9000000	7AF9002000	O	r--s	/system/usr/hyphen-data/hyph-sl.hyb
+7AF9002000	7AF9003000	O	r--s	/product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+7AF9003000	7AF9004000	O	r--s	/product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+7AF9004000	7AF9006000	O	r--s	/data/app/~~0000000000000000000000==/com.retroarch-0000000000000000000000==/base.apk
+7AF9006000	7AF9008000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AF9008000	7AF9009000	O	r--s	/data/resource-cache/product@overlay@NavigationBarModeGestural@NavigationBarModeGesturalOverlay.apk@idmap
+7AF9009000	7AF900A000	J	rw-p	[anon:dalvik-indirect ref table]
+7AF900A000	7AF900B000	V	rw-s	/dev/kgsl-3d0
+7AF900B000	7AF9013000	V	r--s	/dev/kgsl-3d0
+7AF9013000	7AF9014000	J	rw-p	[anon:dalvik-mod union bitmap]
+7AF9014000	7AF9024000	O	r--p	/apex/com.android.tethering/javalib/framework-tethering.jar
+7AF9024000	7AF9050000	O	r--p	/apex/com.android.permission/javalib/framework-permission-s.jar
+7AF9050000	7AF9053000	O	r--p	/system/lib64/audiopolicy-types-aidl-cpp.so
+7AF9053000	7AF9057000	Xs	r-xp	/system/lib64/audiopolicy-types-aidl-cpp.so
+7AF9057000	7AF9058000	O	r--p	/system/lib64/audiopolicy-types-aidl-cpp.so
+7AF9058000	7AF905C000	O	r--s	/system/usr/hyphen-data/hyph-es.hyb
+7AF905C000	7AF9060000	O	r--p	/system/framework/android.hidl.base-V1.0-java.jar
+7AF9060000	7AF9061000	O	---p	
+7AF9061000	7AF90B1000	Ca	rw-p	[anon:scudo:secondary]
+7AF90B1000	7AF90B2000	O	---p	
+7AF90B2000	7AF90B3000	O	r--p	/system/lib64/android.hardware.graphics.common@1.2.so
+7AF90B3000	7AF90B5000	Xs	r-xp	/system/lib64/android.hardware.graphics.common@1.2.so
+7AF90B5000	7AF90B6000	O	r--p	/system/lib64/android.hardware.graphics.common@1.2.so
+7AF90B6000	7AF90B7000	O	r--s	/system/usr/hyphen-data/hyph-ta.hyb
+7AF90B7000	7AF90BC000	O	r--s	/product/overlay/FrameworksResCommon_Sys.apk
+7AF90BC000	7AF90CF000	O	r--p	/apex/com.android.os.statsd/javalib/framework-statsd.jar
+7AF90CF000	7AF90E2000	O	r--p	/apex/com.android.mediaprovider/javalib/framework-mediaprovider.jar
+7AF90E2000	7AF90E4000	O	r--p	/system/lib64/libbattery.so
+7AF90E4000	7AF90E6000	Xs	r-xp	/system/lib64/libbattery.so
+7AF90E6000	7AF90E7000	O	r--p	/system/lib64/libbattery.so
+7AF90E7000	7AF90E8000	O	r--s	/system/usr/hyphen-data/hyph-sq.hyb
+7AF90E8000	7AF90EC000	O	r--p	/apex/com.android.scheduling/javalib/framework-scheduling.jar
+7AF90EC000	7AF910F000	O	r--p	/apex/com.android.appsearch/javalib/framework-appsearch.jar
+7AF910F000	7AF9116000	O	r--p	/apex/com.android.adservices/javalib/framework-adservices.jar
+7AF9116000	7AF9132000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9132000	7AF9137000	O	r--p	/system/lib64/android.system.suspend-V1-ndk.so
+7AF9137000	7AF913B000	Xs	r-xp	/system/lib64/android.system.suspend-V1-ndk.so
+7AF913B000	7AF913C000	O	r--p	/system/lib64/android.system.suspend-V1-ndk.so
+7AF913C000	7AF913D000	O	rw-p	/system/lib64/android.system.suspend-V1-ndk.so
+7AF913D000	7AF9145000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9145000	7AF914D000	O	r--p	/system/lib64/liblzma.so
+7AF914D000	7AF916C000	Xs	r-xp	/system/lib64/liblzma.so
+7AF916C000	7AF916D000	O	r--p	/system/lib64/liblzma.so
+7AF916D000	7AF916E000	O	rw-p	/system/lib64/liblzma.so
+7AF916E000	7AF9174000	O	rw-p	[anon:.bss]
+7AF9174000	7AF9175000	O	r--s	/system/usr/hyphen-data/hyph-pt.hyb
+7AF9175000	7AF9176000	O	r--s	/system/usr/hyphen-data/hyph-pa.hyb
+7AF9176000	7AF91B6000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF91B6000	7AF91BB000	O	r--p	/apex/com.android.i18n/lib64/libandroidicu.so
+7AF91BB000	7AF91BC000	Xs	r-xp	/apex/com.android.i18n/lib64/libandroidicu.so
+7AF91BC000	7AF91BD000	O	r--p	/apex/com.android.i18n/lib64/libandroidicu.so
+7AF91BD000	7AF91E9000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF91E9000	7AF91F1000	O	r--p	/system/lib64/packagemanager_aidl-cpp.so
+7AF91F1000	7AF91F8000	Xs	r-xp	/system/lib64/packagemanager_aidl-cpp.so
+7AF91F8000	7AF91FB000	O	r--p	/system/lib64/packagemanager_aidl-cpp.so
+7AF91FB000	7AF91FC000	O	rw-p	/system/lib64/packagemanager_aidl-cpp.so
+7AF91FC000	7AF91FD000	O	r--s	/system/usr/hyphen-data/hyph-or.hyb
+7AF91FD000	7AF91FE000	O	r--s	/system/usr/hyphen-data/hyph-mr.hyb
+7AF91FE000	7AF9206000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9206000	7AF9212000	O	r--p	/system/lib64/libmediadrmmetrics_lite.so
+7AF9212000	7AF9221000	Xs	r-xp	/system/lib64/libmediadrmmetrics_lite.so
+7AF9221000	7AF9222000	O	r--p	/system/lib64/libmediadrmmetrics_lite.so
+7AF9222000	7AF9224000	O	rw-p	/system/lib64/libmediadrmmetrics_lite.so
+7AF9224000	7AF9254000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9254000	7AF925C000	O	r--p	/system/lib64/libgralloctypes.so
+7AF925C000	7AF9266000	Xs	r-xp	/system/lib64/libgralloctypes.so
+7AF9266000	7AF9267000	O	r--p	/system/lib64/libgralloctypes.so
+7AF9267000	7AF9268000	O	rw-p	/system/lib64/libgralloctypes.so
+7AF9268000	7AF926A000	O	r--s	/system/usr/hyphen-data/hyph-mn-cyrl.hyb
+7AF926A000	7AF9282000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9282000	7AF9297000	O	r--p	/system/lib64/android.hardware.media.bufferpool@2.0.so
+7AF9297000	7AF92B9000	Xs	r-xp	/system/lib64/android.hardware.media.bufferpool@2.0.so
+7AF92B9000	7AF92BF000	O	r--p	/system/lib64/android.hardware.media.bufferpool@2.0.so
+7AF92BF000	7AF92C0000	O	rw-p	/system/lib64/android.hardware.media.bufferpool@2.0.so
+7AF92C0000	7AF92C2000	O	r--s	/system/usr/hyphen-data/hyph-lt.hyb
+7AF92C2000	7AF92E6000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF92E6000	7AF92EA000	O	r--p	/system/lib64/libnativewindow.so
+7AF92EA000	7AF92ED000	Xs	r-xp	/system/lib64/libnativewindow.so
+7AF92ED000	7AF92EE000	O	r--p	/system/lib64/libnativewindow.so
+7AF92EE000	7AF92EF000	O	r--s	/system/usr/hyphen-data/hyph-ml.hyb
+7AF92EF000	7AF92F0000	O	r--s	/system/usr/hyphen-data/hyph-la.hyb
+7AF92F0000	7AF9300000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9300000	7AF930A000	O	r--p	/system/lib64/android.hardware.graphics.allocator@3.0.so
+7AF930A000	7AF9316000	Xs	r-xp	/system/lib64/android.hardware.graphics.allocator@3.0.so
+7AF9316000	7AF9318000	O	r--p	/system/lib64/android.hardware.graphics.allocator@3.0.so
+7AF9318000	7AF9319000	O	rw-p	/system/lib64/android.hardware.graphics.allocator@3.0.so
+7AF9319000	7AF931A000	O	r--s	/system/usr/hyphen-data/hyph-kn.hyb
+7AF931A000	7AF931B000	O	r--s	/system/usr/hyphen-data/hyph-it.hyb
+7AF931B000	7AF931C000	O	r--s	/system/usr/hyphen-data/hyph-hy.hyb
+7AF931C000	7AF9354000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9354000	7AF9361000	O	r--p	/system/lib64/libjpeg.so
+7AF9361000	7AF93AF000	Xs	r-xp	/system/lib64/libjpeg.so
+7AF93AF000	7AF93B0000	O	r--p	/system/lib64/libjpeg.so
+7AF93B0000	7AF93B1000	O	rw-p	/system/lib64/libjpeg.so
+7AF93B1000	7AF93CD000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF93CD000	7AF93D4000	O	r--p	/system/lib64/libgraphicsenv.so
+7AF93D4000	7AF93D9000	Xs	r-xp	/system/lib64/libgraphicsenv.so
+7AF93D9000	7AF93DB000	O	r--p	/system/lib64/libgraphicsenv.so
+7AF93DB000	7AF93DC000	O	rw-p	/system/lib64/libgraphicsenv.so
+7AF93DC000	7AF93DD000	O	r--s	/system/usr/hyphen-data/hyph-hr.hyb
+7AF93DD000	7AF9415000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9415000	7AF9416000	O	r--p	/system/lib64/android.hardware.camera.common@1.0.so
+7AF9416000	7AF9418000	Xs	r-xp	/system/lib64/android.hardware.camera.common@1.0.so
+7AF9418000	7AF9419000	O	r--p	/system/lib64/android.hardware.camera.common@1.0.so
+7AF9419000	7AF941C000	O	r--s	/system/usr/hyphen-data/hyph-gl.hyb
+7AF941C000	7AF9440000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9440000	7AF944D000	O	r--p	/system/lib64/libminikin.so
+7AF944D000	7AF9474000	Xs	r-xp	/system/lib64/libminikin.so
+7AF9474000	7AF9475000	O	r--p	/system/lib64/libminikin.so
+7AF9475000	7AF9476000	O	rw-p	/system/lib64/libminikin.so
+7AF9476000	7AF9477000	O	r--s	/system/usr/hyphen-data/hyph-hi.hyb
+7AF9477000	7AF94BB000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF94BB000	7AF94BC000	O	r--p	/system/lib64/libhidlallocatorutils.so
+7AF94BC000	7AF94BD000	Xs	r-xp	/system/lib64/libhidlallocatorutils.so
+7AF94BD000	7AF94BE000	O	r--p	/system/lib64/libhidlallocatorutils.so
+7AF94BE000	7AF94BF000	O	r--s	/system/usr/hyphen-data/hyph-gu.hyb
+7AF94BF000	7AF94C1000	O	r--s	/system/usr/hyphen-data/hyph-fr.hyb
+7AF94C1000	7AF94E9000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF94E9000	7AF94EA000	O	r--p	/system/lib64/libcodec2.so
+7AF94EA000	7AF94EB000	Xs	r-xp	/system/lib64/libcodec2.so
+7AF94EB000	7AF94EC000	O	r--p	/system/lib64/libcodec2.so
+7AF94EC000	7AF94EE000	O	r--s	/system/usr/hyphen-data/hyph-el.hyb
+7AF94EE000	7AF950E000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF950E000	7AF950F000	O	r--p	/apex/com.android.runtime/lib64/bionic/libdl_android.so
+7AF950F000	7AF9510000	Xs	r-xp	/apex/com.android.runtime/lib64/bionic/libdl_android.so
+7AF9510000	7AF9511000	O	r--p	/apex/com.android.runtime/lib64/bionic/libdl_android.so
+7AF9511000	7AF9513000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AF9513000	7AF9547000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9547000	7AF9559000	O	r--p	/apex/com.android.runtime/lib64/bionic/libm.so
+7AF9559000	7AF957E000	Xs	r-xp	/apex/com.android.runtime/lib64/bionic/libm.so
+7AF957E000	7AF957F000	O	r--p	/apex/com.android.runtime/lib64/bionic/libm.so
+7AF957F000	7AF9580000	O	rw-p	/apex/com.android.runtime/lib64/bionic/libm.so
+7AF9580000	7AF9581000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AF9581000	7AF958D000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF958D000	7AF9599000	O	r--p	/apex/com.android.art/lib64/libnativeloader.so
+7AF9599000	7AF95B0000	Xs	r-xp	/apex/com.android.art/lib64/libnativeloader.so
+7AF95B0000	7AF95B1000	O	r--p	/apex/com.android.art/lib64/libnativeloader.so
+7AF95B1000	7AF95B2000	O	rw-p	/apex/com.android.art/lib64/libnativeloader.so
+7AF95B2000	7AF95B3000	O	rw-p	[anon:.bss]
+7AF95B3000	7AF95B4000	O	r--p	/system/framework/tcmiface.jar
+7AF95B4000	7AF95B6000	O	r--p	/system/framework/tcmclient.jar
+7AF95B6000	7AF95CA000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF95CA000	7AF95D5000	O	r--p	/system/lib64/android.hardware.graphics.mapper@2.0.so
+7AF95D5000	7AF95E2000	Xs	r-xp	/system/lib64/android.hardware.graphics.mapper@2.0.so
+7AF95E2000	7AF95E4000	O	r--p	/system/lib64/android.hardware.graphics.mapper@2.0.so
+7AF95E4000	7AF95E5000	O	rw-p	/system/lib64/android.hardware.graphics.mapper@2.0.so
+7AF95E5000	7AF95E6000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AF95E6000	7AF95E7000	O	r--s	/vendor/overlay/FrameworksResTarget_Vendor.apk
+7AF95E7000	7AF9603000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9603000	7AF9687000	O	r--p	/system/lib64/libstagefright.so
+7AF9687000	7AF97C7000	Xs	r-xp	/system/lib64/libstagefright.so
+7AF97C7000	7AF97D7000	O	r--p	/system/lib64/libstagefright.so
+7AF97D7000	7AF97D8000	O	rw-p	/system/lib64/libstagefright.so
+7AF97D8000	7AF9800000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9800000	7AF9C00000	O	---p	
+7AF9C00000	7AF9C01000	O	r--s	/vendor/overlay/FrameworksResTarget_Vendor.apk
+7AF9C01000	7AF9C02000	O	r--s	/data/resource-cache/vendor@overlay@FrameworksResTarget_Vendor.apk@idmap
+7AF9C02000	7AF9C4A000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9C4A000	7AF9C71000	O	r--p	/system/lib64/libpcre2.so
+7AF9C71000	7AF9CA1000	Xs	r-xp	/system/lib64/libpcre2.so
+7AF9CA1000	7AF9CA2000	O	r--p	/system/lib64/libpcre2.so
+7AF9CA2000	7AF9CA3000	O	rw-p	/system/lib64/libpcre2.so
+7AF9CA3000	7AF9CA4000	O	r--s	/product/overlay/FrameworksResCommonQva_Sys.apk
+7AF9CA4000	7AF9CA5000	O	r--s	/product/overlay/FrameworksResCommonQva_Sys.apk
+7AF9CA5000	7AF9CA6000	O	r--s	/data/resource-cache/product@overlay@FrameworksResCommonQva_Sys.apk@idmap
+7AF9CA6000	7AF9CC2000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9CC2000	7AF9D00000	O	r--p	/system/lib64/libcodec2_vndk.so
+7AF9D00000	7AF9D69000	Xs	r-xp	/system/lib64/libcodec2_vndk.so
+7AF9D69000	7AF9D6D000	O	r--p	/system/lib64/libcodec2_vndk.so
+7AF9D6D000	7AF9D6E000	O	rw-p	/system/lib64/libcodec2_vndk.so
+7AF9D6E000	7AF9D6F000	O	rw-p	[anon:.bss]
+7AF9D6F000	7AF9D97000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9D97000	7AF9DA3000	O	r--p	/system/lib64/android.hardware.graphics.mapper@3.0.so
+7AF9DA3000	7AF9DB1000	Xs	r-xp	/system/lib64/android.hardware.graphics.mapper@3.0.so
+7AF9DB1000	7AF9DB3000	O	r--p	/system/lib64/android.hardware.graphics.mapper@3.0.so
+7AF9DB3000	7AF9DB4000	O	rw-p	/system/lib64/android.hardware.graphics.mapper@3.0.so
+7AF9DB4000	7AF9DB5000	O	r--s	/product/overlay/FrameworksResCommon_Sys.apk
+7AF9DB5000	7AF9DB6000	O	r--s	/data/resource-cache/product@overlay@FrameworksResCommon_Sys.apk@idmap
+7AF9DB6000	7AF9DEE000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9DEE000	7AF9DF0000	O	r--p	/system/lib64/android.hidl.token@1.0-utils.so
+7AF9DF0000	7AF9DF1000	Xs	r-xp	/system/lib64/android.hidl.token@1.0-utils.so
+7AF9DF1000	7AF9DF2000	O	r--p	/system/lib64/android.hidl.token@1.0-utils.so
+7AF9DF2000	7AF9DF3000	O	rw-p	/system/lib64/android.hidl.token@1.0-utils.so
+7AF9DF3000	7AF9E13000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9E13000	7AF9E3B000	O	r--p	/system/lib64/libinput.so
+7AF9E3B000	7AF9E71000	Xs	r-xp	/system/lib64/libinput.so
+7AF9E71000	7AF9E77000	O	r--p	/system/lib64/libinput.so
+7AF9E77000	7AF9E78000	O	rw-p	/system/lib64/libinput.so
+7AF9E78000	7AF9E79000	A	rw-p	
+7AF9E79000	7AF9E7A000	O	r--s	/apex/com.android.wifi/javalib/framework-wifi.jar
+7AF9E7A000	7AF9E7B000	O	r--s	/apex/com.android.uwb/javalib/framework-uwb.jar
+7AF9E7B000	7AF9EA3000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9EA3000	7AF9EA4000	O	r--p	/system/lib64/shared-file-region-aidl-cpp.so
+7AF9EA4000	7AF9EA6000	Xs	r-xp	/system/lib64/shared-file-region-aidl-cpp.so
+7AF9EA6000	7AF9EA7000	O	r--p	/system/lib64/shared-file-region-aidl-cpp.so
+7AF9EA7000	7AF9EA8000	O	r--s	/apex/com.android.tethering/javalib/framework-tethering.jar
+7AF9EA8000	7AF9EA9000	O	r--s	/apex/com.android.tethering/javalib/framework-connectivity-t.jar
+7AF9EA9000	7AF9EAA000	O	r--s	/apex/com.android.tethering/javalib/framework-connectivity.jar
+7AF9EAA000	7AF9ED2000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9ED2000	7AF9ED4000	O	r--p	/apex/com.android.art/lib64/libsigchain.so
+7AF9ED4000	7AF9ED8000	Xs	r-xp	/apex/com.android.art/lib64/libsigchain.so
+7AF9ED8000	7AF9ED9000	O	r--p	/apex/com.android.art/lib64/libsigchain.so
+7AF9ED9000	7AF9EDA000	O	rw-p	/apex/com.android.art/lib64/libsigchain.so
+7AF9EDA000	7AF9EDB000	O	rw-p	[anon:.bss]
+7AF9EDB000	7AF9EDC000	O	r--s	/apex/com.android.sdkext/javalib/framework-sdkextensions.jar
+7AF9EDC000	7AF9EDD000	O	r--s	/apex/com.android.scheduling/javalib/framework-scheduling.jar
+7AF9EDD000	7AF9F29000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9F29000	7AF9F48000	O	r--p	/system/lib64/libstagefright_omx.so
+7AF9F48000	7AF9F74000	Xs	r-xp	/system/lib64/libstagefright_omx.so
+7AF9F74000	7AF9F7A000	O	r--p	/system/lib64/libstagefright_omx.so
+7AF9F7A000	7AF9F7F000	O	rw-p	/system/lib64/libstagefright_omx.so
+7AF9F7F000	7AF9F80000	O	r--s	/apex/com.android.permission/javalib/framework-permission-s.jar
+7AF9F80000	7AF9F81000	O	r--s	/apex/com.android.permission/javalib/framework-permission.jar
+7AF9F81000	7AF9FAD000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AF9FAD000	7AF9FC4000	O	r--p	/system/lib64/libsfplugin_ccodec_utils.so
+7AF9FC4000	7AF9FFC000	Xs	r-xp	/system/lib64/libsfplugin_ccodec_utils.so
+7AF9FFC000	7AF9FFE000	O	r--p	/system/lib64/libsfplugin_ccodec_utils.so
+7AF9FFE000	7AF9FFF000	O	rw-p	/system/lib64/libsfplugin_ccodec_utils.so
+7AF9FFF000	7AFA000000	O	rw-p	[anon:.bss]
+7AFA000000	7AFA001000	O	r--s	/apex/com.android.os.statsd/javalib/framework-statsd.jar
+7AFA001000	7AFA002000	O	r--s	/apex/com.android.ondevicepersonalization/javalib/framework-ondevicepersonalization.jar
+7AFA002000	7AFA014000	O	r--p	/system/lib64/libbase.so
+7AFA014000	7AFA03E000	Xs	r-xp	/system/lib64/libbase.so
+7AFA03E000	7AFA03F000	O	r--p	/system/lib64/libbase.so
+7AFA03F000	7AFA040000	O	rw-p	/system/lib64/libbase.so
+7AFA040000	7AFA041000	O	r--p	/system/lib64/libshmemutil.so
+7AFA041000	7AFA043000	Xs	r-xp	/system/lib64/libshmemutil.so
+7AFA043000	7AFA044000	O	r--p	/system/lib64/libshmemutil.so
+7AFA044000	7AFA045000	O	r--s	/apex/com.android.mediaprovider/javalib/framework-mediaprovider.jar
+7AFA045000	7AFA081000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA081000	7AFA092000	O	r--p	/system/lib64/libpdx_default_transport.so
+7AFA092000	7AFA0A6000	Xs	r-xp	/system/lib64/libpdx_default_transport.so
+7AFA0A6000	7AFA0A7000	O	r--p	/system/lib64/libpdx_default_transport.so
+7AFA0A7000	7AFA0A8000	O	rw-p	/system/lib64/libpdx_default_transport.so
+7AFA0A8000	7AFA0B8000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA0B8000	7AFA0F8000	A	rw-p	
+7AFA0F8000	7AFA0FA000	O	r--p	/system/lib64/libcgrouprc.so
+7AFA0FA000	7AFA0FB000	Xs	r-xp	/system/lib64/libcgrouprc.so
+7AFA0FB000	7AFA0FC000	O	r--p	/system/lib64/libcgrouprc.so
+7AFA0FC000	7AFA0FD000	O	rw-p	/system/lib64/libcgrouprc.so
+7AFA0FD000	7AFA101000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA101000	7AFA113000	O	r--p	/system/lib64/libbase.so
+7AFA113000	7AFA13D000	Xs	r-xp	/system/lib64/libbase.so
+7AFA13D000	7AFA13E000	O	r--p	/system/lib64/libbase.so
+7AFA13E000	7AFA13F000	O	rw-p	/system/lib64/libbase.so
+7AFA13F000	7AFA140000	O	r--s	/apex/com.android.media/javalib/updatable-media.jar
+7AFA140000	7AFA141000	O	r--s	/apex/com.android.ipsec/javalib/android.net.ipsec.ike.jar
+7AFA141000	7AFA1A9000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA1A9000	7AFA1AA000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA1AA000	7AFA1AB000	O	r--s	/apex/com.android.conscrypt/javalib/conscrypt.jar
+7AFA1AB000	7AFA1B3000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA1B3000	7AFA1B4000	O	rw-p	[anon:bionic_alloc_lob]
+7AFA1B4000	7AFA1B5000	O	r--s	/apex/com.android.appsearch/javalib/framework-appsearch.jar
+7AFA1B5000	7AFA1B6000	O	r--s	/apex/com.android.adservices/javalib/framework-sdksandbox.jar
+7AFA1B6000	7AFA226000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA226000	7AFA241000	O	r--p	/apex/com.android.art/lib64/libartbase.so
+7AFA241000	7AFA265000	Xs	r-xp	/apex/com.android.art/lib64/libartbase.so
+7AFA265000	7AFA267000	O	r--p	/apex/com.android.art/lib64/libartbase.so
+7AFA267000	7AFA268000	O	rw-p	/apex/com.android.art/lib64/libartbase.so
+7AFA268000	7AFA269000	O	rw-p	[anon:.bss]
+7AFA269000	7AFA26A000	O	r--s	/apex/com.android.adservices/javalib/framework-adservices.jar
+7AFA26A000	7AFA2BE000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA2BE000	7AFA2BF000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA2BF000	7AFA2C1000	O	r--s	/apex/com.android.i18n/javalib/core-icu4j.jar
+7AFA2C1000	7AFA2C2000	O	r--s	/system/framework/WfdCommon.jar
+7AFA2C2000	7AFA316000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA316000	7AFA318000	O	r--p	/apex/com.android.os.statsd/lib64/libstatssocket.so
+7AFA318000	7AFA31B000	Xs	r-xp	/apex/com.android.os.statsd/lib64/libstatssocket.so
+7AFA31B000	7AFA31C000	O	r--p	/apex/com.android.os.statsd/lib64/libstatssocket.so
+7AFA31C000	7AFA31D000	O	rw-p	/apex/com.android.os.statsd/lib64/libstatssocket.so
+7AFA31D000	7AFA35D000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA35D000	7AFA360000	O	r--p	/apex/com.android.art/lib64/libnativehelper.so
+7AFA360000	7AFA363000	Xs	r-xp	/apex/com.android.art/lib64/libnativehelper.so
+7AFA363000	7AFA364000	O	r--p	/apex/com.android.art/lib64/libnativehelper.so
+7AFA364000	7AFA365000	O	rw-p	/apex/com.android.art/lib64/libnativehelper.so
+7AFA365000	7AFA38D000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA38D000	7AFA398000	O	r--p	/system/lib64/android.hardware.power@1.1.so
+7AFA398000	7AFA3A4000	Xs	r-xp	/system/lib64/android.hardware.power@1.1.so
+7AFA3A4000	7AFA3A6000	O	r--p	/system/lib64/android.hardware.power@1.1.so
+7AFA3A6000	7AFA3A7000	O	rw-p	/system/lib64/android.hardware.power@1.1.so
+7AFA3A7000	7AFA3A8000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA3A8000	7AFA3D8000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA3D8000	7AFA3D9000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA3D9000	7AFA3DA000	O	r--s	/system/framework/UxPerformance.jar
+7AFA3DA000	7AFA3DB000	O	r--s	/system/framework/QPerformance.jar
+7AFA3DB000	7AFA41B000	J	rw-p	[anon:dalvik-mark stack]
+7AFA41B000	7AFA41C000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA41C000	7AFA41D000	O	r--s	/system/framework/telephony-ext.jar
+7AFA41D000	7AFA41E000	O	r--s	/system/framework/tcmiface.jar
+7AFA41E000	7AFA42E000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA42E000	7AFA492000	O	r--p	/apex/com.android.art/javalib/okhttp.jar
+7AFA492000	7AFA4A0000	O	r--p	/system/lib64/libdrmframeworkcommon.so
+7AFA4A0000	7AFA4AA000	Xs	r-xp	/system/lib64/libdrmframeworkcommon.so
+7AFA4AA000	7AFA4AD000	O	r--p	/system/lib64/libdrmframeworkcommon.so
+7AFA4AD000	7AFA4AE000	O	rw-p	/system/lib64/libdrmframeworkcommon.so
+7AFA4AE000	7AFA4AF000	O	r--s	/system/framework/ims-common.jar
+7AFA4AF000	7AFA4B0000	O	r--s	/system/framework/voip-common.jar
+7AFA4B0000	7AFA4B1000	O	r--s	/system/framework/framework-graphics.jar
+7AFA4B1000	7AFA4E1000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA4E1000	7AFA4E2000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA4E2000	7AFA4E4000	O	r--s	/system/framework/framework.jar
+7AFA4E4000	7AFA4E5000	O	r--s	/apex/com.android.art/javalib/apache-xml.jar
+7AFA4E5000	7AFA51D000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA51D000	7AFA522000	O	r--p	/system/lib64/libactivitymanager_aidl.so
+7AFA522000	7AFA525000	Xs	r-xp	/system/lib64/libactivitymanager_aidl.so
+7AFA525000	7AFA527000	O	r--p	/system/lib64/libactivitymanager_aidl.so
+7AFA527000	7AFA528000	O	rw-p	/system/lib64/libactivitymanager_aidl.so
+7AFA528000	7AFA54C000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA54C000	7AFA56C000	Jh	rw-p	[anon:dalvik-large marked objects]
+7AFA56C000	7AFA592000	O	r--p	/system/lib64/libstagefright_httplive.so
+7AFA592000	7AFA5EE000	Xs	r-xp	/system/lib64/libstagefright_httplive.so
+7AFA5EE000	7AFA5F1000	O	r--p	/system/lib64/libstagefright_httplive.so
+7AFA5F1000	7AFA5F3000	O	rw-p	/system/lib64/libstagefright_httplive.so
+7AFA5F3000	7AFA5F4000	O	r--s	/apex/com.android.art/javalib/bouncycastle.jar
+7AFA5F4000	7AFA5F5000	O	r--s	/apex/com.android.art/javalib/okhttp.jar
+7AFA5F5000	7AFA5FD000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA5FD000	7AFA61D000	Jh	rw-p	[anon:dalvik-large live objects]
+7AFA61D000	7AFA61E000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA61E000	7AFA61F000	O	r--s	/apex/com.android.art/javalib/core-libart.jar
+7AFA61F000	7AFA623000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA623000	7AFA669000	O	r--p	/system/framework/ext.jar
+7AFA669000	7AFA689000	O	r--s	/dev/__properties__/u:object_r:device_config_runtime_native_prop:s0
+7AFA689000	7AFA6CA000	O	r--p	/system_ext/lib64/libavenhancements.so
+7AFA6CA000	7AFA734000	Xs	r-xp	/system_ext/lib64/libavenhancements.so
+7AFA734000	7AFA73A000	O	r--p	/system_ext/lib64/libavenhancements.so
+7AFA73A000	7AFA73B000	O	rw-p	/system_ext/lib64/libavenhancements.so
+7AFA73B000	7AFA753000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA753000	7AFA754000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA754000	7AFA757000	O	r--p	/apex/com.android.ondevicepersonalization/javalib/framework-ondevicepersonalization.jar
+7AFA757000	7AFA777000	O	r--s	/dev/__properties__/u:object_r:fingerprint_prop:s0
+7AFA777000	7AFA797000	O	r--s	/dev/__properties__/u:object_r:persist_debug_prop:s0
+7AFA797000	7AFA79E000	O	r--p	/system/lib64/android.hardware.power-V3-cpp.so
+7AFA79E000	7AFA7A7000	Xs	r-xp	/system/lib64/android.hardware.power-V3-cpp.so
+7AFA7A7000	7AFA7AA000	O	r--p	/system/lib64/android.hardware.power-V3-cpp.so
+7AFA7AA000	7AFA7AB000	O	rw-p	/system/lib64/android.hardware.power-V3-cpp.so
+7AFA7AB000	7AFA7AE000	O	r--p	/apex/com.android.adservices/javalib/framework-sdksandbox.jar
+7AFA7AE000	7AFA7B6000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA7B6000	7AFA7D6000	O	r--s	/dev/__properties__/u:object_r:default_prop:s0
+7AFA7D6000	7AFA7E0000	O	r--p	/system/lib64/android.hardware.power@1.0.so
+7AFA7E0000	7AFA7EC000	Xs	r-xp	/system/lib64/android.hardware.power@1.0.so
+7AFA7EC000	7AFA7EE000	O	r--p	/system/lib64/android.hardware.power@1.0.so
+7AFA7EE000	7AFA7EF000	O	rw-p	/system/lib64/android.hardware.power@1.0.so
+7AFA7EF000	7AFA7F0000	O	r--s	/apex/com.android.art/javalib/core-oj.jar
+7AFA7F0000	7AFA808000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA808000	7AFA81A000	O	r--p	/system/lib64/libpowermanager.so
+7AFA81A000	7AFA831000	Xs	r-xp	/system/lib64/libpowermanager.so
+7AFA831000	7AFA838000	O	r--p	/system/lib64/libpowermanager.so
+7AFA838000	7AFA839000	O	rw-p	/system/lib64/libpowermanager.so
+7AFA839000	7AFA83B000	O	r--p	/apex/com.android.sdkext/javalib/framework-sdkextensions.jar
+7AFA83B000	7AFA853000	O	r--p	/system/framework/WfdCommon.jar
+7AFA853000	7AFA857000	O	r--p	/system/lib64/libnbaio.so
+7AFA857000	7AFA85C000	Xs	r-xp	/system/lib64/libnbaio.so
+7AFA85C000	7AFA85D000	O	r--p	/system/lib64/libnbaio.so
+7AFA85D000	7AFA85E000	O	rw-p	/system/lib64/libnbaio.so
+7AFA85E000	7AFA86E000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA86E000	7AFA88E000	O	r--s	/dev/__properties__/u:object_r:exported_system_prop:s0
+7AFA88E000	7AFA88F000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA88F000	7AFA891000	J	rw-p	[anon:dalvik-concurrent copying sweep array free buffer]
+7AFA891000	7AFA89D000	J	rw-p	[anon:dalvik-thread local mark stack]
+7AFA89D000	7AFA8A4000	O	r--p	/system/framework/QPerformance.jar
+7AFA8A4000	7AFA8AC000	O	r--p	/system/framework/telephony-ext.jar
+7AFA8AC000	7AFA8CC000	O	r--s	/dev/__properties__/u:object_r:vold_status_prop:s0
+7AFA8CC000	7AFA8D3000	O	r--p	/system/lib64/libdrmframework.so
+7AFA8D3000	7AFA8D6000	Xs	r-xp	/system/lib64/libdrmframework.so
+7AFA8D6000	7AFA8D8000	O	r--p	/system/lib64/libdrmframework.so
+7AFA8D8000	7AFA8D9000	O	rw-p	/system/lib64/libdrmframework.so
+7AFA8D9000	7AFA8DB000	J	rw-p	[anon:dalvik-concurrent copying sweep array free buffer]
+7AFA8DB000	7AFA8F1000	O	r--p	/system/framework/arm64/boot-framework.art
+7AFA8F1000	7AFA911000	O	r--s	/dev/__properties__/u:object_r:exported_config_prop:s0
+7AFA911000	7AFA931000	O	r--s	/dev/__properties__/u:object_r:odsign_prop:s0
+7AFA931000	7AFA951000	O	r--s	/dev/__properties__/u:object_r:device_config_runtime_native_boot_prop:s0
+7AFA951000	7AFA971000	O	r--s	/dev/__properties__/u:object_r:dalvik_config_prop:s0
+7AFA971000	7AFA991000	O	r--s	/dev/__properties__/u:object_r:dalvik_runtime_prop:s0
+7AFA991000	7AFA9B1000	O	r--s	/dev/__properties__/u:object_r:bootloader_prop:s0
+7AFA9B1000	7AFA9D1000	O	r--s	/dev/__properties__/u:object_r:log_tag_prop:s0
+7AFA9D1000	7AFA9D2000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA9D2000	7AFA9D3000	O	r--p	/apex/com.android.permission/javalib/framework-permission.jar
+7AFA9D3000	7AFA9D4000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFA9D4000	7AFA9D5000	J	rw-p	[anon:dalvik-indirect ref table]
+7AFA9D5000	7AFA9D9000	O	r--p	/system/framework/UxPerformance.jar
+7AFA9D9000	7AFA9DA000	O	r--p	/system/framework/tcmiface.jar
+7AFA9DA000	7AFA9DB000	O	r--p	/system/framework/framework-graphics.jar
+7AFA9DB000	7AFA9DC000	J	rw-p	[anon:dalvik-indirect ref table]
+7AFA9DC000	7AFA9DF000	O	r--p	/system/framework/arm64/boot-core-icu4j.art
+7AFA9DF000	7AFA9E0000	O	r--p	/system/framework/arm64/boot-WfdCommon.art
+7AFA9E0000	7AFA9E1000	O	r--p	/system/framework/arm64/boot-UxPerformance.art
+7AFA9E1000	7AFA9E2000	O	r--p	/system/framework/arm64/boot-QPerformance.art
+7AFA9E2000	7AFA9E3000	O	r--p	/system/framework/arm64/boot-telephony-ext.art
+7AFA9E3000	7AFA9E4000	O	r--p	/system/framework/arm64/boot-tcmiface.art
+7AFA9E4000	7AFA9E6000	O	r--p	/system/framework/arm64/boot-voip-common.art
+7AFA9E6000	7AFA9E9000	O	r--p	/system/framework/arm64/boot-telephony-common.art
+7AFA9E9000	7AFA9EE000	O	r--p	/system/framework/arm64/boot.art
+7AFA9EE000	7AFAA0E000	O	r--s	/dev/__properties__/u:object_r:system_prop:s0
+7AFAA0E000	7AFAA0F000	O	r--s	/system/usr/hyphen-data/hyph-eu.hyb
+7AFAA0F000	7AFAA11000	O	r--s	/system/usr/hyphen-data/hyph-da.hyb
+7AFAA11000	7AFAA12000	O	r--s	/system/usr/hyphen-data/hyph-bn.hyb
+7AFAA12000	7AFAA13000	O	r--s	/system/usr/hyphen-data/hyph-bg.hyb
+7AFAA13000	7AFAA15000	O	r--s	/system/usr/hyphen-data/hyph-be.hyb
+7AFAA15000	7AFAA16000	O	r--s	/system/usr/hyphen-data/hyph-as.hyb
+7AFAA16000	7AFAA36000	O	r--s	/dev/__properties__/u:object_r:bq_config_prop:s0
+7AFAA36000	7AFAA56000	O	r--s	/dev/__properties__/u:object_r:build_prop:s0
+7AFAA56000	7AFAA76000	O	r--s	/dev/__properties__/u:object_r:debug_prop:s0
+7AFAA76000	7AFAA96000	O	r--s	/dev/__properties__/properties_serial
+7AFAA96000	7AFAA9A000	O	rw-p	[anon:System property context nodes]
+7AFAA9A000	7AFAAB1000	O	r--s	/dev/__properties__/property_info
+7AFAAB1000	7AFAAB2000	O	---p	
+7AFAAB2000	7AFAAB6000	O	rw-p	[anon:stack_and_tls:main]
+7AFAAB6000	7AFAAB7000	O	---p	
+7AFAAB7000	7AFAAB8000	O	r--p	/system/framework/arm64/boot-ims-common.art
+7AFAAB8000	7AFAAB9000	O	r--p	/system/framework/arm64/boot-ext.art
+7AFAAB9000	7AFAABA000	O	r--p	/system/framework/arm64/boot-framework-graphics.art
+7AFAABA000	7AFAABB000	O	r--p	/system/framework/arm64/boot-apache-xml.art
+7AFAABB000	7AFAADB000	O	r--s	/dev/__properties__/u:object_r:vendor_socket_hook_prop:s0
+7AFAADB000	7AFAAFB000	O	r--s	/dev/__properties__/u:object_r:heapprofd_prop:s0
+7AFAAFB000	7AFAB1B000	O	r--s	/dev/__properties__/u:object_r:libc_debug_prop:s0
+7AFAB1B000	7AFABE3000	O	r--p	[anon:linker_alloc]
+7AFABE3000	7AFABE4000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABE4000	7AFABE5000	O	r--p	/system/framework/arm64/boot-bouncycastle.art
+7AFABE5000	7AFABE6000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABE6000	7AFABE8000	O	rw-p	[anon:InternalMmapVector]
+7AFABE8000	7AFABEB000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABEB000	7AFABED000	O	rw-p	[anon:Allocate]
+7AFABED000	7AFABEF000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABEF000	7AFABF0000	O	r--p	/system/framework/arm64/boot-okhttp.art
+7AFABF0000	7AFABF2000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABF2000	7AFABF3000	O	r--p	/system/framework/arm64/boot-core-libart.art
+7AFABF3000	7AFABF5000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABF5000	7AFABF8000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABF8000	7AFABF9000	O	rw-p	[anon:bionic_alloc_lob]
+7AFABF9000	7AFABFA000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABFA000	7AFABFB000	O	rw-p	[anon:bionic_alloc_lob]
+7AFABFB000	7AFABFE000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFABFE000	7AFAC1E000	O	r--s	/dev/__properties__/u:object_r:vndk_prop:s0
+7AFAC1E000	7AFAC21000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFAC21000	7AFAC85000	O	r--p	[anon:linker_alloc]
+7AFAC85000	7AFAC86000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFAC86000	7AFACA6000	O	r--s	/dev/__properties__/u:object_r:debug_prop:s0
+7AFACA6000	7AFACA7000	O	---p	
+7AFACA7000	7AFACAF000	A	rw-p	
+7AFACAF000	7AFACB0000	O	---p	
+7AFACB0000	7AFACD0000	O	r--s	/dev/__properties__/properties_serial
+7AFACD0000	7AFACD4000	O	rw-p	[anon:System property context nodes]
+7AFACD4000	7AFACEB000	O	r--s	/dev/__properties__/property_info
+7AFACEB000	7AFAD4F000	O	r--p	[anon:linker_alloc]
+7AFAD4F000	7AFAD51000	O	rw-p	[anon:bionic_alloc_small_objects]
+7AFAD51000	7AFAD52000	O	r--p	[anon:atexit handlers]
+7AFAD52000	7AFB6D0000	O	---p	
+7AFB6D0000	7AFB6D2000	A	rw-p	
+7AFB6D2000	7AFBD52000	O	---p	
+7AFBD52000	7AFBD53000	O	---p	
+7AFBD53000	7AFBD5B000	O	rw-p	[anon:thread signal stack]
+7AFBD5B000	7AFBD5C000	O	rw-p	[anon:arc4random data]
+7AFBD5C000	7AFBD5D000	O	rw-p	[anon:Allocate]
+7AFBD5D000	7AFBD5E000	O	rw-p	[anon:ReadFileToBuffer]
+7AFBD5E000	7AFBD5F000	O	rw-p	[anon:arc4random data]
+7AFBD5F000	7AFBD61000	O	r--p	[vvar]
+7AFBD61000	7AFBD62000	Xs	r-xp	[vdso]
+7AFBD62000	7AFBD9A000	O	r--p	/apex/com.android.runtime/bin/linker64
+7AFBD9A000	7AFBE84000	Xs	r-xp	/apex/com.android.runtime/bin/linker64
+7AFBE84000	7AFBE8C000	O	r--p	/apex/com.android.runtime/bin/linker64
+7AFBE8C000	7AFBE8E000	O	rw-p	/apex/com.android.runtime/bin/linker64
+7AFBE8E000	7AFBE97000	O	rw-p	[anon:.bss]
+7AFBE97000	7AFBE98000	O	r--p	[anon:.bss]
+7AFBE98000	7AFBE9A000	O	rw-p	[anon:.bss]
+7FFCE7A000	7FFCE7B000	O	---p	
+7FFCE7B000	7FFD67A000	S	rw-p	[stack]

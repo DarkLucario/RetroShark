@@ -1,0 +1,12 @@
+[package]
+name = "retroshark_speed_control"
+version = "5.0.0"
+edition = "2021"
+build = "build.rs"
+
+[[bin]]
+name = "retroshark_speed_control"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"

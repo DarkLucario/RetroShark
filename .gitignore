@@ -1,0 +1,27 @@
+# Build output
+/target/
+/build/
+/apk-build/
+native/speed-rs/target/
+*.apk
+*.aab
+*.so
+*.idsig
+
+# Signing keys and secrets: never commit these
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+local.properties
+
+# Editor and OS files
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+Desktop.ini
+.DS_Store

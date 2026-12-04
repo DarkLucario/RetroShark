@@ -1,0 +1,30 @@
+//! Installed Android search acceptance through the real CLI/root protocol.
+use std::{io::{self,Read,Write,BufRead,BufReader},process::{Command,Stdio},path::Path};
+use crate::process_numeric_selftest::{OwnedChild,ResultRows,decode};
+pub const GOLDEN:&str=include_str!("../references/advanced/gg102-page-oracle.tsv");
+fn bad(s:impl Into<String>)->io::Error{io::Error::other(s.into())}
+fn command(exe:&Path,args:&[&str],payload:Vec<u8>)->io::Result<std::process::Output>{
+ let mut child=OwnedChild(Command::new(exe).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?);let mut input=child.0.stdin.take().unwrap();let writer=std::thread::spawn(move||input.write_all(&payload));let mut stdout=child.0.stdout.take().unwrap();let mut stderr=child.0.stderr.take().unwrap();let errors=std::thread::spawn(move||{let mut out=Vec::new();stderr.read_to_end(&mut out).map(|_|out)});let mut out=Vec::new();stdout.read_to_end(&mut out)?;let status=child.0.wait()?;let stderr=errors.join().map_err(|_|bad("stderr reader"))??;let sent=writer.join().map_err(|_|bad("stdin writer"))?;if status.success(){sent?;}Ok(std::process::Output{status,stdout:out,stderr})
+}
+fn success(out:std::process::Output)->io::Result<Vec<u8>>{if out.status.success(){Ok(out.stdout)}else{Err(bad(format!("Advanced fixture: {}",String::from_utf8_lossy(&out.stderr))))}}
+fn query(exe:&Path,id:&[&str],mode:&str,text:&str,previous:Option<&ResultRows>)->io::Result<std::process::Output>{
+ let mut input=(text.len()as u32).to_le_bytes().to_vec();input.extend_from_slice(text.as_bytes());if let Some(p)=previous{input.extend_from_slice(b"DSQ2");input.extend_from_slice(&(p.rows.len()as u64).to_le_bytes());for(a,k,v)in &p.rows{input.extend_from_slice(&a.to_le_bytes());input.push(*k);input.extend_from_slice(v);}}
+ command(exe,&[if previous.is_some(){"advancedrefine"}else{"advancedstream"},id[0],id[1],mode,"0"],input)
+}
+fn write(exe:&Path,id:&[&str],at:u64,after:&[u8])->io::Result<()> {let address=at.to_string();let length=after.len().to_string();let mut payload=success(command(exe,&["read",id[0],id[1],&address,&length],Vec::new())?)?;payload.extend_from_slice(after);success(command(exe,&["patch",id[0],id[1],&address,&length],payload)?)?;Ok(())}
+fn expected(rows:&ResultRows,base:u64,text:&str,label:&str)->io::Result<()> {let actual=rows.rows.iter().map(|(a,k,_)|format!("{:x}:{k}",a-base)).collect::<Vec<_>>().join(",");if actual!=text{return Err(bad(format!("Advanced {label} differs from GameGuardian: {} candidates",rows.rows.len())));}Ok(())}
+pub fn replay()->io::Result<usize>{
+ let exe=std::env::current_exe()?;let mut child=OwnedChild(Command::new(&exe).arg("advancedfixture").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?);let mut identity=String::new();BufReader::new(child.0.stdout.take().unwrap()).read_line(&mut identity)?;let id:Vec<_>=identity.split_whitespace().collect();if id.len()!=2{return Err(bad("Advanced fixture did not start"));}
+ let base=GOLDEN.lines().find_map(|s|s.strip_prefix("base\t")).and_then(|v|u64::from_str_radix(v,16).ok()).ok_or_else(||bad("Missing advanced base"))?;
+ let mode=|kind:&str,op:u8,from:u64,to:u64,e:bool|format!("{kind}a{}c{op:x}sr{:x}x{:x}",if e{"e"}else{""},base+from,base+to);
+ let mut count=0;
+ for line in GOLDEN.lines(){let f:Vec<_>=line.split('\t').collect();match f[0]{
+  "case"=>{let rows=decode(&success(query(&exe,&id,&mode(f[3],f[4].parse().unwrap(),f[5].parse().unwrap(),f[6].parse().unwrap(),false),f[2],None)?)?)?;expected(&rows,base,f.get(7).copied().unwrap_or(""),f[1])?;count+=1;},
+  "reject"=>{let out=query(&exe,&id,&mode(f[2],0,f[3].parse().unwrap(),f[4].parse().unwrap(),f.get(5)==Some(&"e")),f[1],None)?;if out.status.success(){return Err(bad(format!("Advanced input should be rejected: {}",f[1])));}count+=1;},
+  "change"=>{let before=[269488148i32,1004,4,0,12345,-1,i32::MAX,i32::MIN];let after=[269488151i32,1007,7,7,12346,-2,i32::MIN,i32::MAX];write(&exe,&id,base+2048,&before.into_iter().flat_map(i32::to_le_bytes).collect::<Vec<_>>())?;let encrypted=f[1]=="encrypted-refine";let baseline=decode(&success(query(&exe,&id,&mode("2",if encrypted{0}else{8},2048,2080,encrypted),if encrypted{"4"}else{"0"},None)?)?)?;write(&exe,&id,base+2048,&after.into_iter().flat_map(i32::to_le_bytes).collect::<Vec<_>>())?;let rows=decode(&success(query(&exe,&id,&mode("2",f[2].parse().unwrap(),2048,2080,encrypted),f[3],Some(&baseline))?)?)?;expected(&rows,base,f.get(4).copied().unwrap_or(""),f[1])?;count+=1;},
+  "unknown-auto"=>{let rows=decode(&success(query(&exe,&id,&mode("auto",8,2048,2080,false),"0",None)?)?)?;expected(&rows,base,f.get(1).copied().unwrap_or(""),f[0])?;count+=1;},
+  "group-refine"=>{let baseline=decode(&success(query(&exe,&id,&mode("0",0,256,273,false),"1;2;3::3",None)?)?)?;write(&exe,&id,base+257,&[4])?;let rows=decode(&success(query(&exe,&id,&mode("0",0,256,273,false),"1;4;3::3",Some(&baseline))?)?)?;expected(&rows,base,f.get(1).copied().unwrap_or(""),f[0])?;count+=1;},
+  "replacement8"|"replacement16"=>{let word=f[0]=="replacement16";let offset=if word{1088}else{1024};let rows=decode(&success(query(&exe,&id,&mode("auto",0,offset,offset+32,false),if word{";gold"}else{":gold"},None)?)?)?;let mut payload=(rows.rows.len()as u32).to_le_bytes().to_vec();let replacement=if word{vec![0xa9,3]}else{vec![b'x']};let mut previous=0;let mut index=0;for(a,k,value)in rows.rows{let width=crate::process_scan::WIDTHS[k as usize];if a!=previous{index=0;}payload.extend_from_slice(&a.to_le_bytes());payload.push(width as u8);payload.extend_from_slice(&value[..width]);for i in 0..width{payload.push(*replacement.get(index+i).unwrap_or(&0));}index+=width;previous=a+width as u64;}success(command(&exe,&["sequencepatch",id[0],id[1],"0","0"],payload)?)?;let actual=success(command(&exe,&["read",id[0],id[1],&(base+offset).to_string(),&(f[1].len()/2).to_string()],Vec::new())?)?;let hex=actual.iter().map(|v|format!("{v:02X}")).collect::<String>();if hex!=f[1]{return Err(bad(format!("{} replacement padding differs from GG",f[0])));}count+=1;},_=>{}
+ }}
+ if count!=49{return Err(bad(format!("Incomplete advanced replay: {count}")));}Ok(count)
+}

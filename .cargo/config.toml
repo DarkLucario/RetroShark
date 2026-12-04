@@ -1,0 +1,3 @@
+# The Android linker is set per machine by build.ps1 (CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER from -AndroidNdk),
+# so no user-specific NDK path is stored here. To run cargo directly, set that variable to
+# <ndk>/toolchains/llvm/prebuilt/windows-x86_64/bin/aarch64-linux-android30-clang.cmd first.

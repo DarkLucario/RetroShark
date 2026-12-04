@@ -1,0 +1,115 @@
+RetroShark in-app guide. Each topic says how RetroShark handles it, including what RetroShark does not support.
+
+## Quick start
+1. Open the game, then open RetroShark and grant root (superuser) access.
+2. Choose the game from the process list. RetroShark checks its PID and start time on every read and write, so a restarted game must be chosen again.
+3. Open Search, enter the value you see in the game, choose a type (Auto if unsure) and start the search.
+4. Change the value in the game, then refine the results with the new value. Repeat until only a few results remain.
+5. Select a result and Edit it, or Freeze it so the game cannot change it. Frozen values are added to the Saved list automatically.
+
+## Floating icon and overlay
+RetroShark runs as an overlay above the game. The floating icon minimizes and restores the workspace; drag it to move it and it docks to the nearest edge. Long-press the icon for Floating Controls (open, pause, memory regions, icon settings, switch screen, quit). Icon size, opacity and the auto-hide timer are under Settings → System → Floating Icon. Hold the eye button to peek at the game through the workspace. On dual-screen devices, Switch Screen moves the workspace between the top and bottom displays.
+
+## Choosing a process
+The picker lists running apps with their icon, architecture and resident memory. The Process Window (top-left target icon) switches targets. Quit RetroShark stops all freezes, unhooks the process and forgets the attachment; saved lists and imported files are kept.
+
+## Pause and resume
+Pause Target stops the game's process so values hold still while you search. Enable "Pause target when reopening" to pause automatically whenever the workspace opens. Resume before returning to play.
+
+## Exact search
+Enter a known value and pick a type. Refining with a new value keeps only the results whose current value matches. Values can be decimal, 0x-prefixed hex, h-suffixed hex (64h) or r-suffixed byte-reversed hex. Number fields also accept simple formulas (see Formula calculator).
+
+## Data types and Auto
+Byte (1 byte), Word (2), Dword (4), Qword (8), Float (4), Double (8) and Xor (a Dword stored XOR its own address). Auto searches the integer and floating types together and remembers which types each result matched, so later refinements stay within those types. Auto is slower than a single type. "Display signed integers" (Settings → Tools) controls how integers are shown. Byte order is chosen automatically and shown in the search form: GameCube and Wii games use big endian; Genesis/Mega Drive and Saturn emulators keep memory as 16-bit words, so their 4- and 8-byte values use "16-bit swapped" order; everything else (including N64 emulators) is little endian.
+
+## Comparisons and refinement
+Equal, not equal, greater or equal, less or equal, Between (lower~upper), Increased, Decreased, Changed and Unchanged. Each successful refinement becomes the new baseline for the next one. Undo/Redo Write (Settings → Tools) reverses edits, not searches.
+
+## Unknown (fuzzy) search
+Use this for bars and hidden numbers. Choose a type, then "Unknown initial value" to capture every candidate. After the value changes in the game, refine with Increased, Decreased, Changed or Unchanged. You can also refine by an exact or ranged change. Results are stored on disk, so large captures do not have a fixed candidate ceiling, but they need free storage.
+
+## Range search
+Enter lower~upper to find values inside a range, or lower~~upper for values outside it (the boundaries count as outside). Signed and wrap-around integer ranges are supported. Encrypted ranges are rejected.
+
+## Group search
+Search several values that sit near each other: 100;25;7. Add ::size for an ordered group within size bytes (100;25::64) or :size for any order. Groups take 2 to 64 values; each value may carry a type letter (B, W, D, Q, F, E). All members of a match are returned. Encrypted groups are rejected.
+
+## Text and hex search
+Start the query with : for UTF-8 text, ; for UTF-16 text, h for hex bytes (h 7F 45 4C 46) or Q for a mixed sequence. Text results are byte or word runs; select them and Edit to replace the text. Short replacements are zero-padded and long ones truncated, separately for each selected run.
+
+## Encrypted values
+Choose the encrypted option. With a known XOR key, values are decoded with that key. Without a key, start an unknown encrypted search and refine as the value changes; RetroShark infers matches from how the encrypted bytes change.
+
+## Key-distance (X) search
+value X distance (for example 500X8) finds a value whose key sits distance bytes before it and returns the key address. Distances are 1 to 4096, decimal or h-suffixed hex.
+
+## Search filters and limits
+Settings → Tools → Memory Regions chooses which memory region families are searched (Java heap, C++ heap/alloc/data/BSS, anonymous, code and so on, using the standard region names). The search form also accepts an address range, address masks and a First-N result limit. Not available yet: result filters by value limits, fractional part, data type and pointer type.
+
+## Editing values
+Select one or more results and Edit. Replace sets the value; Add increases it. RetroShark reads the original bytes first, refuses overlapping writes, writes, and reads back to confirm. Revert Last Edit restores the previous bytes. Increment/series fill across a selection is not available yet.
+
+## Freezing and the Saved list
+Freeze keeps a value fixed: Normal, May decrease, May increase, or Within range. Frozen values go to the Saved list, where you can rename, select, delete, restore originals and change the freeze interval. Use Pin on a saved result to keep it at the top, or Pinned to unpin it. Saved values are tied to this process instance and survive reopening the workspace.
+
+## Memory editor
+Open Memory from a result or with Go To Address. Rows show the address and 16 bytes; Hex/Decimal and ASCII toggles change the byte display. View switches to Word, Dword, Qword, Float or Double cells, or to ARM64, ARM or Thumb instructions. Navigate offers Go To Address, the memory regions list, previous/next region and the row filter. Page with the right stick or D-pad; unmapped gaps are skipped and unreadable bytes show as gray ??. Tap a cell to edit it; long-press for actions such as Save, Open as Search Result, Follow Pointer, Copy Page and Dump Range.
+
+## Colors in the memory editor
+A value tinted in color probably points into memory of that kind: red for executable code, green for writable data, blue for read-only data, violet for writable and executable memory. White means no pointer, including values that point at unallocated memory. View → Pointer Color Legend shows the same key.
+
+## Filtering in the memory editor
+Navigate → Filter Rows shows only rows that match: ^ anchors the start, $ the end, * matches any run of characters and ? one character. Matching ignores letter case and applies to the rows on the current page; page onward to keep filtering.
+
+## Pointers
+Memory actions → Follow 32-bit or 64-bit Pointer jumps to the address stored at the cursor (ARM64 tagged heap pointers are untagged). Searching for pointers to an address (pointer search) is not available yet; the Pointer types in Search match exact pointer values.
+
+## Formula calculator
+Number fields accept + - * / and parentheses, decimal numbers, 0x hex and h/r hex suffixes. An optional leading = is allowed. Lua expressions and bitwise operators are not supported.
+
+## Game speed
+The Speed tab and the floating speed panel scale the game's native timers on ARM64 and ARM32 (1x to 1000x, presets and custom rates, selectable timer families). Returning to 1x keeps elapsed time continuous. By default only the game's own native libraries are hooked; Settings → Tools → Speed Scope: Game + System Timers also covers Java/ART timers in that game's process. Games that make direct system calls for time are not affected.
+
+## Time jump
+Settings → Tools → Time Jump moves the game's native timers forward by the time you enter: seconds (3600) or [days:]hours:minutes:seconds (1:30:00), fractions allowed. Jumps add up and stay applied after the speed session ends. A negative jump asks for confirmation because it can hang the game or lose data. It uses the same native hooks as Game speed, so it affects games that read time through their own native libraries; turn on Speed Scope: Game + System Timers to include Java/ART timers. Server time cannot be changed.
+
+## Unrandomizer
+Settings → Tools → Unrandomizer replaces the C library random functions the game imports: rand, random, lrand48, mrand48, arc4random and arc4random_uniform return the Qword value (plus the step for each later call), and drand48 returns the Double value plus its step. A step of 1 from 0 returns 0, 1, 2, … so you can try every outcome. Turn Off restores the real functions; it also switches off when RetroShark stops renewing the speed session. Engines with their own generators (Unity, C++ <random>, Java Random) are not affected.
+
+## Scripts
+Settings → Tools → Execute Script runs a GameGuardian-compatible Lua script against the selected game. Choose a .lua file once; recent scripts are listed for one-tap runs. While a script runs, long-press the floating icon to stop it. If the script shows a UI button (gg.showUiButton), tapping the floating icon clicks it instead of opening RetroShark. print output and errors are shown when the script ends.
+Supported: searchNumber, refineNumber, startFuzzy, searchFuzzy, searchAddress, searchPointer, getResults, getResultsCount, clearResults, loadResults, removeResults, getValues, setValues, editAll, copyMemory, getRanges, setRanges, getRangesList, getTargetInfo, getTargetPackage, process pause/resume/toggle/kill, alert, prompt, choice, multiChoice, toast, copyText, isVisible, setVisible, UI button, saved-list functions including saveList and loadList (GameGuardian list files, SAVE_AS_TEXT, LOAD_APPEND, LOAD_VALUES and LOAD_VALUES_FREEZE), getSelectedResults, getSelectedElements, getSelectedListItems, gotoAddress, allocatePage, disasm, dumpMemory, makeRequest, getSpeed, setSpeed, timeJump, unrandomizer, sleep, bytes, getFile, getLine and the TYPE, SIGN, FREEZE, REGION, PROT, ASM, LOAD, SAVE, DUMP and POINTER constants. allocatePage maps a new page in the game through the root speed controller; it fails while the target is paused. makeRequest uses the network only when a script calls it. Scripts run in a sandbox without file access (io), os.execute or require; os.exit, os.time, os.clock and os.date work.
+
+## Cheats tab
+Import CWCheat, RetroArch profiles, GBA CodeBreaker, DS Action Replay, PS1/N64 GameShark and PS2 PNACH direct-write codes, or choose a cheat directory. Console addresses require a verified emulator RAM bank. Codes with unsupported opcodes are shown but disabled rather than applied partially.
+
+The cheat list shows up to 200 entries in one scrollable window. Use Pin to move a cheat to the top. Select a cheat name and choose Edit to change its name or supported direct-write codes. Keep the existing columns, use 0x for hexadecimal, and separate lines with a newline or semicolon. Saving changes a local copy and leaves the cheat off. The imported file is preserved.
+
+RetroShark checks the active process's verified RAM bank when loading cheats. If verification is required, select Verify RAM, choose the console and candidate bank, and validate a known guest address and value. Open in RAM takes you to a resolved address in the Memory Browser. The Active button applies and repeats verified writes when switched on. Switching it off stops repeat writes without restoring old values.
+
+## Memory Browser controller
+In the unfiltered Bytes view, hold X and press Left or Right, or drag across the byte cells, to shift which addresses appear in each column without writing memory. The selected address stays the same. Press Y to edit its value, use the D-pad to change digits, and press Y again to save. With horizontal toolbars, the highlight wraps to the next memory row instead of leaving the browser.
+
+## Analysis tools
+The Analysis tab reads a range of up to 4 KiB without writing: hash and entropy, a YARA-style rule subset, baseline compare, and disassembly.
+
+## Speeding up search
+Search a single type instead of Auto, keep "Search writable data only" and the preset scope on, choose only the memory regions you need, set an address range when you know it, and use a First-N limit for quick checks. Pausing the game keeps values stable between refinements.
+
+## Protection and hiding
+RetroShark reads and writes through a root helper and has no options to hide itself from games. Games that detect root or memory tools, keep values on a server, or reload them from the network cannot be changed this way.
+
+## Work without root
+Not available. RetroShark requires root access.
+
+## Diagnostics
+Settings → Diagnostics builds a region log in a GameGuardian-compatible layout (device release and SDK, the /proc listing, every process's memory map, the current PID, search results and the saved list) and exports it to a file you choose. The logcat viewer shows recent system log lines filtered by level, text and process, with pause, copy and export. Search Statistics shows counts by type, memory read, unreadable bytes and timing.
+
+## Previous session and restarts
+If the game restarts, its PID or start time changes and RetroShark refuses further reads and writes until you choose it again; freezes stop and are not re-armed automatically. Search results and saved values from the old process are not applied to the new one.
+
+## Controls and keyboard
+Settings → Controls maps workspace buttons to controller keys and sets the global minimize and screen-switch combinations. Choose Compact or Full on-screen keyboard. Start submits a dialog, X deletes, LB/RB switch tabs and the right stick scrolls.
+
+## Hints
+Values on screen are not always stored as shown: 34 may be stored as 34000, as a float, or encrypted. If a value will not change, look for values that affect it instead, such as a price instead of the money total. Server-side values cannot be changed locally.
