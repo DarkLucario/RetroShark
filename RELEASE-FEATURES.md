@@ -2,6 +2,8 @@
 
 RetroShark is a controller-first Android memory editor, game-hacking overlay, and speed/cheat toolkit powered by a native Rust scanning engine.
 
+> **AI-assisted disclaimer:** RetroShark was built with substantial help from AI coding assistants. AI tools helped write and review much of the code, documentation, these release notes and the promo material. The maintainer directed the work, and tested the results on a real device. This is a pre-release: expect bugs and check results before relying on them.
+
 ---
 
 ## Core Memory Search & Editing
