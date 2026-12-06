@@ -61,11 +61,32 @@ fn start(pid:u32)->io::Result<String> {
 }
 
 #[cfg(unix)]
+fn send_inline(client:&mut std::os::unix::net::UnixStream,res:io::Result<Vec<u8>>){
+    let status:i32=match res{
+        Ok(data)=>{
+            for chunk in data.chunks(512*1024){
+                let len=chunk.len() as u32;
+                if client.write_all(&len.to_le_bytes()).and_then(|_|client.write_all(chunk)).is_err(){return;}
+            }
+            0
+        }
+        Err(e)=>{
+            let msg=e.to_string().into_bytes();
+            for chunk in msg.chunks(512*1024){
+                let len=(chunk.len() as u32)|0x8000_0000;
+                if client.write_all(&len.to_le_bytes()).and_then(|_|client.write_all(chunk)).is_err(){return;}
+            }
+            1
+        }
+    };
+    let _=client.write_all(&u32::MAX.to_le_bytes());let _=client.write_all(&status.to_le_bytes());let _=client.flush();
+}
+
+#[cfg(unix)]
 fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
     use std::os::unix::net::{UnixListener,UnixStream};
     use std::os::fd::AsRawFd;
     use std::process::{Command,Stdio};
-    use std::io::BufWriter;
     use std::sync::{Arc,Mutex};
     #[repr(C)] struct UCred { pid:libc::pid_t, uid:libc::uid_t, gid:libc::gid_t }
     fn peer_uid(stream:&UnixStream)->io::Result<u32>{
@@ -127,6 +148,22 @@ fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
                 let status:i32=if comm.trim()=="getevent"&&unsafe{libc::kill(pid,libc::SIGTERM)}==0{0}else{1};
                 let _=client.write_all(&3u32.to_le_bytes());let _=client.write_all(if status==0{b"OK\n"}else{b"ERR"});let _=client.write_all(&u32::MAX.to_le_bytes());let _=client.write_all(&status.to_le_bytes());let _=client.flush();return;
             }
+            if args[0]=="list"{send_inline(&mut client,collect_list());return;}
+            if args[0]=="maps"||args[0]=="regions"{
+                let res=(||{
+                    let pid=number(&args[1])? as u32;
+                    if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted. Select it again."));}
+                    let maps=fs::read_to_string(format!("/proc/{pid}/maps"))?;
+                    if args[0]=="maps"{return Ok(maps.into_bytes());}
+                    use std::fmt::Write as _;
+                    let regions=process_regions::parse(&maps)?;
+                    if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted."));}
+                    let mut out=String::new();
+                    for r in regions{let _=writeln!(out,"{}\t{:x}\t{:x}\t{}\t{}",r.label,r.start,r.end,r.access,r.name);}
+                    Ok(out.into_bytes())
+                })();
+                send_inline(&mut client,res);return;
+            }
             let mut command=if args[0]=="exec"{let mut c=Command::new(&args[1]);c.args(&args[2..]);c}
                 else if args[0]=="getevent"{let mut c=Command::new("/system/bin/sh");c.args(["-c","/system/bin/getevent -q & p=$!; echo $p; cat >/dev/null; kill -TERM $p 2>/dev/null; wait $p"]);c}
                 else if args[0]=="regionlog"{let mut c=Command::new("/system/bin/sh");c.args(["-c", "date; echo \\\"Release: $(getprop ro.build.version.release)\\\"; echo \\\"SDK: $(getprop ro.build.version.sdk)\\\"; echo 'list:'; ls -l /proc; for f in /proc/*; do echo \\\"cat $f/maps:\\\"; cat \\\"$f/maps\\\" 2>/dev/null; done"]);c}
@@ -135,7 +172,7 @@ fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
             let Some(mut child_in)=child.stdin.take() else{return};let Some(mut child_out)=child.stdout.take() else{return};let Some(mut child_err)=child.stderr.take() else{return};
             let mut to_child=match client.try_clone(){Ok(s)=>s,Err(_)=>return};
             let input_thread=std::thread::spawn(move||{let _=io::copy(&mut to_child,&mut child_in);});
-            let mut from_child=match client.try_clone(){Ok(s)=>s,Err(_)=>return};let writer=Arc::new(Mutex::new(from_child));
+            let from_child=match client.try_clone(){Ok(s)=>s,Err(_)=>return};let writer=Arc::new(Mutex::new(from_child));
             let stdout_writer=writer.clone();let output_thread=std::thread::spawn(move||forward_frames(&mut child_out,&stdout_writer,false));
             let stderr_writer=writer.clone();let error_thread=std::thread::spawn(move||forward_frames(&mut child_err,&stderr_writer,true));
             let status=match child.wait(){Ok(s)=>s.code().unwrap_or(1),Err(_)=>1};
@@ -149,7 +186,38 @@ fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
 
 #[cfg(unix)]
 fn forward_frames(input:&mut impl Read,writer:&std::sync::Arc<std::sync::Mutex<std::os::unix::net::UnixStream>>,stderr:bool){
-    let mut buf=[0u8;8192];loop{let n=match input.read(&mut buf){Ok(0)|Err(_)=>break,Ok(n)=>n};let Ok(mut out)=writer.lock()else{break};let len=(n as u32)|if stderr{0x8000_0000}else{0};if out.write_all(&len.to_le_bytes()).and_then(|_|out.write_all(&buf[..n])).and_then(|_|out.flush()).is_err(){break;}}
+    let mut buf=vec![0u8;4+65536];
+    loop{
+        let n=match input.read(&mut buf[4..]){Ok(0)|Err(_)=>break,Ok(n)=>n};
+        let len=(n as u32)|if stderr{0x8000_0000}else{0};
+        buf[0..4].copy_from_slice(&len.to_le_bytes());
+        let Ok(mut out)=writer.lock()else{break};
+        if out.write_all(&buf[..4+n]).is_err(){break;}
+    }
+}
+
+fn collect_list()->io::Result<Vec<u8>> {
+    use std::fmt::Write as _;
+    let mut out=String::with_capacity(8192);
+    for path in fs::read_dir("/proc")?.flatten() {
+        if let Ok(pid)=path.file_name().to_string_lossy().parse::<u32>() {
+            if let (Ok(cmd),Ok(token))=(fs::read(path.path().join("cmdline")),start(pid)) {
+                let name=String::from_utf8_lossy(cmd.split(|&b|b==0).next().unwrap_or_default()).replace(['\n','\r','\t']," ");
+                if !name.is_empty() {
+                    let mut ident=[0u8;5];
+                    let arch=fs::File::open(format!("/proc/{pid}/exe")).and_then(|mut f|f.read_exact(&mut ident))
+                        .ok().filter(|_|ident[..4]==[0x7f,b'E',b'L',b'F']).map(|_|match ident[4]{2=>"x64",1=>"x32",_=>"unknown"}).unwrap_or("unknown");
+                    let status=fs::read_to_string(format!("/proc/{pid}/status")).ok();
+                    let rss=status.as_deref().and_then(|s|s.lines().find(|l|l.starts_with("VmRSS:")))
+                        .and_then(|s|s.split_whitespace().nth(1).and_then(|v|v.parse::<u64>().ok())).unwrap_or(0);
+                    let uid=status.as_deref().and_then(|s|s.lines().find(|l|l.starts_with("Uid:")))
+                        .and_then(|s|s.split_whitespace().nth(1).and_then(|v|v.parse::<u32>().ok())).unwrap_or(0);
+                    let _=writeln!(out,"{pid}\t{token}\t{name}\t{arch}\t{rss}\t{uid}");
+                }
+            }
+        }
+    }
+    Ok(out.into_bytes())
 }
 
 fn number(s:&str)->io::Result<u64> {s.parse().map_err(|_|io::ErrorKind::InvalidInput.into())}
@@ -282,40 +350,8 @@ fn run()->io::Result<()> {
     }
 
     if args.first().map(String::as_str)==Some("list") {
-
-        for path in fs::read_dir("/proc")?.flatten() {
-
-            if let Ok(pid)=path.file_name().to_string_lossy().parse::<u32>() {
-
-                if let (Ok(cmd),Ok(token))=(fs::read(path.path().join("cmdline")),start(pid)) {
-
-                    let name=String::from_utf8_lossy(cmd.split(|&b|b==0).next().unwrap_or_default()).replace(['\n','\r','\t']," ");
-
-                    if !name.is_empty() {
-
-                        let mut ident=[0u8;5];
-
-                        let arch=fs::File::open(format!("/proc/{pid}/exe")).and_then(|mut f|f.read_exact(&mut ident))
-
-                            .ok().filter(|_|ident[..4]==[0x7f,b'E',b'L',b'F']).map(|_|match ident[4]{2=>"x64",1=>"x32",_=>"unknown"}).unwrap_or("unknown");
-
-                        let status=fs::read_to_string(format!("/proc/{pid}/status")).ok();
-                        let rss=status.as_deref().and_then(|s|s.lines().find(|l|l.starts_with("VmRSS:")))
-                            .and_then(|s|s.split_whitespace().nth(1).and_then(|v|v.parse::<u64>().ok())).unwrap_or(0);
-                        let uid=status.as_deref().and_then(|s|s.lines().find(|l|l.starts_with("Uid:")))
-                            .and_then(|s|s.split_whitespace().nth(1).and_then(|v|v.parse::<u32>().ok())).unwrap_or(0);
-                        println!("{pid}\t{token}\t{name}\t{arch}\t{rss}\t{uid}");
-
-                    }
-
-                }
-
-            }
-
-        }
-
+        io::stdout().write_all(&collect_list()?)?;
         return Ok(());
-
     }
 
     if args.len()<3 {return Err(io::ErrorKind::InvalidInput.into());}

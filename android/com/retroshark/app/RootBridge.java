@@ -71,8 +71,8 @@ final class RootBridge {
             Thread reader=new Thread(()->readFrames(socket,stdoutWriter,stderrWriter),"RetroShark-root-bridge");reader.setDaemon(true);reader.start();
         }
         private void readFrames(LocalSocket socket,PipedOutputStream outPipe,PipedOutputStream errPipe){
-            try(DataInputStream in=new DataInputStream(socket.getInputStream());PipedOutputStream out=outPipe;PipedOutputStream err=errPipe){
-                byte[] buf=new byte[8192];
+            try(BufferedInputStream in=new BufferedInputStream(socket.getInputStream(),65536);PipedOutputStream out=outPipe;PipedOutputStream err=errPipe){
+                byte[] buf=new byte[65536];
                 for(;;){int framed=readLittle(in);if(framed==-1){code=readLittle(in);break;}boolean isErr=framed<0;int length=framed&0x7fffffff;if(length>1024*1024)throw new IOException("Invalid root bridge frame.");OutputStream dest=isErr?err:out;int left=length;while(left>0){int n=in.read(buf,0,Math.min(left,buf.length));if(n<0)throw new EOFException();dest.write(buf,0,n);left-=n;}dest.flush();}
             }catch(IOException ignored){if(code<0)code=1;}
             finally{ended.countDown();try{socket.close();}catch(IOException ignored){}}
