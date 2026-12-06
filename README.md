@@ -32,12 +32,11 @@ This app was specifically developed and tested on the Ayn Thor, so it supports v
 * A **rooted** Android 11+ device (arm64-v8a or armeabi-v7a). I'm currently working on a way to hooking into the ""Run script as root" function in the Ayn Thor to hopefully be able to run this without the user having to root their device in case they dont want to.)
 * Permission to draw over other apps (Android asks the first time RetroShark opens its overlay). Also you may want to turn off notifications in magisk to prevent a constant flood of notifications from the searches.
 
-To build from source on Windows (PowerShell):
+To build from source on Windows:
 * JDK 17+ (`javac`, `jar`, `keytool` on PATH)
-* Android SDK with platform `android-35` and build-tools (aapt, d8, zipalign, apksigner)
+* Android SDK with platform `android-36` and build-tools `36.0.0` (aapt, d8, zipalign, apksigner)
 * Android NDK `27.2.12479018`
 * Rust with targets `aarch64-linux-android` and `armv7-linux-androideabi`
-* Python 3 (icon generation and APK packaging)
 
 ## Installation
 1. Download `RetroShark.apk` from the [Releases Page](https://github.com/DarkLucario/RetroShark/releases) and install it:
@@ -49,9 +48,9 @@ To build from source on Windows (PowerShell):
 
 To build the APK yourself instead:
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -AndroidSdk "$env:LOCALAPPDATA\Android\Sdk" -AndroidNdk "$env:LOCALAPPDATA\Android\Sdk\ndk\27.2.12479018"
+cargo run --locked --release --bin retroshark-tools -- build --android-sdk "$env:LOCALAPPDATA\Android\Sdk" --android-ndk "$env:LOCALAPPDATA\Android\Sdk\ndk\27.2.12479018"
 ```
-The APK is written to `build/RetroShark.apk`. After one full build, Java-only changes can use `-PackageOnly`. With no `-SigningKey`, the script creates a local test key at `apk-build/debug.keystore`; do not commit or share it. For your own releases, create a key once with `tools\new_release_key.ps1` and build with `-ReleaseKey path\to\key.p12`.
+The APK is written to `build/RetroShark.apk`. After a full build, Java-only changes can add `--package-only`. The development build creates a local test key at `apk-build/debug.keystore`; do not commit or share it. For a release key, run `cargo run --locked --release --bin retroshark-tools -- new-release-key`, then build with `--release-key path\to\key.p12`.
 
 ## Usage
 1. Start your game, then tap the floating RetroShark icon and pick the game's process. The header shows the game as `<game> [<region>] [<id>]`.
