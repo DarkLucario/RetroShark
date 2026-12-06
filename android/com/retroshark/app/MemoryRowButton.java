@@ -39,11 +39,13 @@ final class MemoryRowButton extends Button {
  }
  static final class Header extends View {
   final Paint ink=new Paint(3);private boolean ascii;private int format=MemoryView.BYTES;
-  void setAscii(boolean enabled){ascii=enabled;describe();invalidate();}
+  private float cachedWidth=-1;private Geometry cachedGeometry;
+  private Geometry geometry(int width){if(cachedGeometry==null||cachedWidth!=width){cachedWidth=width;cachedGeometry=new Geometry(width,ascii);}return cachedGeometry;}
   void setFormat(int value){format=value;describe();invalidate();}
   private void describe(){setContentDescription(format==MemoryView.BYTES?"Byte offsets 00 through 0F"+(ascii?", ASCII":""):MemoryView.FORMAT_NAMES[format]+" offsets");}
   Header(Context c){super(c);describe();}
-  @Override protected void onDraw(Canvas canvas){Geometry g=new Geometry(getWidth(),ascii);ink.setTypeface(Typeface.MONOSPACE);ink.setColor(UiStyle.WHITE);ink.setTextSize(Math.min(UiStyle.dp(getContext(),12),g.cell*.68f));float y=(getHeight()-ink.ascent()-ink.descent())/2;
+  void setAscii(boolean enabled){ascii=enabled;describe();invalidate();}
+  @Override protected void onDraw(Canvas canvas){Geometry g=geometry(getWidth());ink.setTypeface(Typeface.MONOSPACE);ink.setColor(UiStyle.WHITE);ink.setTextSize(Math.min(UiStyle.dp(getContext(),12),g.cell*.68f));float y=(getHeight()-ink.ascent()-ink.descent())/2;
    if(MemoryView.code(format)){String label="Bytes · Instruction";canvas.drawText(label,(getWidth()-ink.measureText(label))/2,y,ink);return;}
    int width=MemoryView.FORMAT_WIDTHS[format];
    for(int i=0;i<16;i+=width){String label=String.format(Locale.ROOT,"%02X",i);float x=(g.center(i)+g.center(i+width-1))/2;canvas.drawText(label,x-ink.measureText(label)/2,y,ink);}}
@@ -83,7 +85,9 @@ final class MemoryRowButton extends Button {
  void update(byte[] data,boolean decimal,int cursor){if(data==null||this.decimal==decimal&&this.cursor==cursor&&java.util.Arrays.equals(bytes,data))return;bytes=data.clone();this.decimal=decimal;this.cursor=snap(cursor);invalidate();}
  void update(byte[] data,boolean[] valid,byte[] pointers,boolean decimal,int cursor){if(data==null)return;boolean same=this.decimal==decimal&&this.cursor==cursor&&java.util.Arrays.equals(bytes,data)&&java.util.Arrays.equals(this.valid,valid)&&java.util.Arrays.equals(this.pointers,pointers);if(same)return;bytes=data.clone();this.valid=valid==null?null:valid.clone();this.pointers=pointers==null?null:pointers.clone();this.decimal=decimal;this.cursor=snap(cursor);invalidate();}
  private int color(int index,boolean active){if(active)return UiStyle.BLACK;if(!MemoryView.allValid(valid,index,1))return UNREADABLE;int kind=pointers==null||index>=pointers.length?0:pointers[index];return MemoryView.POINTER_COLORS[kind];}
- @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);int n=Math.min(16,bytes.length-start);if(n<=0)return;Geometry g=new Geometry(getWidth(),ascii);ink.setTypeface(Typeface.MONOSPACE);float size=Math.min(UiStyle.dp(getContext(),14),g.cell*(decimal&&!ascii?.49f:.68f));
+ private float cachedWidth=-1;private Geometry cachedGeometry;
+ private Geometry geometry(int width){if(cachedGeometry==null||cachedWidth!=width){cachedWidth=width;cachedGeometry=new Geometry(width,ascii);}return cachedGeometry;}
+ @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);int n=Math.min(16,bytes.length-start);if(n<=0)return;Geometry g=geometry(getWidth());ink.setTypeface(Typeface.MONOSPACE);float size=Math.min(UiStyle.dp(getContext(),14),g.cell*(decimal&&!ascii?.49f:.68f));
   int w=width();
   for(int i=0;i+w<=n;i+=w){int index=start+i;boolean active=hasFocus()&&cursor==index;float left=g.center(i)-g.cell/2,right=g.center(i+w-1)+g.cell/2;
    if(active){ink.setColor(UiStyle.SELECTED);float inset=UiStyle.dp(getContext(),2);canvas.drawRoundRect(left+inset,inset,right-inset,getHeight()-inset,UiStyle.dp(getContext(),5),UiStyle.dp(getContext(),5),ink);}
@@ -118,5 +122,5 @@ final class MemoryRowButton extends Button {
   if(code==KeyEvent.KEYCODE_DPAD_LEFT||code==KeyEvent.KEYCODE_DPAD_RIGHT){cursor=Math.max(start,Math.min(last(),cursor+(code==KeyEvent.KEYCODE_DPAD_LEFT?-width():width())));notifySelection();invalidate();return true;}
   return super.onKeyDown(code,event);
  }
- @Override public boolean onTouchEvent(MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN){cursor=snap(Math.min(bytes.length-1,start+new Geometry(Math.max(1,getWidth()),ascii).column(e.getX())));notifySelection();}return super.onTouchEvent(e);}
+ @Override public boolean onTouchEvent(MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN&&bytes.length>0){cursor=snap(Math.max(0,Math.min(bytes.length-1,start+geometry(Math.max(1,getWidth())).column(e.getX()))));notifySelection();}return super.onTouchEvent(e);}
 }

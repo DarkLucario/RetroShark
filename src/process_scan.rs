@@ -202,8 +202,13 @@ fn collect_query(bytes:&[u8],starts:usize,base:u64,patterns:&[(u8,Vec<u8>)],alig
     if kind==4{bits as u32&0x7fffffff==0||!f32::from_bits(bits as u32).is_finite()}else{bits&0x7fffffffffffffff==0||!f64::from_bits(bits).is_finite()}
  };
  if compare.op==0{
-    let integer:Vec<_>=patterns.iter().filter(|(k,p)|!needs_scalar(*k,p)).cloned().collect();
-    let begin=rows.len();collect(bytes,starts,base,&integer,aligned,rows)?;
+    let begin=rows.len();
+    if patterns.iter().all(|(k,p)|!needs_scalar(*k,p)){
+      collect(bytes,starts,base,patterns,aligned,rows)?;
+    }else{
+      let integer:Vec<_>=patterns.iter().filter(|(k,p)|!needs_scalar(*k,p)).cloned().collect();
+      collect(bytes,starts,base,&integer,aligned,rows)?;
+    }
     for(kind,pattern)in patterns.iter().filter(|(k,p)|needs_scalar(*k,p)){
       let width=pattern.len();if bytes.len()<width{continue;}let count=starts.min(bytes.len()-width+1);
       let step=if aligned{alignment(*kind) as usize}else{1};let first=(step-base as usize%step)%step;
@@ -227,7 +232,7 @@ fn collect_query(bytes:&[u8],starts:usize,base:u64,patterns:&[(u8,Vec<u8>)],alig
     }
     rows[begin..].sort_unstable_by_key(|r|(r.address,r.kind));return Ok(());
  }
- let begin=rows.len();let mut seen=std::collections::HashSet::new();for (kind,pattern) in patterns {if !seen.insert(*kind){continue;}let width=pattern.len();if bytes.len()<width{continue;}let count=starts.min(bytes.len()-width+1);let step=if aligned{alignment(*kind) as usize}else{1};let first=(step-base as usize%step)%step;
+ let begin=rows.len();let mut seen=0u32;for (kind,pattern) in patterns {if (*kind as u32)<32{let bit=1u32<<*kind;if seen&bit!=0{continue;}seen|=bit;}let width=pattern.len();if bytes.len()<width{continue;}let count=starts.min(bytes.len()-width+1);let step=if aligned{alignment(*kind) as usize}else{1};let first=(step-base as usize%step)%step;
  for at in (first..count).step_by(step){if query_hit(compare,*kind,base+at as u64,&bytes[at..at+width],patterns){push(rows,base+at as u64,*kind,&bytes[at..at+width])?;}}
  }rows[begin..].sort_unstable_by_key(|r|(r.address,r.kind));Ok(())
 }
@@ -574,7 +579,6 @@ pub fn first_stream_parallel(mem:&crate::process_target::TargetMem,regions:&[(u6
         let mut reader=FileAt{file:mem,pos:0};
         return first_stream_in(&mut reader,regions,readable,patterns,aligned,limit,compare,sink);
     }
-    if limit==Some(0){return Err(invalid("Invalid result limit."));}
     let original=parent();
     let step_bytes=256*1024u64;
     let mut chunks:Vec<(u64,u64)>=Vec::new();
@@ -583,38 +587,42 @@ pub fn first_stream_parallel(mem:&crate::process_target::TargetMem,regions:&[(u6
         while at<end { let count=(end-at).min(step_bytes); chunks.push((at,count)); at+=count; }
     }
     let mut stats=StreamStats::default();
-    let wave=threads*2;
-    for batch_chunks in chunks.chunks(wave) {
-        check_parent(original)?;
-        let next=std::sync::atomic::AtomicUsize::new(0);
-        let slots:Vec<std::sync::Mutex<Option<io::Result<Report>>>>=(0..batch_chunks.len()).map(|_|std::sync::Mutex::new(None)).collect();
-        std::thread::scope(|s|{
-            for _ in 0..threads.min(batch_chunks.len()) {
-                s.spawn(||{
-                    let mut buffer=Vec::new();
-                    let mut reader=FileAt{file:mem,pos:0};
-                    loop {
-                        let idx=next.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
-                        if idx>=batch_chunks.len(){break;}
-                        let (at,count)=batch_chunks[idx];
-                        let (left,tail_end)=chunk_window(at,count,readable,compare.distance);
-                        let res=first_query_buf(&mut reader,&[(left,tail_end)],patterns,aligned,None,compare,&mut buffer).map(|mut r|{
-                            r.rows.retain(|row|row.address>=at&&row.address<at+count);
-                            r
-                        });
-                        *slots[idx].lock().unwrap()=Some(res);
-                    }
-                });
-            }
-        });
-        for slot in slots {
-            let report=slot.into_inner().unwrap().ok_or_else(||invalid("Worker failed."))??;
+    let next=std::sync::atomic::AtomicUsize::new(0);
+    let slots:std::sync::Mutex<Vec<Option<io::Result<Report>>>>=std::sync::Mutex::new((0..chunks.len()).map(|_|None).collect());
+    let ready=std::sync::Condvar::new();
+    std::thread::scope(|s|{
+        for _ in 0..threads.min(chunks.len()) {
+            s.spawn(||{
+                let mut buffer=Vec::new();
+                let mut reader=FileAt{file:mem,pos:0};
+                loop {
+                    let idx=next.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
+                    if idx>=chunks.len(){break;}
+                    let (at,count)=chunks[idx];
+                    let (left,tail_end)=chunk_window(at,count,readable,compare.distance);
+                    let res=first_query_buf(&mut reader,&[(left,tail_end)],patterns,aligned,None,compare,&mut buffer).map(|mut r|{
+                        r.rows.retain(|row|row.address>=at&&row.address<at+count);
+                        r
+                    });
+                    slots.lock().unwrap()[idx]=Some(res);
+                    ready.notify_one();
+                }
+            });
+        }
+        for idx in 0..chunks.len() {
+            if idx%threads==0 { if let Err(e)=check_parent(original) { next.store(chunks.len(),std::sync::atomic::Ordering::Relaxed); return Err(e); } }
+            let report={
+                let mut guard=slots.lock().unwrap();
+                while guard[idx].is_none() { guard=ready.wait(guard).unwrap(); }
+                guard[idx].take().unwrap()
+            }?;
             for chunk in report.rows.chunks(16*1024){sink(chunk)?;}
             stats.count=stats.count.checked_add(report.rows.len() as u64).ok_or_else(||invalid("Result count overflow."))?;
             stats.read=stats.read.checked_add(report.read).ok_or_else(||invalid("Read count overflow."))?;
             stats.skipped=stats.skipped.checked_add(report.skipped).ok_or_else(||invalid("Skipped count overflow."))?;
         }
-    }
+        Ok(())
+    })?;
     Ok(stats)
 }
 #[cfg(any(target_os="android",target_os="linux"))]

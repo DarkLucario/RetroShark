@@ -104,18 +104,21 @@ abstract class WorkspaceWindow extends android.view.ContextThemeWrapper {
     static boolean seeThroughToolbars(Context context){return context.getSharedPreferences("live-workspace",0).getBoolean("seeThroughToolbars",true);}
     /** Window alpha: solid-toolbar surfaces stay opaque and fade only their centre panel. */
     protected float surfaceAlpha(){return surface!=null&&SOLID_TOOLBARS.equals(surface.getTag())?1f:getSharedPreferences("live-workspace",0).getInt("opacity",94)/100f;}
+    private WindowManager.LayoutParams createOverlayLayout(int width,int height){
+        boolean portrait=height>width;
+        int flags=WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_FULLSCREEN|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+        if(portrait)flags|=WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+        WindowManager.LayoutParams lp=new WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,flags,PixelFormat.TRANSLUCENT);
+        lp.alpha=surfaceAlpha();lp.gravity=Gravity.TOP|Gravity.LEFT;lp.softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
+        lp.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if(portrait)lp.setFitInsetsTypes(0);
+        return lp;
+    }
     final void setContentView(View view){
         boolean show=visible||surface==null;
         transition=true;if(surface!=null&&surface.getParent()!=null)windows.removeViewImmediate(surface);
         surface=view;
-        int width=screenWidth(),height=screenHeight();
-        boolean portrait=height>width;
-        int flags=WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_FULLSCREEN|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
-        if(portrait)flags|=WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
-        layout=new WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,flags,PixelFormat.TRANSLUCENT);
-        layout.alpha=surfaceAlpha();layout.gravity=Gravity.TOP|Gravity.LEFT;layout.softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
-        layout.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        if(portrait)layout.setFitInsetsTypes(0);
+        layout=createOverlayLayout(screenWidth(),screenHeight());
         if(show)showWorkspace(false);
         ui.post(()->transition=false);
     }
@@ -148,10 +151,17 @@ abstract class WorkspaceWindow extends android.view.ContextThemeWrapper {
     }
     protected View preferredControllerFocus(){return null;}
     private boolean isSurfaceChild(View view){for(android.view.ViewParent parent=view.getParent();parent instanceof View;parent=parent.getParent())if(parent==surface)return true;return false;}
+    private int[] cachedBindings;
+    private final SharedPreferences.OnSharedPreferenceChangeListener controllerMapListener=(p,k)->cachedBindings=null;
     private KeyEvent mapControllerEvent(KeyEvent event){
         if(dispatchingMapped)return event;
-        int[] bindings=ControllerMap.DEFAULTS.clone();android.content.SharedPreferences prefs=getSharedPreferences("controller-map",0);
-        for(int i=0;i<bindings.length;i++)bindings[i]=prefs.getInt("key"+i,bindings[i]);
+        int[] bindings=cachedBindings;
+        if(bindings==null){
+            bindings=ControllerMap.DEFAULTS.clone();android.content.SharedPreferences prefs=getSharedPreferences("controller-map",0);
+            prefs.registerOnSharedPreferenceChangeListener(controllerMapListener);
+            for(int i=0;i<bindings.length;i++)bindings[i]=prefs.getInt("key"+i,bindings[i]);
+            cachedBindings=bindings;
+        }
         int code=ControllerMap.translate(bindings,event.getKeyCode());
         return code==event.getKeyCode()?event:new KeyEvent(event.getDownTime(),event.getEventTime(),event.getAction(),code,event.getRepeatCount(),event.getMetaState(),event.getDeviceId(),event.getScanCode(),event.getFlags(),event.getSource());
     }
@@ -166,7 +176,6 @@ abstract class WorkspaceWindow extends android.view.ContextThemeWrapper {
         if(visible){visible=false;onPause();onStop();}
         if(surface!=null&&surface.getParent()!=null)windows.removeViewImmediate(surface);
         showBubble();
-        bubbleLayout.x=dockX(dockRight);bubbleLayout.y=clampY(dockY);windows.updateViewLayout(bubble,bubbleLayout);
         ui.post(()->{if(!disposed)checkpoint();});
         ui.post(()->transition=false);
     }
@@ -260,7 +269,7 @@ abstract class WorkspaceWindow extends android.view.ContextThemeWrapper {
     private void animateBubble(int x,int y,Runnable done){
         if(bubble==null){if(done!=null)done.run();return;}
         final ImageButton current=bubble;int sx=bubbleLayout.x,sy=bubbleLayout.y;
-        ValueAnimator animation=ValueAnimator.ofFloat(0,1);animation.setDuration(0);
+        ValueAnimator animation=ValueAnimator.ofFloat(0,1);animation.setDuration(120);
         animation.addUpdateListener(a->{if(bubble!=current)return;float f=(float)a.getAnimatedValue();bubbleLayout.x=sx+Math.round((x-sx)*f);bubbleLayout.y=sy+Math.round((y-sy)*f);try{windows.updateViewLayout(bubble,bubbleLayout);}catch(RuntimeException ignored){}});
         animation.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator a){if(done!=null&&bubble==current)done.run();}});
         animation.start();
@@ -273,13 +282,13 @@ abstract class WorkspaceWindow extends android.view.ContextThemeWrapper {
         dialog.setOnDismissListener(d->{stickScroll.stop();onDialogClosed(dialog);dialogs.remove(dialog);dialogDepth=Math.max(0,dialogDepth-1);if(surface!=null&&visible){surface.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);restoreControllerFocus();}else scheduleIconHide();});
         dialog.setOnKeyListener((d,code,e)->{if(service.handleControllerKey(e))return true;if(dispatchMappedDialogKey(dialog,e))return true;if((code==KeyEvent.KEYCODE_BUTTON_B||code==KeyEvent.KEYCODE_BACK)&&e.getAction()==KeyEvent.ACTION_UP){dialog.cancel();return true;}return false;});
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);dialog.show();dialog.getWindow().getDecorView().setOnGenericMotionListener((v,event)->stickScroll.motion(v,event));dialog.getWindow().getDecorView().setDefaultFocusHighlightEnabled(false);hideBars(dialog.getWindow());dialog.getWindow().getDecorView().getViewTreeObserver().addOnWindowFocusChangeListener(focused->{if(focused)hideBars(dialog.getWindow());});dialog.getWindow().setLayout(Math.max(dp(280),screenWidth()-dp(32)),android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        ListView options=dialog.getListView();if(options!=null)options.getViewTreeObserver().addOnGlobalLayoutListener(()->{for(int i=0;i<options.getChildCount();i++)if(options.getChildAt(i) instanceof CheckedTextView)((CheckedTextView)options.getChildAt(i)).setCheckMarkTintList(UiStyle.radioTint());});
+        ListView options=dialog.getListView();if(options!=null)options.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener(){@Override public void onGlobalLayout(){options.getViewTreeObserver().removeOnGlobalLayoutListener(this);for(int i=0;i<options.getChildCount();i++)if(options.getChildAt(i) instanceof CheckedTextView)((CheckedTextView)options.getChildAt(i)).setCheckMarkTintList(UiStyle.radioTint());}});
         for(int which:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){
             Button b=dialog.getButton(which);if(b!=null){UiStyle.styleButton(this,b);b.setPadding(dp(10),dp(4),dp(10),dp(4));android.view.ViewGroup.LayoutParams bp=b.getLayoutParams();if(bp instanceof android.view.ViewGroup.MarginLayoutParams){((android.view.ViewGroup.MarginLayoutParams)bp).setMargins(dp(3),0,dp(3),0);b.setLayoutParams(bp);}if(b.getParent() instanceof android.view.ViewGroup){android.view.ViewGroup parent=(android.view.ViewGroup)b.getParent();parent.setPadding(dp(12),dp(8),dp(12),dp(12));}}
         }
         dialog.getWindow().setBackgroundDrawable(UiStyle.rounded(this,UiStyle.WINDOW));
         boolean embeddedKeyboard=dialog.getWindow().getDecorView().findViewWithTag("retroshark-custom-keyboard")!=null;
-        if(embeddedKeyboard){dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);android.view.inputmethod.InputMethodManager ime=getSystemService(android.view.inputmethod.InputMethodManager.class);if(ime!=null)ime.hideSoftInputFromWindow(dialog.getWindow().getDecorView().getWindowToken(),0);}
+        if(embeddedKeyboard){dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);View decor=dialog.getWindow().getDecorView();decor.post(()->{android.view.inputmethod.InputMethodManager ime=getSystemService(android.view.inputmethod.InputMethodManager.class);if(ime!=null&&decor.getWindowToken()!=null)ime.hideSoftInputFromWindow(decor.getWindowToken(),0);});}
         boolean systemKeyboard=!embeddedKeyboard&&hasEditor(dialog.getWindow().getDecorView());
         if(systemKeyboard){dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
             View decor=dialog.getWindow().getDecorView();decor.postDelayed(()->{View focus=decor.findFocus();if(focus instanceof EditText&&dialog.isShowing()){android.view.inputmethod.InputMethodManager ime=getSystemService(android.view.inputmethod.InputMethodManager.class);if(ime!=null)ime.showSoftInput(focus,0);}},150);}
@@ -298,8 +307,7 @@ abstract class WorkspaceWindow extends android.view.ContextThemeWrapper {
         removeBubble();
         if(surface!=null&&surface.getParent()!=null)windows.removeViewImmediate(surface);
         selectDisplay(id);focused=false;
-        layout=new WindowManager.LayoutParams(screenWidth(),screenHeight(),WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_FULLSCREEN|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
-        layout.alpha=surfaceAlpha();layout.gravity=Gravity.TOP|Gravity.LEFT;layout.softInputMode=WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
+        layout=createOverlayLayout(screenWidth(),screenHeight());
         if(showing){windows.addView(surface,layout);surface.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);surface.post(()->restoreControllerFocus());}
         else showBubble();
         onDisplayMoved();ui.post(()->{transition=false;if(!disposed)checkpoint();});

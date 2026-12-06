@@ -14,6 +14,7 @@ final class ResultRowButton extends Button {
     private static final String[] INITIALS={"B","W","D","Q","F","E","X"};
     private static final int[] COLORS={0xffe6a0eb,0xff8cf5b3,0xffabe4ed,0xff679cf3,0xfff2aaaa,0xffeeee9b,0xffaaa7ff};
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.text.TextPaint textPaint=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
     ResultRowButton(Context context,String address,String[] values,int[] kinds){
         super(context);this.address=address;this.kinds=kinds.clone();UiStyle.styleButton(context,this);setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);setPadding(0,0,0,0);setMinWidth(0);setMinimumWidth(0);updateValues(values);
     }
@@ -44,7 +45,7 @@ final class ResultRowButton extends Button {
             else {float original=ink.getTextSize();ink.setTextSize(Math.min(original,UiStyle.dp(getContext(),12)));drawCentered(canvas,address,0,getHeight()/2f-UiStyle.dp(getContext(),2),addressWidth,inset);ink.setTextSize(UiStyle.dp(getContext(),10));drawCentered(canvas,name,0,getHeight()/2f+UiStyle.dp(getContext(),12),addressWidth,inset);ink.setTextSize(original);}
         }
         // Each column's text is centred in the same span its title is centred over (title row uses identical widths).
-        drawCentered(canvas,values.length==0?"":values[Math.min(displayIndex,values.length-1)],valueX,baseline,separateNameAddress?Math.max(0,kindX-valueX):valueWidth,UiStyle.dp(getContext(),INSET_DP));
+        drawCentered(canvas,values.length==0?"":values[Math.min(displayIndex,values.length-1)],valueX,baseline,valueWidth,UiStyle.dp(getContext(),INSET_DP));
         float typeSize=Math.min(getTextSize(),UiStyle.dp(getContext(),kinds.length>4?11:14));ink.setTextSize(typeSize);float space=UiStyle.dp(getContext(),4),total=0;for(int kind:kinds)total+=ink.measureText(INITIALS[kind]);total+=space*Math.max(0,kinds.length-1);
         if(total>getWidth()-kindX&&total>0){
             float scale=Math.max(.35f,(getWidth()-kindX)/total);
@@ -53,8 +54,7 @@ final class ResultRowButton extends Button {
         float x=kindX+(getWidth()-kindX-total)/2f,y=(getHeight()-ink.ascent()-ink.descent())/2f;for(int kind:kinds){String initial=INITIALS[kind];ink.setColor(COLORS[kind]);canvas.drawText(initial,x,y,ink);x+=ink.measureText(initial)+space;}
     }
     private void drawCentered(Canvas canvas,String text,float left,float y,float width,float inset){
-        float room=width-2*inset;if(room<=0)return;android.text.TextPaint p=new android.text.TextPaint(ink);String shown=TextUtils.ellipsize(text,p,room,TextUtils.TruncateAt.END).toString();
+        float room=width-2*inset;if(room<=0)return;textPaint.set(ink);String shown=TextUtils.ellipsize(text,textPaint,room,TextUtils.TruncateAt.END).toString();
         canvas.drawText(shown,left+(width-ink.measureText(shown))/2f,y,ink);
     }
-    private void drawText(Canvas canvas,String text,float x,float y,float width){if(width<=0)return;android.text.TextPaint p=new android.text.TextPaint(ink);canvas.drawText(TextUtils.ellipsize(text,p,width,TextUtils.TruncateAt.END).toString(),x,y,ink);}
 }

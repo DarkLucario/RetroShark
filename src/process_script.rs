@@ -520,7 +520,7 @@ fn install(lua: &Lua, s: &S) -> mlua::Result<()> {
         let skip_system = flags.unwrap_or(0) & 1 != 0;
         for line in maps.lines() {
             let mut f = line.split_whitespace(); let (Some(range), Some(perms)) = (f.next(), f.next()) else { continue };
-            let path = line.splitn(6, char::is_whitespace).filter(|x| !x.is_empty()).nth(5).unwrap_or("").trim();
+            let path = f.nth(3).unwrap_or("").trim();
             let Some((a, b)) = range.split_once('-') else { continue }; let (Ok(start), Ok(end)) = (u64::from_str_radix(a, 16), u64::from_str_radix(b, 16)) else { continue };
             if end <= from || start >= to || !perms.starts_with('r') { continue; }
             if skip_system && ["/system/", "/apex/", "/vendor/", "/product/", "/system_ext/"].iter().any(|p| path.starts_with(p)) { continue; }

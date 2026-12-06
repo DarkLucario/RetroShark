@@ -58,6 +58,7 @@ public final class LauncherActivity extends Activity {
     private static final int EXPORT_LUA = 20, IMPORT_LIST = 21, EXPORT_LIST = 22;
     private static final int MAX_CWCHEAT_BYTES = 16 * 1024 * 1024;
     @Override public void onCreate(Bundle state) {
+        UiStyle.applyTheme(this);
         super.onCreate(state);pickerWorker.submit(()->CheatLibrary.removeLegacyDefaults(this));if(!LiveOverlayService.active)SessionAttachment.clear(getFilesDir());if(state!=null)blankCheat=state.getString("blankCheat","");
         setTitle("RetroShark");
         LinearLayout layout = new LinearLayout(this);
@@ -408,7 +409,7 @@ public final class LauncherActivity extends Activity {
             settingsCheck(list,"See-through toolbars",WorkspaceWindow.seeThroughToolbars(this),on->live.edit().putBoolean("seeThroughToolbars",on).apply());
             list.addView(UiStyle.opacitySlider(this,live.getInt("opacity",94),value->live.edit().putInt("opacity",value).apply()));
             list.addView(settingsButton("Keyboard Layout: "+ValueKeyboard.modeLabel(this),()->choose("Keyboard Layout",ValueKeyboard.MODE_LABELS,w->{ValueKeyboard.setMode(this,w);buildSettings();})));
-            TextView note=new TextView(this);note.setTextColor(UiStyle.WHITE);note.setTextSize(13);note.setText("Theme: Charcoal. The overlay uses these settings the next time it opens.");list.addView(note);
+            TextView note=new TextView(this);note.setTextColor(UiStyle.WHITE);note.setTextSize(13);note.setText("Theme: "+UiStyle.THEME_NAMES[UiStyle.themeIndex(this)]+". The overlay uses these settings the next time it opens.");list.addView(note);
         }else if(settingsSection==1){
             for(int i=0;i<LOCAL_ACTION_MENU;i++){final String key=LOCAL_ACTION_KEYS[i];list.addView(settingsButton(LOCAL_ACTION_LABELS[i],()->runLocalAction(key)));}
             list.addView(settingsButton("Choose Save Profile Directory",this::chooseProfileDirectory));
@@ -531,21 +532,21 @@ public final class LauncherActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if(requestCode==52){String name=pendingImport;pendingImport=null;if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&name!=null){File target=new File(getFilesDir(),name),tmp=new File(getFilesDir(),name+".tmp");try(InputStream in=getContentResolver().openInputStream(data.getData());OutputStream out=new java.io.FileOutputStream(tmp)){if(in==null)throw new IOException("Cannot read the chosen file.");byte[] b=new byte[65536];long total=0;int n;while((n=in.read(b))!=-1){total+=n;if(total>256L*1024*1024)throw new IOException("File exceeds 256 MiB.");out.write(b,0,n);}}catch(Exception e){tmp.delete();Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();return;}if(!tmp.renameTo(target)){tmp.delete();Toast.makeText(this,"Could not stage the file.",Toast.LENGTH_LONG).show();return;}if(name.equals("script-run.lua")){String display="script.lua";try(android.database.Cursor c=getContentResolver().query(data.getData(),new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())display=c.getString(0);}catch(Exception ignored){}getSharedPreferences("scripts",0).edit().putString("staged",display).apply();}
-            Toast.makeText(this,"Imported. Return to RetroShark → Settings → "+(name.endsWith(".lua")?"Tools and choose Execute Script.":"Storage and choose "+(name.endsWith(".zip")?"Load Session":"Load GG List")+"."),Toast.LENGTH_LONG).show();}return;}
-        if(requestCode==51){String name=pendingExport;pendingExport=null;if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&name!=null)try(InputStream in=new java.io.FileInputStream(new File(getFilesDir(),name));OutputStream output=getContentResolver().openOutputStream(data.getData())){if(output==null)throw new IOException("Cannot create the export file.");byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)output.write(b,0,n);Toast.makeText(this,"Exported "+name,Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}return;}
+        if(requestCode==52){String name=pendingImport;pendingImport=null;if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&name!=null){Uri uri=data.getData();pickerWorker.submit(()->{File target=new File(getFilesDir(),name),tmp=new File(getFilesDir(),name+".tmp");try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new java.io.FileOutputStream(tmp)){if(in==null)throw new IOException("Cannot read the chosen file.");byte[] b=new byte[65536];long total=0;int n;while((n=in.read(b))!=-1){total+=n;if(total>256L*1024*1024)throw new IOException("File exceeds 256 MiB.");out.write(b,0,n);}}catch(Exception e){tmp.delete();runOnUiThread(()->Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show());return;}if(!tmp.renameTo(target)){tmp.delete();runOnUiThread(()->Toast.makeText(this,"Could not stage the file.",Toast.LENGTH_LONG).show());return;}if(name.equals("script-run.lua")){String display="script.lua";try(android.database.Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())display=c.getString(0);}catch(Exception ignored){}getSharedPreferences("scripts",0).edit().putString("staged",display).apply();}
+            runOnUiThread(()->Toast.makeText(this,"Imported. Return to RetroShark → Settings → "+(name.endsWith(".lua")?"Tools and choose Execute Script.":"Storage and choose "+(name.endsWith(".zip")?"Load Session":"Load GG List")+"."),Toast.LENGTH_LONG).show());});}return;}
+        if(requestCode==51){String name=pendingExport;pendingExport=null;if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&name!=null){Uri uri=data.getData();pickerWorker.submit(()->{try(InputStream in=new java.io.FileInputStream(new File(getFilesDir(),name));OutputStream output=getContentResolver().openOutputStream(uri)){if(output==null)throw new IOException("Cannot create the export file.");byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)output.write(b,0,n);runOnUiThread(()->Toast.makeText(this,"Exported "+name,Toast.LENGTH_LONG).show());}catch(Exception e){runOnUiThread(()->Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show());}});}return;}
         if(requestCode==34){if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)try{Uri uri=data.getData();getContentResolver().takePersistableUriPermission(uri,data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION));getSharedPreferences(SavedProfiles.PREFS,0).edit().putString("tree",uri.toString()).apply();Toast.makeText(this,"Save Profile Directory Selected",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}if(LiveOverlayService.active){startService(new Intent(this,LiveOverlayService.class).setAction("show"));finish();}return;}
 
         if(requestCode>=31&&requestCode<=33){
             if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;Uri uri=data.getData();
             if(requestCode==31){try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION));getSharedPreferences("cheat-library",0).edit().putString("tree",uri.toString()).apply();Toast.makeText(this,"Cheat Directory Selected. Reload the Cheats tab.",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}
             else if(requestCode==32)new Thread(()->{try{int n=CheatLibrary.importDatabase(this,uri);runOnUiThread(()->Toast.makeText(this,"Imported "+n+" Cheat Files. Reload the Cheats tab.",Toast.LENGTH_LONG).show());}catch(Exception e){runOnUiThread(()->Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show());}},"Cheat database import").start();
-            else try{byte[] bytes=blankCheat.getBytes(StandardCharsets.UTF_8);try(OutputStream output=getContentResolver().openOutputStream(uri)){if(output==null)throw new IOException("Cannot create cheat file.");output.write(bytes);}CheatLibrary.archive(this,CheatLibrary.name(this,uri),bytes);Toast.makeText(this,"Blank Cheat File Created",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+            else pickerWorker.submit(()->{try{byte[] bytes=blankCheat.getBytes(StandardCharsets.UTF_8);try(OutputStream output=getContentResolver().openOutputStream(uri)){if(output==null)throw new IOException("Cannot create cheat file.");output.write(bytes);}CheatLibrary.archive(this,CheatLibrary.name(this,uri),bytes);runOnUiThread(()->Toast.makeText(this,"Blank Cheat File Created",Toast.LENGTH_LONG).show());}catch(Exception e){runOnUiThread(()->Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show());}});
             return;
         }
         if((requestCode==24||requestCode==26)&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
-            try(InputStream in=new java.io.FileInputStream(new File(getFilesDir(),requestCode==26?"live-memory-dump.bin":"retroshark-generated-cheat.txt"));OutputStream output=getContentResolver().openOutputStream(data.getData())){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)output.write(b,0,n);}
-            catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}return;
+            Uri uri=data.getData();String sourceName=requestCode==26?"live-memory-dump.bin":"retroshark-generated-cheat.txt";
+            pickerWorker.submit(()->{try(InputStream in=new java.io.FileInputStream(new File(getFilesDir(),sourceName));OutputStream output=getContentResolver().openOutputStream(uri)){byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)output.write(b,0,n);}catch(Exception e){runOnUiThread(()->Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show());}});return;
         }
         if(requestCode==23&&pendingTarget!=null&&Settings.canDrawOverlays(this)){Intent target=pendingTarget;pendingTarget=null;attachTarget(target);return;}
         if (requestCode == IMPORT_CWCHEAT) {
@@ -567,16 +568,17 @@ public final class LauncherActivity extends Activity {
         }
         if ((requestCode != EXPORT_EDITOR && requestCode != EXPORT_OVERLAY)
                 || resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        try {
-            String report = exportSnapshot(Files.readAllBytes(snapshot(requestCode).toPath()));
-            try (OutputStream stream = getContentResolver().openOutputStream(data.getData(), "wt")) {
+        Uri uri=data.getData();int code=requestCode;
+        pickerWorker.submit(()->{try {
+            String report = exportSnapshot(Files.readAllBytes(snapshot(code).toPath()));
+            try (OutputStream stream = getContentResolver().openOutputStream(uri, "wt")) {
                 if (stream == null) throw new IOException("Export could not be opened");
                 stream.write(report.getBytes(StandardCharsets.UTF_8));
             }
-            Toast.makeText(this, "Demo data exported.", Toast.LENGTH_SHORT).show();
+            runOnUiThread(()->Toast.makeText(this, "Demo data exported.", Toast.LENGTH_SHORT).show());
         } catch (IOException | SecurityException error) {
-            Toast.makeText(this, "Could not export the demo data.", Toast.LENGTH_LONG).show();
-        }
+            runOnUiThread(()->Toast.makeText(this, "Could not export the demo data.", Toast.LENGTH_LONG).show());
+        }});
     }
 
     private void transferBinary(Uri uri, int request) {
@@ -739,6 +741,7 @@ public final class LauncherActivity extends Activity {
     }
 
     private void startOverlay(int displayId) {
+        getSharedPreferences("overlay-screen",0).edit().putInt("display",displayId).apply();
         launchUnifiedPicker();
     }
 }

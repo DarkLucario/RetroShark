@@ -60,6 +60,98 @@ fn start(pid:u32)->io::Result<String> {
 
 }
 
+#[cfg(unix)]
+fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
+    use std::os::unix::net::{UnixListener,UnixStream};
+    use std::os::fd::AsRawFd;
+    use std::process::{Command,Stdio};
+    use std::io::BufWriter;
+    use std::sync::{Arc,Mutex};
+    #[repr(C)] struct UCred { pid:libc::pid_t, uid:libc::uid_t, gid:libc::gid_t }
+    fn peer_uid(stream:&UnixStream)->io::Result<u32>{
+        let mut cred=UCred{pid:0,uid:0,gid:0};let mut len=std::mem::size_of::<UCred>() as libc::socklen_t;
+        let rc=unsafe{libc::getsockopt(stream.as_raw_fd(),libc::SOL_SOCKET,libc::SO_PEERCRED,(&mut cred as *mut UCred).cast(),&mut len)};
+        if rc!=0{return Err(io::Error::last_os_error());} Ok(cred.uid)
+    }
+    fn read_args(stream:&mut UnixStream)->io::Result<Vec<String>>{
+        let mut n=[0u8;4];stream.read_exact(&mut n)?;let count=u32::from_le_bytes(n) as usize;
+        if count==0||count>16{return Err(io::ErrorKind::InvalidInput.into());}
+        let mut args=Vec::with_capacity(count);
+        for _ in 0..count {stream.read_exact(&mut n)?;let len=u32::from_le_bytes(n) as usize;if len==0||len>4096{return Err(io::ErrorKind::InvalidInput.into());}let mut b=vec![0;len];stream.read_exact(&mut b)?;args.push(String::from_utf8(b).map_err(|_|io::ErrorKind::InvalidInput)?);}
+        Ok(args)
+    }
+    fn allowed(a:&[String])->bool{
+        if a.is_empty(){return false;}
+        let digits=|s:&str|!s.is_empty()&&s.bytes().all(|b|b.is_ascii_digit());
+        // Helper arguments are passed directly as argv (never through a shell); operation
+        // parsers below validate the operation-specific syntax and stdin payloads.
+        let target=|a:&[String]|a.len()>=3&&digits(&a[1])&&digits(&a[2]);
+        match a[0].as_str(){
+            "getevent"|"regionlog"=>a.len()==1,
+            "killgetevent"=>a.len()==2&&a[1].bytes().all(|b|b.is_ascii_digit()),
+            "exec"=>a.len()>=3&&{
+                let p=std::path::Path::new(&a[1]);let base=p.file_name().and_then(|x|x.to_str()).unwrap_or("");
+                (p.starts_with("/data/app/")||p.starts_with("/data/user/0/com.retroshark.app/files/"))&&
+                matches!(base,"libretroshark_speed_control.so")&&matches!(a[2].as_str(),"allocate"|"session")&&
+                a.iter().skip(2).all(|x|x.bytes().all(|b|b.is_ascii_alphanumeric()||b"_./:+-~=".contains(&b)))
+            },
+            "list"=>a.len()==1,
+            // This runs only the helper's disposable in-process fixture verification; it does
+            // not target the supplied app process, but the normal caller includes its identity.
+            "selftest"=>a.len()==5&&target(a)&&digits(&a[3])&&digits(&a[4]),
+            "maps"|"regions"=>target(a)&&(a.len()==3||a.len()==5),
+            "read"|"hold"|"patch"=>a.len()==5&&target(a)&&digits(&a[3])&&digits(&a[4]),
+            "batchpatch"|"sequencepatch"=>target(a)&&(a.len()==3||(a.len()==5&&digits(&a[3])&&digits(&a[4]))),
+            "scanstream"|"refinestream"|"advancedstream"|"advancedrefine"=>a.len()==5&&target(a),
+            "scanall"|"refineall"|"refreshall"|"aoball"|"aobrefine"|"groupall"|"grouprefine"=>a.len()==5&&target(a),
+            "watch"|"daemon"=>a.len()==5&&target(a)&&a[3..].iter().all(|x|digits(x)),
+            "signal"=>a.len()==5&&target(a)&&matches!(a[3].as_str(),"stop"|"cont")&&digits(&a[4]),
+            "luarun"=>a.len()==6&&target(a)&&a[3..].iter().all(|x|digits(x)),
+            "gameid"|"gameidfull"=>target(a)&&(a.len()==3||a.len()==5)&&a[3..].iter().all(|x|digits(x)),
+            "gameicon"=>a.len()==5&&target(a)&&(a[3].bytes().all(|b|b.is_ascii_alphanumeric()||b"_.-".contains(&b)))&&digits(&a[4]),
+            _=>false
+        }
+    }
+    if std::path::Path::new(socket_path).exists(){std::fs::remove_file(socket_path)?;}
+    let listener=UnixListener::bind(socket_path)?;
+    eprintln!("RetroShark root bridge ready for uid {app_uid}");
+    let exe=std::env::current_exe()?;
+    for incoming in listener.incoming(){
+        let Ok(mut client)=incoming else{continue};
+        if peer_uid(&client).ok()!=Some(app_uid){continue;}
+        let args=match read_args(&mut client){Ok(a) if allowed(&a)=>a,_=>continue};
+        let child_exe=exe.clone();
+        std::thread::spawn(move||{
+            if args[0]=="killgetevent"{
+                let pid=args[1].parse::<libc::pid_t>().unwrap_or(-1);let comm=std::fs::read_to_string(format!("/proc/{pid}/comm")).unwrap_or_default();
+                let status:i32=if comm.trim()=="getevent"&&unsafe{libc::kill(pid,libc::SIGTERM)}==0{0}else{1};
+                let _=client.write_all(&3u32.to_le_bytes());let _=client.write_all(if status==0{b"OK\n"}else{b"ERR"});let _=client.write_all(&u32::MAX.to_le_bytes());let _=client.write_all(&status.to_le_bytes());let _=client.flush();return;
+            }
+            let mut command=if args[0]=="exec"{let mut c=Command::new(&args[1]);c.args(&args[2..]);c}
+                else if args[0]=="getevent"{let mut c=Command::new("/system/bin/sh");c.args(["-c","/system/bin/getevent -q & p=$!; echo $p; cat >/dev/null; kill -TERM $p 2>/dev/null; wait $p"]);c}
+                else if args[0]=="regionlog"{let mut c=Command::new("/system/bin/sh");c.args(["-c", "date; echo \\\"Release: $(getprop ro.build.version.release)\\\"; echo \\\"SDK: $(getprop ro.build.version.sdk)\\\"; echo 'list:'; ls -l /proc; for f in /proc/*; do echo \\\"cat $f/maps:\\\"; cat \\\"$f/maps\\\" 2>/dev/null; done"]);c}
+                else{let mut c=Command::new(child_exe);c.args(&args);c};
+            let Ok(mut child)=command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() else{return};
+            let Some(mut child_in)=child.stdin.take() else{return};let Some(mut child_out)=child.stdout.take() else{return};let Some(mut child_err)=child.stderr.take() else{return};
+            let mut to_child=match client.try_clone(){Ok(s)=>s,Err(_)=>return};
+            let input_thread=std::thread::spawn(move||{let _=io::copy(&mut to_child,&mut child_in);});
+            let mut from_child=match client.try_clone(){Ok(s)=>s,Err(_)=>return};let writer=Arc::new(Mutex::new(from_child));
+            let stdout_writer=writer.clone();let output_thread=std::thread::spawn(move||forward_frames(&mut child_out,&stdout_writer,false));
+            let stderr_writer=writer.clone();let error_thread=std::thread::spawn(move||forward_frames(&mut child_err,&stderr_writer,true));
+            let status=match child.wait(){Ok(s)=>s.code().unwrap_or(1),Err(_)=>1};
+            let _=client.shutdown(std::net::Shutdown::Read);
+            let _=input_thread.join();let _=output_thread.join();let _=error_thread.join();
+            let _=client.write_all(&u32::MAX.to_le_bytes());let _=client.write_all(&status.to_le_bytes());let _=client.flush();
+        });
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn forward_frames(input:&mut impl Read,writer:&std::sync::Arc<std::sync::Mutex<std::os::unix::net::UnixStream>>,stderr:bool){
+    let mut buf=[0u8;8192];loop{let n=match input.read(&mut buf){Ok(0)|Err(_)=>break,Ok(n)=>n};let Ok(mut out)=writer.lock()else{break};let len=(n as u32)|if stderr{0x8000_0000}else{0};if out.write_all(&len.to_le_bytes()).and_then(|_|out.write_all(&buf[..n])).and_then(|_|out.flush()).is_err(){break;}}
+}
+
 fn number(s:&str)->io::Result<u64> {s.parse().map_err(|_|io::ErrorKind::InvalidInput.into())}
 
 #[path="../process_group.rs"] mod process_group;
@@ -183,6 +275,12 @@ fn run()->io::Result<()> {
 
     if args.first().map(String::as_str)==Some("selftest") {return selftest();}
 
+    if args.first().map(String::as_str)==Some("rootbridge") {
+        if args.len()!=3{return Err(io::ErrorKind::InvalidInput.into());}
+        #[cfg(unix)] {return root_bridge(&args[1],number(&args[2])? as u32);}
+        #[cfg(not(unix))] {return Err(io::ErrorKind::Unsupported.into());}
+    }
+
     if args.first().map(String::as_str)==Some("list") {
 
         for path in fs::read_dir("/proc")?.flatten() {
@@ -267,18 +365,24 @@ fn run()->io::Result<()> {
                 match op.as_str() {
                     "maps"=>Ok(fs::read_to_string(format!("/proc/{pid}/maps"))?.into_bytes()),
                     "regions"=>{
+                        use std::fmt::Write as _;
                         let maps=fs::read_to_string(format!("/proc/{pid}/maps"))?;
                         let regions=process_regions::parse(&maps)?;
                         if start(pid)?!=args[2] {return Err(io::Error::other("Process restarted."));}
                         let mut out=String::new();
-                        for r in regions {out.push_str(&format!("{}\t{:x}\t{:x}\t{}\t{}\n",r.label,r.start,r.end,r.access,r.name));}
+                        for r in regions {let _=writeln!(out,"{}\t{:x}\t{:x}\t{}\t{}",r.label,r.start,r.end,r.access,r.name);}
                         Ok(out.into_bytes())
                     }
                     "read"=>{
                         let len=arg2 as usize;
                         if len==0 || len>16*1024*1024 {return Err(io::ErrorKind::InvalidInput.into());}
-                        mem_ro.seek(SeekFrom::Start(arg1))?;
-                        let mut buf=vec![0u8;len];mem_ro.read_exact(&mut buf)?;
+                        let mut buf=vec![0u8;len];
+                        let mut read_res=(|| { mem_ro.seek(SeekFrom::Start(arg1))?; mem_ro.read_exact(&mut buf) })();
+                        if matches!(&read_res, Err(e) if e.raw_os_error()==Some(5)) {
+                            mem_ro.refresh_windows();
+                            read_res=(|| { mem_ro.seek(SeekFrom::Start(arg1))?; mem_ro.read_exact(&mut buf) })();
+                        }
+                        read_res?;
                         Ok(buf)
                     }
                     "hold"=>{
@@ -286,9 +390,22 @@ fn run()->io::Result<()> {
                         if ![1,2,4,8].contains(&len) || payload.len()!=len {return Err(io::ErrorKind::InvalidInput.into());}
                         if mem_rw.is_none() {mem_rw=Some(process_target::TargetMem::open(pid,true)?);}
                         let mem=mem_rw.as_mut().unwrap();
-                        mem.seek(SeekFrom::Start(arg1))?;mem.write_all(&payload)?;
-                        mem.seek(SeekFrom::Start(arg1))?;let mut actual=vec![0u8;len];mem.read_exact(&mut actual)?;
-                        if actual!=payload {return Err(io::Error::other("Freeze readback differs."));}
+                        let mut hold_res=(|| {
+                            mem.seek(SeekFrom::Start(arg1))?;mem.write_all(&payload)?;
+                            mem.seek(SeekFrom::Start(arg1))?;let mut actual=vec![0u8;len];mem.read_exact(&mut actual)?;
+                            if actual!=payload {return Err(io::Error::other("Freeze readback differs."));}
+                            Ok(())
+                        })();
+                        if matches!(&hold_res, Err(e) if e.raw_os_error()==Some(5)) {
+                            mem.refresh_windows();
+                            hold_res=(|| {
+                                mem.seek(SeekFrom::Start(arg1))?;mem.write_all(&payload)?;
+                                mem.seek(SeekFrom::Start(arg1))?;let mut actual=vec![0u8;len];mem.read_exact(&mut actual)?;
+                                if actual!=payload {return Err(io::Error::other("Freeze readback differs."));}
+                                Ok(())
+                            })();
+                        }
+                        hold_res?;
                         Ok(b"OK\n".to_vec())
                     }
                     "patch"=>{
@@ -296,16 +413,13 @@ fn run()->io::Result<()> {
                         if len==0 || len>16*1024*1024 || payload.len()!=len*2 {return Err(io::ErrorKind::InvalidInput.into());}
                         if mem_rw.is_none() {mem_rw=Some(process_target::TargetMem::open(pid,true)?);}
                         let mem=mem_rw.as_mut().unwrap();
-                        mem.seek(SeekFrom::Start(arg1))?;let mut before=vec![0u8;len];mem.read_exact(&mut before)?;
                         let expected=&payload[..len];let after=&payload[len..];
-                        for i in 0..len {if expected[i]!=after[i] && before[i]!=expected[i] {return Err(io::Error::other("Value changed in the game. Refresh and retry."));}}
-                        for i in 0..len {
-                            if expected[i]==after[i] {continue;}
-                            mem.seek(SeekFrom::Start(arg1+i as u64))?;
-                            if let Err(e)=mem.write_all(&after[i..i+1]) {return Err(io::Error::other(format!("Write may be partial. Refresh before retrying: {e}")));}
+                        let mut patch_res=patch_mem(mem,arg1,expected,after,"Memory write was rejected or reverted by the target.");
+                        if matches!(&patch_res, Err(e) if e.raw_os_error()==Some(5)) {
+                            mem.refresh_windows();
+                            patch_res=patch_mem(mem,arg1,expected,after,"Memory write was rejected or reverted by the target.");
                         }
-                        mem.seek(SeekFrom::Start(arg1))?;let mut actual=vec![0u8;len];mem.read_exact(&mut actual)?;
-                        if actual!=after {return Err(io::Error::other("Memory write was rejected or reverted by the target."));}
+                        patch_res?;
                         Ok(b"OK\n".to_vec())
                     }
                     _=>Err(io::ErrorKind::InvalidInput.into()),
@@ -574,19 +688,7 @@ fn run()->io::Result<()> {
 
     }
 
-    for i in 0..length {
-
-        if expected[i]==after[i] {continue;}
-
-        mem.seek(SeekFrom::Start(address+i as u64))?;
-
-        if let Err(e)=mem.write_all(&after[i..i+1]) {
-
-            return Err(io::Error::other(format!("Write may be partial. Refresh before retrying: {e}")));
-
-        }
-
-    }
+    write_coalesced_patch(&mut mem,address,&expected,&after)?;
 
     mem.seek(SeekFrom::Start(address))?;let mut actual=vec![0;length];mem.read_exact(&mut actual)?;
 
@@ -598,6 +700,30 @@ fn run()->io::Result<()> {
 
     println!("OK");Ok(())
 
+}
+
+fn write_coalesced_patch(mem:&mut process_target::TargetMem,address:u64,expected:&[u8],after:&[u8])->io::Result<()> {
+    let mut i=0;
+    while i<expected.len() {
+        if expected[i]==after[i] { i+=1; continue; }
+        let start=i;
+        while i<expected.len() && expected[i]!=after[i] { i+=1; }
+        mem.seek(SeekFrom::Start(address+start as u64))?;
+        if let Err(e)=mem.write_all(&after[start..i]) {
+            return Err(io::Error::other(format!("Write may be partial. Refresh before retrying: {e}")));
+        }
+    }
+    Ok(())
+}
+
+fn patch_mem(mem:&mut process_target::TargetMem,address:u64,expected:&[u8],after:&[u8],readback_msg:&str)->io::Result<()> {
+    let len=expected.len();
+    mem.seek(SeekFrom::Start(address))?;let mut before=vec![0u8;len];mem.read_exact(&mut before)?;
+    for i in 0..len {if expected[i]!=after[i] && before[i]!=expected[i] {return Err(io::Error::other("Value changed in the game. Refresh and retry."));}}
+    write_coalesced_patch(mem,address,expected,after)?;
+    mem.seek(SeekFrom::Start(address))?;let mut actual=vec![0u8;len];mem.read_exact(&mut actual)?;
+    if (0..len).any(|i|expected[i]!=after[i] && after[i]!=actual[i]) {return Err(io::Error::other(readback_msg));}
+    Ok(())
 }
 
 

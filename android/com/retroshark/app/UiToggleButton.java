@@ -8,6 +8,7 @@ import android.widget.ToggleButton;
  *  In icon mode ({@link #icons}) the state is shown by the mark only, so focus keeps its own highlight. */
 final class UiToggleButton extends ToggleButton {
     private String iconOff,iconOn;
+    private UiIcons markOff,markOn;
     UiToggleButton(Context context,String off,String on,boolean checked){
         super(context);
         UiStyle.styleButton(context,this);
@@ -22,7 +23,7 @@ final class UiToggleButton extends ToggleButton {
     /** Icon toggle: checkbox, pin and similar marks that change shape instead of filling the button. */
     static UiToggleButton icon(Context context,String off,String on,boolean checked,String description){
         UiToggleButton b=new UiToggleButton(context,"","",false);
-        b.iconOff=off;b.iconOn=on;b.setText("");b.setPadding(0,0,0,0);b.setMinWidth(0);b.setMinimumWidth(0);
+        b.iconOff=off;b.iconOn=on;b.markOff=new UiIcons(off);b.markOn=new UiIcons(on);b.setText("");b.setPadding(0,0,0,0);b.setMinWidth(0);b.setMinimumWidth(0);
         b.setContentDescription(description);b.setTooltipText(description);
         b.setChecked(checked);
         b.setOnFocusChangeListener((v,focused)->b.paintFocus());
@@ -48,7 +49,8 @@ final class UiToggleButton extends ToggleButton {
         super.onDraw(canvas);
         if(iconOff==null)return;
         int size=UiStyle.dp(getContext(),22);
-        UiIcons mark=new UiIcons(isChecked()?iconOn:iconOff);
+        UiIcons mark=isChecked()?markOn:markOff;
+        if(mark==null)return;
         mark.setState(getDrawableState());
         mark.setBounds((getWidth()-size)/2,(getHeight()-size)/2,(getWidth()+size)/2,(getHeight()+size)/2);
         mark.draw(canvas);

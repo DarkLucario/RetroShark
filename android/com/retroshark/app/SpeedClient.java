@@ -42,10 +42,14 @@ final class SpeedClient implements AutoCloseable {
         if(fields.length<=19)throw new IOException("Cannot read owner identity");ownerToken=fields[19];
         io.scheduleWithFixedDelay(()->{if(closed||process==null||state.pending)return;try{publish(parse(command("PING")));}catch(Exception error){failed(error);}},1,1,TimeUnit.SECONDS);
     }
-    private static String installCompat(Context context,String name,boolean executable) throws IOException {
+    private static long compatApkVersion = -1;
+    private static synchronized String installCompat(Context context,String name,boolean executable) throws IOException {
         File dir=new File(context.getFilesDir(),"speed-armeabi-v7a");
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Cannot prepare ARM32 speed helpers");
-        File destination=new File(dir,name),temporary=File.createTempFile("speed-", ".tmp",dir);
+        File destination=new File(dir,name);
+        long version=HelperInstaller.apkTimestamp(context);
+        if(version>0&&compatApkVersion==version&&destination.isFile()&&destination.length()>0&&(!executable||destination.canExecute()))return destination.getAbsolutePath();
+        File temporary=File.createTempFile("speed-", ".tmp",dir);
         try {
             try(java.util.zip.ZipFile apk=new java.util.zip.ZipFile(context.getApplicationInfo().sourceDir)){
                 java.util.zip.ZipEntry entry=apk.getEntry("lib/armeabi-v7a/"+name);
@@ -57,6 +61,7 @@ final class SpeedClient implements AutoCloseable {
             }
             if(executable&&!temporary.setExecutable(true,true))throw new IOException("Cannot prepare ARM32 controller");
             java.nio.file.Files.move(temporary.toPath(),destination.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            if(version>0&&!executable)compatApkVersion=version;
             return destination.getAbsolutePath();
         } finally {temporary.delete();}
     }
@@ -66,11 +71,10 @@ final class SpeedClient implements AutoCloseable {
         if((mode&~7)!=0)throw new IOException("Invalid page protection");
         File dir=new File(context.getApplicationInfo().nativeLibraryDir);
         String controller=new File(dir,"libretroshark_speed_control.so").getAbsolutePath(),controller32=installCompat(context,"libretroshark_speed_control.so",true);
-        Process p=new ProcessBuilder("su","-c",quote(controller)+" allocate "+pid+" "+token+" "+mode+" "+Long.toUnsignedString(address)+" "+quote(controller32)).redirectErrorStream(true).start();
-        ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=p.getInputStream()){byte[] b=new byte[1024];int n;while((n=in.read(b))!=-1&&out.size()<8192)out.write(b,0,n);}
-        try{if(!p.waitFor(15,TimeUnit.SECONDS)){p.destroyForcibly();throw new IOException("allocatePage timed out");}}catch(InterruptedException e){p.destroyForcibly();throw new IOException("allocatePage interrupted");}
-        String text=out.toString("UTF-8").trim();java.util.regex.Matcher m=java.util.regex.Pattern.compile("PAGE ([0-9]+)").matcher(text);
-        if(p.exitValue()!=0||!m.find())throw new IOException(text.isEmpty()?"allocatePage failed":text.replaceFirst("^ERROR:?\\s*",""));
+        Process p=RootBridge.nativeCommand(controller,"allocate",pid,token,Integer.toString(mode),Long.toUnsignedString(address),controller32);
+        byte[] raw=RootBridge.readStdout(p,8192,15,"allocatePage");
+        String text=new String(raw,StandardCharsets.UTF_8).trim();java.util.regex.Matcher m=java.util.regex.Pattern.compile("PAGE ([0-9]+)").matcher(text);
+        if(!m.find())throw new IOException(text.isEmpty()?"allocatePage failed":text.replaceFirst("^ERROR:?\\s*",""));
         return Long.parseUnsignedLong(m.group(1));
     }
     State state(){return state;}
@@ -125,7 +129,7 @@ final class SpeedClient implements AutoCloseable {
         });
     }
     private void ensureSession() throws IOException {
-        if(process==null){process=new ProcessBuilder("su","-c",quote(controller)+" session "+pid+" "+token+" "+quote(agent)+" "+owner+" "+ownerToken+" "+quote(controller32)+" "+quote(agent32)).redirectErrorStream(true).start();input=process.getOutputStream();output=process.getInputStream();received.setLength(0);String ready=readLine(4000);if(!ready.matches("READY [0-9]+ [0-9]+"))throw new IOException(ready);}
+        if(process==null){process=RootBridge.nativeCommand(controller,"session",pid,token,agent,Integer.toString(owner),ownerToken,controller32,agent32);input=process.getOutputStream();output=process.getInputStream();received.setLength(0);String ready=readLine(4000);if(!ready.matches("READY [0-9]+ [0-9]+"))throw new IOException(ready);}
     }
     /** SR-07: jump the target's selected timers by seconds (fractional; negative jumps may hang or corrupt the game). */
     void jump(double seconds,java.util.function.Consumer<String> done){runCommand(String.format(Locale.ROOT,"JUMP %.9f",seconds),done);}
@@ -137,7 +141,6 @@ final class SpeedClient implements AutoCloseable {
         if(closed){done.accept("Speed session closed");return;}
         io.execute(()->{String error=null;try{ensureSession();publish(parse(command(command)));}catch(Exception e){error=e.getMessage()==null?e.toString():e.getMessage();failed(e);}final String result=error;main.post(()->done.accept(result));});
     }
-    private static String quote(String s){return "'"+s.replace("'","'\\''")+"'";}
     private String command(String command) throws IOException {input.write((command+"\n").getBytes(StandardCharsets.US_ASCII));input.flush();return readLine(3000);}
     private String readLine(long timeout) throws IOException {
         long deadline=SystemClock.elapsedRealtime()+timeout;

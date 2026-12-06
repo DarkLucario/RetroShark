@@ -56,17 +56,10 @@ final class ProcessCatalog {
     }
     static ArrayList<Entry> load(Context context)throws Exception {
         File helper=HelperInstaller.install(context);
-        Process p=new ProcessBuilder("su","-c","'"+helper.getAbsolutePath()+"' list").redirectErrorStream(true).start();p.getOutputStream().close();
-        ScheduledExecutorService timer=Executors.newSingleThreadScheduledExecutor();
-        ScheduledFuture<?> deadline=timer.schedule(()->p.destroyForcibly(),30,TimeUnit.SECONDS);
-        ByteArrayOutputStream data=new ByteArrayOutputStream();
-        try {
-            byte[] b=new byte[8192];int n;
-            while((n=p.getInputStream().read(b))!=-1){if(data.size()+n>4*1024*1024)throw new IOException("Process list exceeds limit.");data.write(b,0,n);}
-            if(p.waitFor()!=0)throw new IOException(new String(data.toByteArray(),StandardCharsets.UTF_8));
-        }finally{deadline.cancel(false);timer.shutdownNow();p.destroy();}
+        Process p=RootBridge.helper(helper.getAbsolutePath(),"list");
+        byte[] raw=RootBridge.readStdout(p,4*1024*1024,30,"Process list");
         ArrayList<Entry> result=new ArrayList<>();PackageManager pm=context.getPackageManager();
-        for(String line:new String(data.toByteArray(),StandardCharsets.UTF_8).split("\n")){
+        for(String line:new String(raw,StandardCharsets.UTF_8).split("\n")){
             String[] f=line.split("\t");if(f.length<3)continue;
             if(f[2].startsWith("com.retroshark.app")||f[2].contains("/com.retroshark.app/"))continue;
             Entry e=new Entry();e.pid=f[0];e.token=f[1];e.command=f[2];
@@ -86,16 +79,9 @@ final class ProcessCatalog {
             }catch(PackageManager.NameNotFoundException ignored){}
             if(e.installed&&treatedAsSystem(e))e.installed=false;
             e.category=!e.installed?Entry.SYSTEM:isEmulator(e)?Entry.EMULATOR:game?Entry.GAME:Entry.INSTALLED;
-            if(e.category==Entry.EMULATOR||exe!=null){
-                try{
-                    EmulatorTools.GameId det=EmulatorTools.detectGameId(helper.getAbsolutePath(),e.pid,e.token);
-                    if(det.found()){
-                        e.gameInfo=det.displayTitle(true);
-                        e.gameTitle=det.title.isEmpty()?det.gameId:det.title;
-                        if(exe!=null)e.icon=EmulatorTools.loadGameIcon(context,helper.getAbsolutePath(),e.pid,e.token,det.gameId);
-                    }
-                }catch(Exception ignored){}
-            }
+            // Keep process-list refresh cheap. Game-ID detection may scan guest RAM when no ROM
+            // file descriptor identifies the title; defer that work until the user attaches to
+            // one selected emulator, where LiveWorkspace performs the richer detection once.
             if(e.icon==null&&uid>0){
                 try{String[] pkgs=pm.getPackagesForUid(uid);if(pkgs!=null&&pkgs.length>0)e.icon=pm.getApplicationIcon(pkgs[0]);}catch(Exception ignored){}
             }

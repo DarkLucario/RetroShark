@@ -63,7 +63,7 @@ final class EmulatorTools {
     }
     private static byte[] root(String helper,String operation,String pid,String token,String address,String size)throws Exception{
         if(!operation.matches("[a-z]+")||!pid.matches("[0-9]+")||!token.matches("[0-9]+")||!address.matches("[0-9]+")||!size.matches("[0-9]+"))throw new IOException("Invalid request.");
-        Process p=new ProcessBuilder("su","-c","'"+helper+"' "+operation+" "+pid+" "+token+" "+address+" "+size).start();p.getOutputStream().close();
+        Process p=RootBridge.helper(helper,operation,pid,token,address,size);p.getOutputStream().close();
         ByteArrayOutputStream errors=new ByteArrayOutputStream();Thread err=new Thread(()->{try{int v;while((v=p.getErrorStream().read())>=0)if(errors.size()<4096)errors.write(v);}catch(IOException ignored){}});
         err.start();ScheduledExecutorService timer=Executors.newSingleThreadScheduledExecutor();ScheduledFuture<?> timeout=timer.schedule(()->p.destroyForcibly(),15,TimeUnit.SECONDS);
         try{ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=p.getInputStream().read(b))!=-1){if(bytes.size()+n>2*1024*1024)throw new IOException("Response is too large.");bytes.write(b,0,n);}int exit=p.waitFor();err.join();if(exit!=0)throw new IOException(new String(errors.toByteArray(),StandardCharsets.UTF_8));return bytes.toByteArray();}
@@ -251,10 +251,10 @@ final class EmulatorTools {
             EmulatorMemory.Bank bank=new EmulatorMemory.Bank(Long.parseUnsignedLong(json.getString("host")),Long.parseUnsignedLong(json.getString("end")),Long.parseUnsignedLong(json.getString("guest")),json.getInt("order"),json.getString("profile"),"verified");
             bank.verified=true;String code=EmulatorMemory.format(bank,address,raw);
             AlertDialog dialog=new AlertDialog.Builder(host).setTitle("Generated cheat code").setMessage(code).setNegativeButton("Close",null)
-                .setPositiveButton("Stage export",(d,w)->{
-                    try{Files.write(new File(host.getFilesDir(),"retroshark-generated-cheat.txt").toPath(),code.getBytes(StandardCharsets.UTF_8));message(host,"Code staged. Export generated cheat from the launcher file menu.");}
-                    catch(Exception e){message(host,e.getMessage());}
-                }).create();host.showDialog(dialog);
+                .setPositiveButton("Stage export",(d,w)->java.util.concurrent.Executors.newSingleThreadExecutor().execute(()->{
+                    try{Files.write(new File(host.getFilesDir(),"retroshark-generated-cheat.txt").toPath(),code.getBytes(StandardCharsets.UTF_8));host.runOnUiThread(()->message(host,"Code staged. Export generated cheat from the launcher file menu."));}
+                    catch(Exception e){host.runOnUiThread(()->message(host,e.getMessage()));}
+                })).create();host.showDialog(dialog);
         }catch(Exception e){message(host,e.getMessage());}
     }
     private static void message(WorkspaceWindow host,String text){host.showDialog(new AlertDialog.Builder(host).setTitle("Emulator memory").setMessage(text).setPositiveButton("OK",null).create());}

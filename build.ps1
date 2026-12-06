@@ -63,7 +63,6 @@ try {
         Assert-NativeSuccess 'Key generation'
     }
     $key = if ($ReleaseKey) { $null } else { (Resolve-Path -LiteralPath $keyPath).Path }
-    $classes = Join-Path $buildDir 'java-classes'
     $dex = Join-Path $buildDir 'dex'
     # Compile into a new staging directory so renamed controllers do not leave stale DEX classes.
     $classes = Join-Path $buildDir ('java-classes-' + [guid]::NewGuid().ToString('N'))

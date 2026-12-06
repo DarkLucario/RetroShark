@@ -25,6 +25,14 @@ pub fn dmabuf_maps(maps: &str) -> Vec<DmabufMap> {
 
 struct Window { map: DmabufMap, local: OnceLock<Option<(usize, bool)>> }
 
+impl Drop for Window {
+    fn drop(&mut self) {
+        if let Some(Some((base, _))) = self.local.get() {
+            sys::unmap(*base, (self.map.end - self.map.start) as usize);
+        }
+    }
+}
+
 pub struct TargetMem { file: File, pid: u32, pos: u64, windows: Vec<Window>, write: bool, fds: OnceLock<Vec<(u64, i32)>> }
 
 // The windows are shared read/write mappings of the target's buffer; concurrent positional access is the same
@@ -38,6 +46,13 @@ impl TargetMem {
         let maps = fs::read_to_string(format!("/proc/{pid}/maps")).unwrap_or_default();
         let windows = dmabuf_maps(&maps).into_iter().map(|map| Window { map, local: OnceLock::new() }).collect();
         Ok(TargetMem { file, pid, pos: 0, windows, write, fds: OnceLock::new() })
+    }
+
+    /// Re-reads `/proc/<pid>/maps` and `/proc/<pid>/fd` so newly mapped dmabufs become visible in long-lived sessions.
+    pub fn refresh_windows(&mut self) {
+        let maps = fs::read_to_string(format!("/proc/{}/maps", self.pid)).unwrap_or_default();
+        self.windows = dmabuf_maps(&maps).into_iter().map(|map| Window { map, local: OnceLock::new() }).collect();
+        self.fds = OnceLock::new();
     }
 
     fn window(&self, at: u64) -> Option<&Window> {
@@ -128,6 +143,7 @@ mod sys {
     unsafe extern "C" {
         fn syscall(number: i64, ...) -> i64;
         fn mmap(addr: *mut u8, len: usize, prot: i32, flags: i32, fd: i32, offset: i64) -> *mut u8;
+        fn munmap(addr: *mut u8, len: usize) -> i32;
         fn close(fd: i32) -> i32;
     }
     #[cfg(target_arch = "aarch64")] const PIDFD_OPEN: i64 = 434;
@@ -152,10 +168,14 @@ mod sys {
             result
         }
     }
+    pub fn unmap(addr: usize, len: usize) {
+        if addr != 0 && len > 0 { unsafe { munmap(addr as *mut u8, len); } }
+    }
 }
 #[cfg(not(unix))]
 mod sys {
     use std::{fs::File, io};
+    pub fn unmap(_: usize, _: usize) {}
     pub fn pread(_: &File, _: &mut [u8], _: u64) -> io::Result<usize> { Err(io::ErrorKind::Unsupported.into()) }
     pub fn pwrite(_: &File, _: &[u8], _: u64) -> io::Result<usize> { Err(io::ErrorKind::Unsupported.into()) }
     pub fn map(_: u32, _: i32, _: u64, _: usize, _: bool) -> Option<(usize, bool)> { None }

@@ -13,6 +13,7 @@ final class UiIcons extends Drawable {
     static final String NEW_FILE="new-file", IMPORT="import", FOLDER="folder";
     private final String icon;
     private final Paint paint=new Paint(3);
+    private final Path tmpPath=new Path();
     private int color=UiStyle.WHITE;
     UiIcons(String icon){this.icon=icon;}
     @Override public void draw(Canvas canvas){
@@ -27,7 +28,7 @@ final class UiIcons extends Drawable {
         else if(CHEATS.equals(icon)){for(int y=6;y<=18;y+=6){canvas.drawRect(3,y-1,5,y+1,paint);canvas.drawLine(9,y,21,y,paint);}}
         else if(MENU.equals(icon)){for(int y=6;y<=18;y+=6)canvas.drawLine(4,y,20,y,paint);}
         else if(DELETE.equals(icon)){canvas.drawLine(4,6,20,6,paint);canvas.drawLine(9,3,15,3,paint);canvas.drawPath(path(new float[]{6,6,7,21,17,21,18,6}),paint);canvas.drawLine(10,10,10,17,paint);canvas.drawLine(14,10,14,17,paint);}
-        else if(EYE.equals(icon)){Path p=new Path();p.moveTo(2,12);p.cubicTo(7,3,17,3,22,12);p.cubicTo(17,21,7,21,2,12);canvas.drawPath(p,paint);canvas.drawCircle(12,12,3,paint);}
+        else if(EYE.equals(icon)){tmpPath.rewind();tmpPath.moveTo(2,12);tmpPath.cubicTo(7,3,17,3,22,12);tmpPath.cubicTo(17,21,7,21,2,12);canvas.drawPath(tmpPath,paint);canvas.drawCircle(12,12,3,paint);}
         else if(LIST.equals(icon)){for(int y=5;y<=19;y+=7){canvas.drawRoundRect(3,y-2.5f,21,y+2.5f,1,1,paint);}}
         else if(GRID.equals(icon)){for(int x=3;x<=13;x+=10)for(int y=3;y<=13;y+=10)canvas.drawRoundRect(x,y,x+8,y+8,1,1,paint);}
         else if(REFRESH.equals(icon)){canvas.drawArc(4,4,20,20,-60,290,false,paint);paint.setStyle(Paint.Style.FILL);canvas.drawPath(path(new float[]{16.5f,2.5f,21.5f,6.8f,15.2f,8.6f}),paint);}
@@ -42,7 +43,7 @@ final class UiIcons extends Drawable {
         else {canvas.drawCircle(12,12,6,paint);canvas.drawCircle(12,12,2,paint);for(int i=0;i<8;i++){canvas.save();canvas.rotate(i*45,12,12);canvas.drawLine(12,2,12,6,paint);canvas.restore();}}
         canvas.restore();
     }
-    private Path path(float[] xy){Path p=new Path();p.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)p.lineTo(xy[i],xy[i+1]);return p;}
+    private Path path(float[] xy){tmpPath.rewind();tmpPath.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)tmpPath.lineTo(xy[i],xy[i+1]);return tmpPath;}
     @Override public void setAlpha(int a){paint.setAlpha(a);}
     @Override public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}
     @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
@@ -58,8 +59,7 @@ final class UiIcons extends Drawable {
                 mark.setState(getDrawableState());mark.setBounds((getWidth()-size)/2,(getHeight()-size)/2,(getWidth()+size)/2,(getHeight()+size)/2);mark.draw(canvas);
             }
         };
-        UiStyle.styleButton(context,b);b.setText("");b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);
-        b.setPadding(0,0,0,0);b.setContentDescription(description);b.setTooltipText(description);
+        UiStyle.styleCompactButton(context,b);b.setText("");b.setContentDescription(description);b.setTooltipText(description);
         b.setOnClickListener(v->action.run());return b;
     }
 }

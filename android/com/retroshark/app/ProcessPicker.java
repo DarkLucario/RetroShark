@@ -81,7 +81,8 @@ final class ProcessPicker {
     }
 
     static int columns(Context context, int widthPx) {
-        return 5;
+        int tileMin = UiStyle.dp(context, 110);
+        return Math.max(2, Math.min(5, tileMin > 0 ? widthPx / tileMin : 5));
     }
 
     static void render(

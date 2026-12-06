@@ -199,4 +199,13 @@ final class UiStyle {
             button.setTextColor(focused || button.isSelected() ? BLACK : WHITE);
         });
     }
+
+    static void styleCompactButton(Context context, Button button) {
+        styleButton(context, button);
+        button.setPadding(0, 0, 0, 0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+    }
 }

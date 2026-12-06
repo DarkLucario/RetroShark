@@ -3458,7 +3458,7 @@ extern "system" fn Java_com_retroshark_app_EditorActivity_submitInput(env:*mut J
         if !(0..=2048).contains(&len) { return; }
         let mut bytes=vec![0;len as usize];
         (jni.GetByteArrayRegion.unwrap())(env,input,0,len,bytes.as_mut_ptr().cast());
-        if let Ok(text)=String::from_utf8(bytes) { *EDIT_INPUT.lock().unwrap()=Some(text); }
+        if let Ok(text)=String::from_utf8(bytes) { if let Ok(mut guard)=EDIT_INPUT.lock() { *guard=Some(text); } }
     }
 }
 

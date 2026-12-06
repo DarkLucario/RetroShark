@@ -44,9 +44,14 @@ impl Filter {
     /// Regions outside private anonymous memory are kept whole.
     pub fn apply(&mut self, regions: &[(u64, u64)]) -> Vec<(u64, u64)> {
         let mut out = Vec::new();
+        let mut own_bytes = Vec::new();
+        let mut own_words = Vec::new();
+        let mut zyg_bytes = Vec::new();
+        let mut zyg_words = Vec::new();
         for &(a, b) in regions {
             if a >= b { continue; }
-            if !self.anonymous.iter().any(|&(s, e)| s <= a && b <= e) {
+            let idx = self.anonymous.partition_point(|&(s, _)| s <= a);
+            if idx == 0 || self.anonymous[idx - 1].1 < b {
                 self.pages.kept += (b.div_ceil(PAGE)).saturating_sub(a / PAGE);
                 out.push((a, b));
                 continue;
@@ -58,19 +63,19 @@ impl Filter {
             while done < pages {
                 let n = (pages - done).min(CHUNK);
                 let base = first + done as u64 * PAGE;
-                let Some(own) = entries(&self.own, base, n) else {
+                if !read_entries(&self.own, base, n, &mut own_bytes, &mut own_words) {
                     // Unreadable page map: keep this chunk rather than hide memory.
                     run.get_or_insert(base);
                     self.pages.kept += n as u64;
                     done += n;
                     continue;
-                };
-                let zygote = self.zygote.as_ref().and_then(|z| entries(z, base, n));
+                }
+                let has_zygote = self.zygote.as_ref().is_some_and(|z| read_entries(z, base, n, &mut zyg_bytes, &mut zyg_words));
                 for i in 0..n {
                     let page = base + i as u64 * PAGE;
-                    let e = own[i];
+                    let e = own_words[i];
                     let empty = self.empty(e);
-                    let shared = !empty && zygote.as_ref().is_some_and(|z| same_frame(e, z[i]));
+                    let shared = !empty && has_zygote && same_frame(e, zyg_words[i]);
                     if empty { if e & PRESENT == 0 { self.pages.absent += 1 } else { self.pages.zero += 1 } }
                     else if shared { self.pages.zygote += 1 } else { self.pages.kept += 1 }
                     if empty || shared {
@@ -111,10 +116,12 @@ fn same_frame(own: u64, zygote: u64) -> bool {
 
 fn push(out: &mut Vec<(u64, u64)>, a: u64, b: u64) { if a < b { out.push((a, b)); } }
 
-fn entries(file: &File, start: u64, pages: usize) -> Option<Vec<u64>> {
-    let mut bytes = vec![0u8; pages * 8];
-    if !read_at(file, &mut bytes, start / PAGE * 8) { return None; }
-    Some(bytes.chunks_exact(8).map(|c| u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]])).collect())
+fn read_entries(file: &File, start: u64, pages: usize, bytes: &mut Vec<u8>, words: &mut Vec<u64>) -> bool {
+    bytes.resize(pages * 8, 0);
+    if !read_at(file, bytes, start / PAGE * 8) { return false; }
+    words.clear();
+    words.extend(bytes.chunks_exact(8).map(|c| u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]])));
+    true
 }
 
 /// The zygote (or USAP) parent of an Android app process.

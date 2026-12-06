@@ -21,6 +21,8 @@ final class LiveWorkspace extends WorkspaceWindow {
     private static final int SEARCH = 1, SAVED = 2, MEMORY = 3, CHEATS=4, ANALYSIS=5, SPEED=6;
     private static final int PAGE = 8;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // Live polling must not sit ahead of user initiated scans if a target memory read blocks.
+    private final ExecutorService liveWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService pageLoader = Executors.newFixedThreadPool(2);
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ArrayList<View> controls = new ArrayList<>();
@@ -670,7 +672,7 @@ final class LiveWorkspace extends WorkspaceWindow {
         scroll.addView(list);
         return scroll;
     }
-    private void singleTap(View view){view.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN){v.requestFocus();v.setPressed(true);return true;}if(e.getActionMasked()==MotionEvent.ACTION_UP){v.setPressed(false);v.performClick();return true;}if(e.getActionMasked()==MotionEvent.ACTION_CANCEL){v.setPressed(false);return true;}return true;});}
+    private void singleTap(View view){view.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN){v.requestFocus();v.setPressed(true);return true;}if(e.getActionMasked()==MotionEvent.ACTION_UP){boolean inside=e.getX()>=0&&e.getX()<=v.getWidth()&&e.getY()>=0&&e.getY()<=v.getHeight();v.setPressed(false);if(inside)v.performClick();return true;}if(e.getActionMasked()==MotionEvent.ACTION_CANCEL){v.setPressed(false);return true;}return true;});}
     private LinearLayout valueLine(EditText input,Button operation){LinearLayout row=line();row.addView(text("Value",14),new LinearLayout.LayoutParams(dp(44),dp(44)));operation.setMinWidth(0);operation.setMinimumWidth(0);operation.setPadding(dp(4),0,dp(4),0);LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(dp(44),dp(44));op.rightMargin=dp(6);row.addView(operation,op);row.addView(input,new LinearLayout.LayoutParams(0,dp(44),1));return row;}
     private LinearLayout titleLine(String title,Runnable history){LinearLayout row=line();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(12),dp(16),dp(8));TextView label=text(title,20);label.setMaxLines(2);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));if(history!=null){LinearLayout.LayoutParams helpSize=new LinearLayout.LayoutParams(dp(62),dp(44));helpSize.rightMargin=dp(8);row.addView(button("Help",this::integerHelp),helpSize);row.addView(button("History",history),new LinearLayout.LayoutParams(dp(86),dp(44)));}return row;}
     private TextView limitCell(String value,boolean numeric){TextView cell=text(value,numeric?12:13);cell.setPadding(dp(8),dp(8),dp(8),dp(8));cell.setGravity(Gravity.CENTER_VERTICAL);if(numeric)cell.setTypeface(android.graphics.Typeface.MONOSPACE);return cell;}
@@ -753,9 +755,9 @@ final class LiveWorkspace extends WorkspaceWindow {
     }
     private ValueKeyboard modalKeyboard;
     /** View tag holding a value dialog's controller keys, seen by its fields before the system keyboard (Gboard can consume gamepad Start). */
-    private static final int PRE_IME_KEYS=0x7f0b0102;
+    private static final int PRE_IME_KEYS=0x7f0b0103;
     private static void collectEditTexts(View view,ArrayList<EditText> out){if(view instanceof EditText)out.add((EditText)view);else if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++)collectEditTexts(group.getChildAt(i),out);}}
-    private void modalKeys(AlertDialog dialog,Runnable submit){View.OnKeyListener startKey=(v,code,event)->{if(code!=android.view.KeyEvent.KEYCODE_BUTTON_START)return false;if(!dialog.isShowing())return false;if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)submit.run();return true;};if(dialog.getWindow()!=null){ArrayList<EditText> own=new ArrayList<>();collectEditTexts(dialog.getWindow().getDecorView(),own);for(EditText f:own)f.setTag(PRE_IME_KEYS,startKey);}if(modalKeyboard!=null)modalKeyboard.setActions(submit,dialog::cancel);else if(dialog.getWindow()!=null){ArrayList<EditText> fields=new ArrayList<>();collectEditTexts(dialog.getWindow().getDecorView(),fields);for(EditText f:fields)f.setOnEditorActionListener((v,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_DONE||event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER&&event.getAction()==android.view.KeyEvent.ACTION_DOWN){submit.run();return true;}return false;});}dialog.setOnKeyListener((d,code,event)->{if(code==getSharedPreferences("controller-map",0).getInt("key23",104)){if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0&&modalKeyboard!=null)modalKeyboard.toggleSymbols();return true;}if(service.handleControllerKey(event))return true;if(dispatchMappedDialogKey(dialog,event))return true;if(code==android.view.KeyEvent.KEYCODE_BUTTON_START){if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)submit.run();return true;}if(code==android.view.KeyEvent.KEYCODE_BUTTON_X){if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&modalKeyboard!=null)modalKeyboard.backspace();return true;}if((code==android.view.KeyEvent.KEYCODE_BUTTON_B||code==android.view.KeyEvent.KEYCODE_BACK)&&event.getAction()==android.view.KeyEvent.ACTION_UP){dialog.cancel();return true;}return false;});}
+    private void modalKeys(AlertDialog dialog,Runnable submit){final int symbolKey=getSharedPreferences("controller-map",0).getInt("key23",104);View.OnKeyListener startKey=(v,code,event)->{if(code!=android.view.KeyEvent.KEYCODE_BUTTON_START)return false;if(!dialog.isShowing())return false;if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)submit.run();return true;};if(dialog.getWindow()!=null){ArrayList<EditText> own=new ArrayList<>();collectEditTexts(dialog.getWindow().getDecorView(),own);for(EditText f:own)f.setTag(PRE_IME_KEYS,startKey);}if(modalKeyboard!=null)modalKeyboard.setActions(submit,dialog::cancel);else if(dialog.getWindow()!=null){ArrayList<EditText> fields=new ArrayList<>();collectEditTexts(dialog.getWindow().getDecorView(),fields);for(EditText f:fields)f.setOnEditorActionListener((v,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_DONE||event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER&&event.getAction()==android.view.KeyEvent.ACTION_DOWN){submit.run();return true;}return false;});}dialog.setOnKeyListener((d,code,event)->{if(code==symbolKey){if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0&&modalKeyboard!=null)modalKeyboard.toggleSymbols();return true;}if(service.handleControllerKey(event))return true;if(dispatchMappedDialogKey(dialog,event))return true;if(code==android.view.KeyEvent.KEYCODE_BUTTON_START){if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)submit.run();return true;}if(code==android.view.KeyEvent.KEYCODE_BUTTON_X){if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&modalKeyboard!=null)modalKeyboard.backspace();return true;}if((code==android.view.KeyEvent.KEYCODE_BUTTON_B||code==android.view.KeyEvent.KEYCODE_BACK)&&event.getAction()==android.view.KeyEvent.ACTION_UP){dialog.cancel();return true;}return false;});}
 
     private Button squareTypeButton(String label,int color,Runnable action){
         Button b=button(label,action);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);b.setTextColor(color);
@@ -851,9 +853,9 @@ final class LiveWorkspace extends WorkspaceWindow {
         EditText maximum=field("All",firstLimit==0?"":Long.toString(firstLimit));maximum.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);maximum.setShowSoftInputOnFocus(false);limitRow.addView(maximum,new LinearLayout.LayoutParams(0,dp(44),1));form.addView(limitRow);
         Button scope=button("In All Memory",()->{});form.addView(scope,new LinearLayout.LayoutParams(-1,dp(44)));
         final boolean[] chosen={writableData,gameData};final long[] bounds={searchFrom,searchTo};final int[] regions={regionMask};
-        scope.setText(searchTo!=0?"Selected Address Range":regionMask!=0?"Regions: "+MemoryRegions.labels(regionMask):"In All Memory");
+        scope.setText(searchTo!=0?"Selected Address Range":regionMask!=0?"Regions: "+MemoryRegions.labels(regionMask):writableData?"Writable Memory":"In All Memory");
         scope.setOnClickListener(v->choices("Memory scope",new String[]{"Game data","All writable memory","All readable memory","Address range","Emulator RAM candidates","Memory Regions"},which->{
-            if(which<3){regions[0]=which==0?MemoryRegions.GAME:0;chosen[0]=which==1;chosen[1]=false;bounds[0]=bounds[1]=0;scope.setText(which==0?"Regions: "+MemoryRegions.labels(regions[0]):"In All Memory");}
+            if(which<3){regions[0]=which==0?MemoryRegions.GAME:0;chosen[0]=which==1;chosen[1]=false;bounds[0]=bounds[1]=0;scope.setText(which==0?"Regions: "+MemoryRegions.labels(regions[0]):which==1?"Writable Memory":"In All Memory");}
             else if(which==3)rangeDialog(bounds,scope);
             else if(which==4)emulatorDialog((start,end)->{bounds[0]=start;bounds[1]=end;scope.setText("Selected RAM candidate");});
             else regionDialog(regions[0],mask->{regions[0]=mask;chosen[0]=chosen[1]=false;scope.setText("Regions: "+MemoryRegions.labels(mask));});
@@ -953,7 +955,7 @@ final class LiveWorkspace extends WorkspaceWindow {
         LinearLayout title=valueTitle("Edit "+address(firstEdit.address),()->history(value));
         int actions=fromMemory?4:3;
         Button goTo=appendValueAction(title,"Go To Address",72,actions);
-        Button openResult=fromMemory?appendValueAction(title,"Open as Search Result",82,actions):null;
+        Button openResult=fromMemory?appendValueAction(title,"Open Result",82,actions):null;
         Button cancelEdit=appendValueAction(title,"Cancel",48,actions);
         Button saveEdit=appendValueAction(title,"Save",48,actions);
         AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
@@ -972,7 +974,8 @@ final class LiveWorkspace extends WorkspaceWindow {
                 if((saving||freezing)&&(savedName.isEmpty()||savedName.length()>64))throw new IllegalArgumentException("Use a saved name of 1–64 characters.");
                 final ArrayList<Edit> selectedEdits=new ArrayList<>(edits);
                 final HashMap<Long,ArrayList<Edit>> candidates=new HashMap<>();for(Edit selected:selectedEdits){ArrayList<Edit> list=new ArrayList<>();list.add(selected);if(autoTypes&&alternatives!=null)for(Edit other:alternatives)if(other.address==selected.address&&other.kind!=selected.kind)list.add(other);int[] available=new int[list.size()];for(int i=0;i<available.length;i++)available[i]=list.get(i).kind;int preferred=editTypeHistory().choose(selected.address,available,selected.kind);for(int i=0;i<list.size();i++)if(list.get(i).kind==preferred){Edit choice=list.remove(i);list.add(0,choice);break;}candidates.put(selected.address,list);}
-                // Explicit Save replaces/adds to the current target value, not the older dialog snapshot.
+                // Refresh the live value before encoding the replacement. The root session has a
+                // deadline, and sequencepatch verifies the same original again before committing.
                 task("Preparing Value…",false,request->{ArrayList<Edit> prepared=new ArrayList<>();ArrayList<byte[]> lows=new ArrayList<>(),highs=new ArrayList<>();HashSet<Long> used=new HashSet<>();
                     for(Edit selected:selectedEdits){if(!used.add(selected.address))continue;Edit e=null;byte[] before=null,after=null;RuntimeException rejected=null;
                         final String valueText=FreezeRules.fill(input,step,prepared.size());
@@ -988,7 +991,9 @@ final class LiveWorkspace extends WorkspaceWindow {
         modalKeys(dialog,saveEdit::performClick);value.requestFocus();value.selectAll();if(modalKeyboard!=null)modalKeyboard.focusKey("1");
     }
     private int compareFreeze(byte[] a,byte[] b,int kind,long at,int order,String key){
-        return new java.math.BigDecimal(LiveValue.display(a,kind,at,signed,order,key)).compareTo(new java.math.BigDecimal(LiveValue.display(b,kind,at,signed,order,key)));
+        String sa=LiveValue.display(a,kind,at,signed,order,key),sb=LiveValue.display(b,kind,at,signed,order,key);
+        if(kind==4||kind==5)return Double.compare(Double.parseDouble(sa),Double.parseDouble(sb));
+        return new java.math.BigDecimal(sa).compareTo(new java.math.BigDecimal(sb));
     }
 
     private void buildSearch() {resultHeadings(false);count=null;listArea();if(rows!=null)rows.setPadding(dp(8),0,dp(8),0);renderSearch();}
@@ -1071,8 +1076,22 @@ final class LiveWorkspace extends WorkspaceWindow {
         return null;
     }
     private void editAddressGroup(long index){
-        if(results==null||index<0||index>=results.size())return;selected=index;AddressGroups g=groups();long group=g.groupOf(index);LongBitSet keep=new LongBitSet();for(int j=0;j<g.size(group);j++)keep.set(g.member(group,j));final Results selection=results.subset(keep);
-        task("Reading value…",false,request->{LiveSnapshot fresh;try{fresh=decodeSnapshot(execute("refreshall","auto","0",out->sendRows(out,selection),request));}finally{selection.discard();}byte[] full8=null;if(fresh.size()>0){try{full8=execute("read",Long.toUnsignedString(fresh.address(0)),"8",null,request);}catch(Exception ignored){}}final byte[] read8=full8;return()->{ArrayList<Edit> choices=new ArrayList<>();for(long i=0;i<fresh.size();i++)choices.add(new Edit(fresh.address(i),fresh.kind(i),fresh.value(i),fresh.value(i),byteOrder,encrypted?xorKey:""));if(choices.isEmpty()){setMessage("Address is no longer readable.");return;}long addr=choices.get(0).address;if(read8!=null&&read8.length>0){for(int k=0;k<LiveValue.WIDTHS.length;k++){boolean has=false;for(Edit c:choices)if(c.kind==k){has=true;break;}if(!has&&LiveValue.WIDTHS[k]<=read8.length){byte[] sub=Arrays.copyOf(read8,LiveValue.WIDTHS[k]);choices.add(new Edit(addr,k,sub,sub,byteOrder,encrypted?xorKey:""));}}}ArrayList<Edit> editing=new ArrayList<>();int[] available=new int[choices.size()];for(int j=0;j<available.length;j++)available[j]=choices.get(j).kind;int preferred=editTypeHistory().choose(addr,available,choices.get(0).kind);Edit chosen=choices.get(0);for(Edit option:choices)if(option.kind==preferred){chosen=option;break;}editing.add(chosen);editDialog(editing,choices);};});
+        if(results==null||index<0||index>=results.size())return;
+        selected=index;
+        AddressGroups g=groups();long group=g.groupOf(index);LongBitSet keep=new LongBitSet();
+        for(int j=0;j<g.size(group);j++)keep.set(g.member(group,j));
+        Results selection=results.subset(keep);ArrayList<Edit> choices=new ArrayList<>();
+        try{
+            for(long i=0;i<selection.size();i++){
+                byte[] current=selection.value(i);
+                choices.add(new Edit(selection.address(i),selection.kind(i),current,current,byteOrder,encrypted?xorKey:""));
+            }
+        }finally{selection.discard();}
+        if(choices.isEmpty()){setMessage("Selected result is no longer available.");return;}
+        int[] available=new int[choices.size()];for(int j=0;j<available.length;j++)available[j]=choices.get(j).kind;
+        Edit chosen=choices.get(0);int preferred=editTypeHistory().choose(chosen.address,available,chosen.kind);
+        for(Edit option:choices)if(option.kind==preferred){chosen=option;break;}
+        ArrayList<Edit> editing=new ArrayList<>();editing.add(chosen);editDialog(editing,choices);
     }
     private void alignResultViewport(){
         if((tab!=SEARCH&&tab!=MEMORY&&tab!=SAVED)||resultScroll==null)return;
@@ -1731,7 +1750,7 @@ final class LiveWorkspace extends WorkspaceWindow {
         ArrayList<ImportedCheats.Entry> loaded=new ArrayList<>();ArrayList<File> files=new ArrayList<>();File folder=new File(getFilesDir(),"cheat-imports");File[] archives=folder.listFiles((dir,name)->name.matches("(?i).*[.](txt|cht|ini|db|pnach|xml|dat)$"));boolean cw=false,profile=false;if(archives!=null){Arrays.sort(archives,(x,y)->x.getName().compareTo(y.getName()));for(File file:archives){files.add(file);cw|=file.getName().endsWith(".txt");profile|=file.getName().endsWith(".cht");}}
         try{loaded.addAll(CheatLibrary.directory(this));}catch(Exception e){ImportedCheats.Entry issue=new ImportedCheats.Entry();issue.id="directory-error";issue.name="Cheat Directory";issue.source="Directory";issue.problem=e.getMessage();loaded.add(issue);}
         /* Local-editor staging files (cwcheat-import.txt, retroshark-profile.cht) are no longer listed: every import is archived in cheat-imports. */
-        for(File file:files){if(!file.isFile())continue;try{if(file.length()>16*1024*1024)throw new IOException("File exceeds16MiB");String stamp=file.lastModified()+":"+file.length();ArrayList<ImportedCheats.Entry> entries=CheatLibrary.cached("file:"+file.getPath(),stamp);if(entries==null){entries=CheatLibrary.parse(new String(java.nio.file.Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8),file.getName());CheatLibrary.remember("file:"+file.getPath(),stamp,entries);}if(loaded.size()+entries.size()>8192)throw new IOException("Imported list exceeds8192 entries");loaded.addAll(entries);}catch(Exception e){ImportedCheats.Entry error=new ImportedCheats.Entry();error.id=file.getName()+":error";error.source=file.getName();error.name=file.getName();error.problem=e.getMessage();loaded.add(error);}}
+        for(File file:files){if(!file.isFile())continue;try{if(file.length()>16*1024*1024)throw new IOException("File exceeds 16 MiB");String stamp=file.lastModified()+":"+file.length();ArrayList<ImportedCheats.Entry> entries=CheatLibrary.cached("file:"+file.getPath(),stamp);if(entries==null){entries=CheatLibrary.parse(new String(java.nio.file.Files.readAllBytes(file.toPath()),StandardCharsets.UTF_8),file.getName());CheatLibrary.remember("file:"+file.getPath(),stamp,entries);}if(loaded.size()+entries.size()>8192)throw new IOException("Imported list exceeds 8192 entries");loaded.addAll(entries);}catch(Exception e){ImportedCheats.Entry error=new ImportedCheats.Entry();error.id=file.getName()+":error";error.source=file.getName();error.name=file.getName();error.problem=e.getMessage();loaded.add(error);}}
         boolean verified=false;
         if(!loaded.isEmpty())try{verifiedCheatBank(request);verified=true;}catch(Exception ignored){}
         // Verify RAM automatically after a load: confirm the bank from the game-ID signature, otherwise open the check.
@@ -1915,10 +1934,11 @@ final class LiveWorkspace extends WorkspaceWindow {
         // Same window as value edits: fitted between the toolbars, with the title and actions in the footer.
         // Selecting a cheat opens this window directly; Open in RAM (or Verify RAM) lives here.
         LinearLayout title=valueTitle("Edit Cheat",null);
-        Button cancelEdit=appendValueAction(title,"Cancel",48,3);
+        int actions=entry.problem==null?3:2;
+        Button cancelEdit=appendValueAction(title,"Cancel",48,actions);
         Button ramAction=null;
-        if(entry.problem==null)ramAction=appendValueAction(title,cheatBankReady?"Open in RAM":"Verify RAM",64,3);
-        Button saveEdit=appendValueAction(title,"Save",48,3);
+        if(entry.problem==null)ramAction=appendValueAction(title,cheatBankReady?"Open in RAM":"Verify RAM",64,actions);
+        Button saveEdit=appendValueAction(title,"Save",48,actions);
         AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert)
             .setView(valueDialogBody(form,name,new EditText[]{name,codes},title)).create();
         // Boxes sit centred in the window with clear space above, not flush with its top edge.
@@ -2071,7 +2091,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             checkSetting(settings,"Show target PID",showTargetPid,on->{showTargetPid=on;getSharedPreferences("live-workspace",0).edit().putBoolean("showTargetPid",on).apply();updateTargetStatus();});
             checkSetting(settings,"Show target memory size",showTargetSize,on->{showTargetSize=on;getSharedPreferences("live-workspace",0).edit().putBoolean("showTargetSize",on).apply();updateTargetStatus();});
             checkSetting(settings,"Show game region",showTargetRegion,on->{showTargetRegion=on;getSharedPreferences("live-workspace",0).edit().putBoolean("showTargetRegion",on).apply();if(targetGame()!=null&&targetGame().found())appName=targetGame().displayTitle(on);updateTargetStatus();});
-            settings.addView(text("Focused controls highlight. Values refresh every750ms while visible and idle.",13));
+            settings.addView(text("Focused controls highlight. Values refresh every 750 ms while visible and idle.",13));
         }else if(settingsPage==1){
             settings.addView(button("Keyboard Layout: "+ValueKeyboard.modeLabel(this),()->choices("Keyboard Layout",ValueKeyboard.MODE_LABELS,which->{ValueKeyboard.setMode(this,which);buildContent();})));
             for(int i=0;i<ControllerHotkey.ACTIONS.length;i++){final int action=i;settings.addView(button(ControllerHotkey.ACTIONS[i]+": "+service.hotkeyLabel(i),()->service.configureHotkey(this,action)));}
@@ -2089,7 +2109,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             settings.addView(button("Use Preset Memory Scope",()->{regionMask=0;getSharedPreferences("live-workspace",0).edit().putInt("regionMask",0).apply();clearSearch();buildContent();}));
             checkSetting(settings,"Search writable data only",writableData,on->{writableData=on;setResults(null);checked.clear();selected=-1;});
             checkSetting(settings,"Exclude runtime, stack and GPU mappings",gameData,on->{gameData=on;setResults(null);checked.clear();selected=-1;});
-            checkSetting(settings,"Aligned values (Word2 bytes; larger types4 bytes)",aligned,on->aligned=on);
+            checkSetting(settings,"Aligned values (Word 2 bytes; larger types 4 bytes)",aligned,on->aligned=on);
             checkSetting(settings,"Display signed integers",signed,on->signed=on);
             checkSetting(settings,"Pause target when reopening",autoPause,on->autoPause=on);
             checkSetting(settings,"Pause target during scan",autoPauseScan,on->autoPauseScan=on);
@@ -2212,28 +2232,34 @@ final class LiveWorkspace extends WorkspaceWindow {
     }
 
     private static final class RootSession {
+        private static final ScheduledExecutorService DEADLINES=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"RetroShark-root-deadline");t.setDaemon(true);return t;});
         final Process process;
         final InputStream in;
         final OutputStream out;
         RootSession(String helper,String pid,String token)throws IOException{
-            process=new ProcessBuilder("su","-c","'"+helper+"' daemon "+pid+" "+token+" 0 0").start();
+            process=RootBridge.helper(helper,"daemon",pid,token,"0","0");
             in=new BufferedInputStream(process.getInputStream());
             out=new BufferedOutputStream(process.getOutputStream());
             Thread err=new Thread(()->{try(InputStream s=process.getErrorStream()){byte[] b=new byte[512];while(s.read(b)>=0){}}catch(IOException ignored){}},"RetroShark-daemon-err");
             err.setDaemon(true);err.start();
         }
         synchronized byte[] call(String op,long arg1,long arg2,byte[] payload)throws IOException{
-            byte[] opBytes=op.getBytes(StandardCharsets.UTF_8);
-            out.write(opBytes.length);out.write(opBytes);
-            little(out,arg1,8);little(out,arg2,8);little(out,payload.length,4);
-            if(payload.length>0)out.write(payload);
-            out.flush();
-            int status=in.read();if(status<0)throw new IOException("Root helper disconnected.");
-            int len=(int)little(in,4);if(len<0||len>36*1024*1024)throw new IOException("Invalid helper response.");
-            byte[] data=new byte[len];int off=0;
-            while(off<len){int n=in.read(data,off,len-off);if(n<0)throw new EOFException();off+=n;}
-            if(status!=0)throw new IOException(new String(data,StandardCharsets.UTF_8));
-            return data;
+            java.util.concurrent.atomic.AtomicBoolean timedOut=new java.util.concurrent.atomic.AtomicBoolean();
+            ScheduledFuture<?> deadline=DEADLINES.schedule(()->{timedOut.set(true);process.destroyForcibly();},15,TimeUnit.SECONDS);
+            try{
+                byte[] opBytes=op.getBytes(StandardCharsets.UTF_8);
+                out.write(opBytes.length);out.write(opBytes);
+                little(out,arg1,8);little(out,arg2,8);little(out,payload.length,4);
+                if(payload.length>0)out.write(payload);
+                out.flush();
+                int status=in.read();if(status<0)throw new IOException("Root helper disconnected.");
+                int len=(int)little(in,4);if(len<0||len>36*1024*1024)throw new IOException("Invalid helper response.");
+                byte[] data=new byte[len];int off=0;
+                while(off<len){int n=in.read(data,off,len-off);if(n<0)throw new EOFException();off+=n;}
+                if(status!=0)throw new IOException(new String(data,StandardCharsets.UTF_8));
+                return data;
+            }catch(IOException error){if(timedOut.get())throw new java.net.SocketTimeoutException("Root memory request timed out; the workspace is available again.");throw error;}
+            finally{deadline.cancel(false);}
         }
         void close(){process.destroyForcibly();}
     }
@@ -2257,16 +2283,18 @@ final class LiveWorkspace extends WorkspaceWindow {
                     }catch(IOException err){
                         closeRootSession();
                         String msg=err.getMessage()==null?"":err.getMessage().toLowerCase(Locale.ROOT);
-                        if(attempt==1||msg.contains("restarted")||msg.contains("readback")||msg.contains("changed")||msg.contains("invalid")||msg.contains("canceled"))throw err;
+                        if(attempt==1||msg.contains("restarted")||msg.contains("readback")||msg.contains("changed")||msg.contains("invalid")||msg.contains("canceled")||msg.contains("timed out")||msg.contains("timeout"))throw err;
                     }
                 }
             }
         }
-        Process process=new ProcessBuilder("su","-c","'"+helper+"' "+operation+" "+pid+" "+token+" "+address+" "+length).start();
+        Process process=RootBridge.helper(helper,operation,pid,token,address,length);
         running=process;
         if(request!=generation){process.destroyForcibly();throw new IOException("Canceled.");}
         ScheduledExecutorService timer=Executors.newSingleThreadScheduledExecutor();
-        ScheduledFuture<?> deadline=timer.schedule(()->process.destroyForcibly(),5,TimeUnit.MINUTES);
+        java.util.concurrent.atomic.AtomicBoolean timedOut=new java.util.concurrent.atomic.AtomicBoolean();
+        long timeoutSeconds=operation.equals("batchpatch")||operation.equals("sequencepatch")?30:5*60;
+        ScheduledFuture<?> deadline=timer.schedule(()->{timedOut.set(true);process.destroyForcibly();},timeoutSeconds,TimeUnit.SECONDS);
         ByteArrayOutputStream errors=new ByteArrayOutputStream();
         Thread errorReader=new Thread(()->{try{copy(process.getErrorStream(),errors,4096);}catch(IOException ignored){}});
         errorReader.start();
@@ -2275,13 +2303,14 @@ final class LiveWorkspace extends WorkspaceWindow {
             ByteArrayOutputStream output=new ByteArrayOutputStream();
             copy(process.getInputStream(),output,36*1024*1024);
             int code=process.waitFor();errorReader.join();
+            if(timedOut.get())throw new java.net.SocketTimeoutException("Root memory write timed out. Its outcome is unknown; refresh the target before retrying.");
             if(code!=0)throw new IOException("Scan or write failed. "+new String(errors.toByteArray(),StandardCharsets.UTF_8));
             return output.toByteArray();
         }finally{deadline.cancel(false);timer.shutdownNow();process.destroy();if(running==process)running=null;}
     }
     private Results executeNumeric(String operation,String mode,String value,Sender sender,int request)throws Exception{
         if(!operation.matches("scanstream|refinestream|advancedstream|advancedrefine")||!mode.matches("[a-z0-9]+")||!value.matches("[-+0-9.eE:~@Xhr]+"))throw new IOException("Invalid numeric request");
-        Process process=new ProcessBuilder("su","-c","'"+helper+"' "+operation+" "+pid+" "+token+" "+mode+" "+value).start();running=process;
+        Process process=RootBridge.helper(helper,operation,pid,token,mode,value);running=process;
         java.util.concurrent.atomic.AtomicReference<Exception> sendError=new java.util.concurrent.atomic.AtomicReference<>();
         ByteArrayOutputStream errors=new ByteArrayOutputStream();
         Thread errorReader=new Thread(()->{try{copy(process.getErrorStream(),errors,4096);}catch(IOException ignored){}});
@@ -2854,7 +2883,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             }
         }
         liveQueued = true;
-        worker.submit(() -> {
+        liveWorker.submit(() -> {
             try {
                 if (request != generation || !resumed) return;
                 LiveReader reader = liveReader;
@@ -3316,7 +3345,7 @@ final class LiveWorkspace extends WorkspaceWindow {
         if(scriptProcess!=null||busy){setMessage("A script or task is already running.");return;}
         final byte[] source,name;try{if(file.length()>8*1024*1024)throw new IOException("Script exceeds 8 MiB.");source=java.nio.file.Files.readAllBytes(file.toPath());name=file.getName().getBytes(StandardCharsets.UTF_8);file.setLastModified(System.currentTimeMillis());}catch(IOException e){setMessage(e.getMessage());return;}
         scriptName=file.getName();uiButtonShown=uiButtonClicked=false;final StringBuilder printed=new StringBuilder();
-        final Process process;try{process=new ProcessBuilder("su","-c","'"+helper+"' luarun "+pid+" "+token+" 0 0 "+skipMemory()).start();}catch(IOException e){setMessage(e.getMessage());return;}
+        final Process process;try{process=RootBridge.helper(helper,"luarun",pid,token,"0","0",Integer.toString(skipMemory()));}catch(IOException e){setMessage(e.getMessage());return;}
         scriptProcess=process;setMessage("Running "+scriptName+" · long-press the floating icon to stop.");
         Thread errors=new Thread(()->{try(InputStream e=process.getErrorStream()){ByteArrayOutputStream b=new ByteArrayOutputStream();copy(e,b,8192);String text=b.toString("UTF-8").trim();if(!text.isEmpty())synchronized(printed){printed.append(text).append('\n');}}catch(IOException ignored){}},"RetroShark-script-stderr");errors.setDaemon(true);errors.start();
         final Results seed=results;
@@ -3542,7 +3571,8 @@ final class LiveWorkspace extends WorkspaceWindow {
         final Results source=results;final ArrayList<LiveSavedList.Entry> savedEntries=new ArrayList<>(saved.entries);final int order=byteOrder;final String key=encrypted?xorKey:"";
         task("Writing region log…",false,request->{
             File out=new File(getFilesDir(),"retroshark-regions.log"),temp=new File(getFilesDir(),"retroshark-regions.log.tmp"),errors=new File(getFilesDir(),"retroshark-regions.err");
-            Process process=new ProcessBuilder("su","-c",Diagnostics.REGION_SCRIPT).redirectOutput(temp).redirectError(errors).start();running=process;
+            Process process=RootBridge.regionLog();running=process;
+            try(InputStream in=process.getInputStream();OutputStream target=new BufferedOutputStream(new FileOutputStream(temp))){copy(in,target,32*1024*1024);}
             if(!process.waitFor(3,TimeUnit.MINUTES)){process.destroyForcibly();throw new IOException("Region listing timed out.");}
             if(request!=generation)throw new IOException("Canceled.");
             if(temp.length()==0)throw new IOException("Root listing failed. Grant RetroShark superuser access and try again.");
@@ -3727,7 +3757,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             if (signalEpoch.get() != epoch) return;
             String error = null;
             try {
-                Process process = new ProcessBuilder("su", "-c", "'" + helper + "' signal " + pid + " " + token + " " + (stop ? "stop" : "cont") + " 0").start();
+                Process process = RootBridge.helper(helper,"signal",pid,token,(stop ? "stop" : "cont"),"0");
                 process.getOutputStream().close();
                 if (!process.waitFor(15, TimeUnit.SECONDS)) { process.destroyForcibly(); throw new IOException("Pause request timed out."); }
                 if (process.exitValue() != 0) {
@@ -4075,6 +4105,6 @@ final class LiveWorkspace extends WorkspaceWindow {
         Process process = running; if (process != null) process.destroyForcibly();
         removeBubble();
         if (pid != null && (paused || signalPending)) requestPause(false, false);
-        signals.shutdown(); worker.shutdownNow(); pageLoader.shutdownNow(); super.onDestroy();
+        signals.shutdown(); worker.shutdownNow(); liveWorker.shutdownNow(); pageLoader.shutdownNow(); super.onDestroy();
     }
 }
