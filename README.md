@@ -3,7 +3,7 @@
 </p>
 
 # RetroShark
-![Version](https://img.shields.io/badge/version-0.1.0-blue)
+![Version](https://img.shields.io/badge/version-0.1.1-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Android%2011%2B%20(root)-brightgreen)
 <a href="https://buymeacoffee.com/darklucario"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
@@ -29,7 +29,7 @@ This app was specifically developed and tested on the Ayn Thor, so it supports v
 * Hotkeys. These can help jump back and forth without touching the screen. 
 
 ## Prerequisites
-* A **rooted** Android 11+ device (arm64-v8a or armeabi-v7a). I'm currently working on a way to hooking into the ""Run script as root" function in the Ayn Thor to hopefully be able to run this without the user having to root their device in case they dont want to.)
+* A **rooted** Android 11+ device (`arm64-v8a` or `armeabi-v7a`), **or** a non-rooted handheld with a built-in **Run script as Root** setting (such as the AYN Thor or AYN Odin — see [Non-Rooted Setup](#non-rooted-setup-ayn-thor--odin--run-script-as-root) below).
 * Permission to draw over other apps (Android asks the first time RetroShark opens its overlay). Also you may want to turn off notifications in magisk to prevent a constant flood of notifications from the searches.
 
 To build from source on Windows:
@@ -45,6 +45,20 @@ To build from source on Windows:
    ```
    (Or copy the APK to the device and open it.)
 2. Open RetroShark, grant root access in your root manager, and allow the overlay permission.
+
+### Non-Rooted Setup (AYN Thor / Odin — "Run script as Root")
+If your device is **not rooted** but has a built-in **Run script as Root** option in Settings, you can run RetroShark's root bridge once per reboot without Magisk or `su`:
+
+1. Install `RetroShark.apk` on your device.
+2. Copy `retroshark-memory` (from `assets/retroshark-memory`, or extracted from `assets/retroshark-memory` inside the APK) and the bridge scripts from `tools/` to `/sdcard/Download/` on your device:
+   ```powershell
+   adb push .\assets\retroshark-memory .\tools\retroshark-root-bridge-launcher.sh .\tools\retroshark-root-bridge-main.sh .\tools\retroshark-root-bridge-stop-launcher.sh .\tools\retroshark-root-bridge-stop-main.sh /sdcard/Download/
+   ```
+   *(You can also copy those files to your `Download` folder over USB / MTP.)*
+3. On your handheld, open **Settings → Thor settings** (or **Odin settings**) → **Run script as Root**.
+4. Select **`/sdcard/Download/retroshark-root-bridge-launcher.sh`**.
+5. Wait for it to print `RetroShark root bridge ready (app UID ...)`, then open **RetroShark** and grant the overlay permission.
+6. The bridge stays running in the background across RetroShark launches until you reboot (or run `retroshark-root-bridge-stop-launcher.sh` from **Run script as Root** to stop it).
 
 To build the APK yourself instead:
 ```powershell
