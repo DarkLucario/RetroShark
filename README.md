@@ -47,18 +47,17 @@ To build from source on Windows:
 2. Open RetroShark, grant root access in your root manager, and allow the overlay permission.
 
 ### Non-Rooted Setup (AYN Thor / Odin — "Run script as Root")
-If your device is **not rooted** but has a built-in **Run script as Root** option in Settings, you can run RetroShark's root bridge once per reboot without Magisk or `su`:
+If your device is **not rooted** but has a built-in **Run script as Root** option in Settings, you only need **one script file** (`tools/retroshark-root-bridge.sh`) — no Magisk or `su` required:
 
 1. Install `RetroShark.apk` on your device.
-2. Copy `retroshark-memory` (from `assets/retroshark-memory`, or extracted from `assets/retroshark-memory` inside the APK) and the bridge scripts from `tools/` to `/sdcard/Download/` on your device:
+2. Download or copy **`retroshark-root-bridge.sh`** (from `tools/retroshark-root-bridge.sh`) into your device's `Download` folder (`/sdcard/Download/retroshark-root-bridge.sh`), or push it via ADB:
    ```powershell
-   adb push .\assets\retroshark-memory .\tools\retroshark-root-bridge-launcher.sh .\tools\retroshark-root-bridge-main.sh .\tools\retroshark-root-bridge-stop-launcher.sh .\tools\retroshark-root-bridge-stop-main.sh /sdcard/Download/
+   adb push .\tools\retroshark-root-bridge.sh /sdcard/Download/
    ```
-   *(You can also copy those files to your `Download` folder over USB / MTP.)*
 3. On your handheld, open **Settings → Thor settings** (or **Odin settings**) → **Run script as Root**.
-4. Select **`/sdcard/Download/retroshark-root-bridge-launcher.sh`**.
-5. Wait for it to print `RetroShark root bridge ready (app UID ...)`, then open **RetroShark** and grant the overlay permission.
-6. The bridge stays running in the background across RetroShark launches until you reboot (or run `retroshark-root-bridge-stop-launcher.sh` from **Run script as Root** to stop it).
+4. Select **`/sdcard/Download/retroshark-root-bridge.sh`**. *(It automatically extracts `retroshark-memory` from the installed RetroShark APK and starts the root bridge.)*
+5. Wait for it to print `RetroShark root bridge ready (app UID ...). Open RetroShark now.`, then open **RetroShark** and grant the overlay permission.
+6. The bridge stays running in the background across RetroShark launches until you reboot.
 
 To build the APK yourself instead:
 ```powershell
