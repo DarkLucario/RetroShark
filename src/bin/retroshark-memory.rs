@@ -14,6 +14,15 @@ mod process_aob;
 
 mod process_pagemap;
 
+#[path="../ceserver.rs"]
+mod ceserver;
+
+#[path="../debugger.rs"]
+mod debugger;
+
+#[path="../veh_dbg.rs"]
+mod veh_dbg;
+
 /// GG "Skip memory areas" for a first search; refinements keep reading their existing results.
 fn skip_pages(pid:u32,regions:&[(u64,u64)],mode:u8)->Vec<(u64,u64)>{skip_pages_counted(pid,regions,mode).0}
 fn skip_pages_counted(pid:u32,regions:&[(u64,u64)],mode:u8)->(Vec<(u64,u64)>,process_pagemap::Pages){
@@ -46,9 +55,25 @@ mod process_patch;
 #[path="../process_advanced.rs"] mod process_advanced;
 #[path="../process_advanced_selftest.rs"] mod process_advanced_selftest;
 
+#[path="../assembler.rs"] mod assembler;
+#[path="../auto_assembler.rs"] mod auto_assembler;
+
 #[path="../process_numeric_selftest.rs"] mod process_numeric_selftest;
 
 use std::{fs,io::{self,Read,Write,Seek,SeekFrom}};
+
+struct PersistentBreakpoint {
+    stop:std::sync::Arc<std::sync::atomic::AtomicBool>,
+    hits:std::sync::Arc<std::sync::atomic::AtomicU64>,
+    error:std::sync::Arc<std::sync::Mutex<Option<String>>>,
+    worker:Option<std::thread::JoinHandle<()>>,
+}
+impl Drop for PersistentBreakpoint {
+    fn drop(&mut self){
+        self.stop.store(true,std::sync::atomic::Ordering::Release);
+        if let Some(worker)=self.worker.take(){let _=worker.join();}
+    }
+}
 
 fn start(pid:u32)->io::Result<String> {
 
@@ -82,9 +107,62 @@ fn send_inline(client:&mut std::os::unix::net::UnixStream,res:io::Result<Vec<u8>
     let _=client.write_all(&u32::MAX.to_le_bytes());let _=client.write_all(&status.to_le_bytes());let _=client.flush();
 }
 
+/// Owner UID of the 127.0.0.1 client socket `client`->`server` in /proc/net/tcp text. None if it is not listed.
+fn loopback_uid(table:&str,client:u16,server:u16)->Option<u32>{
+    let (local,remote)=(format!("0100007F:{client:04X}"),format!("0100007F:{server:04X}"));
+    table.lines().find_map(|line|{
+        let f:Vec<&str>=line.split_whitespace().collect();
+        (f.len()>7&&f[1]==local&&f[2]==remote).then(||f[7].parse().ok()).flatten()
+    })
+}
+
+/// SELinux MLS level Android assigns to an app UID (levelFrom=all), e.g. 10157 -> s0:c157,c256,c512,c768.
+fn app_level(uid:u32)->String{
+    let (app,user)=((uid%100_000).saturating_sub(10_000),uid/100_000);
+    format!("s0:c{},c{},c{},c{}",app&0xff,256+(app>>8&0xff),512+(user&0xff),768+(user>>8&0xff))
+}
+
+/// Under enforcing SELinux an app may only connect to a socket carrying its own domain and data labels.
+/// Label this one socket for the RetroShark app; mode 0600 and the peer-UID check still apply.
+/// Label failures are reported but not fatal, so permissive or non-SELinux systems keep working.
+#[cfg(unix)]
+fn bind_for_app(path:&str,uid:u32)->io::Result<std::os::unix::net::UnixListener>{
+    const SOCKCREATE:&str="/proc/thread-self/attr/sockcreate";
+    let level=app_level(uid);
+    if let Err(e)=fs::write(SOCKCREATE,format!("u:r:untrusted_app:{level}")){eprintln!("socket label: {e}");}
+    let bound=std::os::unix::net::UnixListener::bind(path);
+    let _=fs::write(SOCKCREATE,"\n"); // restore the default label for later sockets
+    let listener=bound?;
+    let file=std::ffi::CString::new(path).map_err(|_|io::ErrorKind::InvalidInput)?;
+    let label=std::ffi::CString::new(format!("u:object_r:app_data_file:{level}")).map_err(|_|io::ErrorKind::InvalidInput)?;
+    let bytes=label.as_bytes_with_nul();
+    if unsafe{libc::lsetxattr(file.as_ptr(),c"security.selinux".as_ptr(),bytes.as_ptr().cast(),bytes.len(),0)}!=0{
+        eprintln!("socket file label: {}",io::Error::last_os_error());
+    }
+    Ok(listener)
+}
+
+#[cfg(test)]
+mod bridge_label_tests{
+    #[test] fn loopback_peer_is_identified(){
+        let table="  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n\
+            0: 0100007F:CE00 0100007F:9C40 01 00000000:00000000 00:00000000 00000000     0        0 11 1\n\
+            1: 0100007F:9C40 0100007F:CE00 01 00000000:00000000 00:00000000 00000000 10157        0 12 1\n\
+            2: 0100007F:9C41 0100007F:CE00 01 00000000:00000000 00:00000000 00000000  2000        0 13 1\n";
+        assert_eq!(super::loopback_uid(table,0x9C40,0xCE00),Some(10157));
+        assert_eq!(super::loopback_uid(table,0x9C41,0xCE00),Some(2000));
+        assert_eq!(super::loopback_uid(table,0x9C42,0xCE00),None);
+    }
+    #[test] fn app_levels_match_android(){
+        assert_eq!(super::app_level(10157),"s0:c157,c256,c512,c768");
+        assert_eq!(super::app_level(10300),"s0:c44,c257,c512,c768");
+        assert_eq!(super::app_level(1_010_157),"s0:c157,c256,c522,c768");
+    }
+}
+
 #[cfg(unix)]
 fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
-    use std::os::unix::net::{UnixListener,UnixStream};
+    use std::os::unix::net::UnixStream;
     use std::os::fd::AsRawFd;
     use std::process::{Command,Stdio};
     use std::sync::{Arc,Mutex};
@@ -113,7 +191,7 @@ fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
             "exec"=>a.len()>=3&&{
                 let p=std::path::Path::new(&a[1]);let base=p.file_name().and_then(|x|x.to_str()).unwrap_or("");
                 (p.starts_with("/data/app/")||p.starts_with("/data/user/0/com.retroshark.app/files/"))&&
-                matches!(base,"libretroshark_speed_control.so")&&matches!(a[2].as_str(),"allocate"|"session")&&
+                matches!(base,"libretroshark_speed_control.so")&&matches!(a[2].as_str(),"allocate"|"allocate-bytes"|"deallocate"|"session")&&
                 a.iter().skip(2).all(|x|x.bytes().all(|b|b.is_ascii_alphanumeric()||b"_./:+-~=".contains(&b)))
             },
             "list"=>a.len()==1,
@@ -130,11 +208,13 @@ fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
             "luarun"=>a.len()==6&&target(a)&&a[3..].iter().all(|x|digits(x)),
             "gameid"|"gameidfull"=>target(a)&&(a.len()==3||a.len()==5)&&a[3..].iter().all(|x|digits(x)),
             "gameicon"=>a.len()==5&&target(a)&&(a[3].bytes().all(|b|b.is_ascii_alphanumeric()||b"_.-".contains(&b)))&&digits(&a[4]),
+            "ceserver"|"dbg_regs"|"dbg_step"|"dbg_watch"|"dbg_break"|"veh_watch"=>a.len()==5&&target(a)&&digits(&a[3])&&digits(&a[4]),
+            "aacompile"=>a.len()==5&&target(a)&&digits(&a[3])&&digits(&a[4]),
             _=>false
         }
     }
     if std::path::Path::new(socket_path).exists(){std::fs::remove_file(socket_path)?;}
-    let listener=UnixListener::bind(socket_path)?;
+    let listener=bind_for_app(socket_path,app_uid)?;
     eprintln!("RetroShark root bridge ready for uid {app_uid}");
     let exe=std::env::current_exe()?;
     for incoming in listener.incoming(){
@@ -171,7 +251,7 @@ fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
             let Ok(mut child)=command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() else{return};
             let Some(mut child_in)=child.stdin.take() else{return};let Some(mut child_out)=child.stdout.take() else{return};let Some(mut child_err)=child.stderr.take() else{return};
             let mut to_child=match client.try_clone(){Ok(s)=>s,Err(_)=>return};
-            let input_thread=std::thread::spawn(move||{let _=io::copy(&mut to_child,&mut child_in);});
+            let input_thread=std::thread::spawn(move||{forward_stdin(&mut to_child,&mut child_in);});
             let from_child=match client.try_clone(){Ok(s)=>s,Err(_)=>return};let writer=Arc::new(Mutex::new(from_child));
             let stdout_writer=writer.clone();let output_thread=std::thread::spawn(move||forward_frames(&mut child_out,&stdout_writer,false));
             let stderr_writer=writer.clone();let error_thread=std::thread::spawn(move||forward_frames(&mut child_err,&stderr_writer,true));
@@ -182,6 +262,22 @@ fn root_bridge(socket_path:&str, app_uid:u32)->io::Result<()> {
         });
     }
     Ok(())
+}
+
+/// Forwards client bytes to a helper's stdin with plain read/write calls. Do not use io::copy here: for
+/// socket-to-pipe it uses splice(), which holds the pipe lock while waiting for more socket data, so the
+/// helper blocks uninterruptibly (state D) reading a request that has already arrived.
+#[cfg(unix)]
+fn forward_stdin(from:&mut impl Read,to:&mut impl Write){
+    let mut buf=vec![0u8;65536];
+    loop{
+        match from.read(&mut buf){
+            Ok(0)=>return,
+            Ok(n)=>if to.write_all(&buf[..n]).is_err(){return;},
+            Err(e) if e.kind()==io::ErrorKind::Interrupted=>{},
+            Err(_)=>return,
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -374,9 +470,10 @@ fn run()->io::Result<()> {
         return Ok(());
     }
     if args[0]=="daemon" {
-        
+        use std::sync::{Arc,atomic::{AtomicBool,AtomicU64,Ordering}};
         let mut mem_ro=process_target::TargetMem::open(pid,false)?;
         let mut mem_rw:Option<process_target::TargetMem>=None;
+        let mut breakpoints=std::collections::BTreeMap::<u64,PersistentBreakpoint>::new();
         let mut input=io::BufReader::new(io::stdin().lock());
         let mut output=io::BufWriter::new(io::stdout().lock());
         loop {
@@ -399,6 +496,45 @@ fn run()->io::Result<()> {
             let res:io::Result<Vec<u8>>=(|| {
                 if start(pid)?!=args[2] {return Err(io::Error::other("Process restarted. Select it again."));}
                 match op.as_str() {
+                    "dbg_break_start"=>{
+                        let address=arg1;
+                        if address&3!=0{return Err(io::Error::new(io::ErrorKind::InvalidInput,"ARM64 breakpoint address must be 4-byte aligned."));}
+                        if breakpoints.contains_key(&address){return Err(io::Error::new(io::ErrorKind::AlreadyExists,"A persistent breakpoint is already installed at this address."));}
+                        if !breakpoints.is_empty(){return Err(io::Error::new(io::ErrorKind::WouldBlock,"Only one persistent software breakpoint can be active in this target."));}
+                        let valid=fs::read_to_string(format!("/proc/{pid}/maps"))?.lines().any(|line|{
+                            let mut f=line.split_whitespace();let bounds=f.next().unwrap_or("");let perms=f.next().unwrap_or("");
+                            let Some((lo,hi))=bounds.split_once('-') else{return false};
+                            match (u64::from_str_radix(lo,16),u64::from_str_radix(hi,16)){(Ok(lo),Ok(hi))=>perms.contains('x')&&address>=lo&&address.checked_add(4).is_some_and(|end|end<=hi),_=>false}
+                        });
+                        if !valid{return Err(io::Error::new(io::ErrorKind::InvalidInput,"Breakpoint address is not in an executable mapping."));}
+                        let stop=Arc::new(AtomicBool::new(false));let hits=Arc::new(AtomicU64::new(0));let error=Arc::new(std::sync::Mutex::new(None));
+                        let (worker_stop,worker_hits,worker_error)=(stop.clone(),hits.clone(),error.clone());let expected=args[2].clone();
+                        let worker=std::thread::Builder::new().name(format!("ce-break-{address:x}")).spawn(move||{
+                            while !worker_stop.load(Ordering::Acquire){
+                                match debugger::linux::software_breakpoint(pid,&expected,address,300){
+                                    Ok(Some(_))=>{worker_hits.fetch_add(1,Ordering::Relaxed);}
+                                    Ok(None)=>{}
+                                    Err(e)=>{if let Ok(mut slot)=worker_error.lock(){*slot=Some(e.to_string());}break;}
+                                }
+                            }
+                        })?;
+                        breakpoints.insert(address,PersistentBreakpoint{stop,hits,error,worker:Some(worker)});
+                        Ok(format!("Persistent ARM64 software breakpoint active at 0x{address:X}.\n").into_bytes())
+                    }
+                    "dbg_break_stop"=>{
+                        let address=arg1;
+                        let mut bp=breakpoints.remove(&address).ok_or_else(||io::Error::new(io::ErrorKind::NotFound,"No persistent breakpoint is active at that address."))?;
+                        bp.stop.store(true,Ordering::Release);if let Some(worker)=bp.worker.take(){worker.join().map_err(|_|io::Error::other("Breakpoint worker stopped unexpectedly."))?;}
+                        Ok(format!("Persistent breakpoint at 0x{address:X} removed; {} hit(s).\n",bp.hits.load(Ordering::Relaxed)).into_bytes())
+                    }
+                    "dbg_break_status"=>{
+                        if breakpoints.is_empty(){Ok(b"No persistent software breakpoint is active.\n".to_vec())}else{
+                            let mut out=String::new();for (address,bp) in &breakpoints{let err=bp.error.lock().ok().and_then(|e|e.clone());use std::fmt::Write as _;let _=writeln!(out,"0x{address:X}: {} hit(s){}",bp.hits.load(Ordering::Relaxed),err.map(|e|format!("; stopped: {e}")).unwrap_or_default());}Ok(out.into_bytes())
+                        }
+                    }
+                    "dbg_break_stop_all"=>{
+                        let mut count=0;for (_,mut bp) in std::mem::take(&mut breakpoints){bp.stop.store(true,Ordering::Release);if let Some(worker)=bp.worker.take(){let _=worker.join();}count+=1;}Ok(format!("Stopped {count} persistent breakpoint(s).\n").into_bytes())
+                    }
                     "maps"=>Ok(fs::read_to_string(format!("/proc/{pid}/maps"))?.into_bytes()),
                     "regions"=>{
                         use std::fmt::Write as _;
@@ -471,6 +607,203 @@ fn run()->io::Result<()> {
     }
 
     if args[0]=="regions" {let maps=fs::read_to_string(format!("/proc/{pid}/maps"))?;let regions=process_regions::parse(&maps)?;if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted."));}for r in regions{println!("{}\t{:x}\t{:x}\t{}\t{}",r.label,r.start,r.end,r.access,r.name);}return Ok(());}
+
+    if args[0]=="dbg_regs" || args[0]=="dbg_step" {
+        if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted."));}
+        #[cfg(any(target_os="android",target_os="linux"))]
+        {
+            let regs=debugger::linux::attach_and_read_regs(pid, args[0]=="dbg_step")?;
+            let threads=debugger::linux::list_threads(pid);
+            let mut stack=Vec::new();
+            if let Ok(mut mem)=process_target::TargetMem::open(pid,false) {
+                let mut buf=[0u8;64];
+                if mem.seek(SeekFrom::Start(regs.sp)).is_ok() && mem.read_exact(&mut buf).is_ok() {
+                    for chunk in buf.chunks_exact(8) {
+                        stack.push(u64::from_le_bytes(chunk.try_into().unwrap()));
+                    }
+                }
+            }
+            print!("{}", debugger::format_regs(pid, &regs, &threads, &stack));
+        }
+        return Ok(());
+    }
+
+    if args[0]=="dbg_watch" {
+        if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted."));}
+        let addr=number(&args[3])?;
+        let config=number(&args[4])?;let (ms,width,access)=if config&(1<<30)!=0{((config>>8)&0xffff,(config&0xf)as u8,((config>>4)&3)as u8)}else{(config,4,3)};
+        #[cfg(any(target_os="android",target_os="linux"))]
+        {
+            let hits=debugger::linux::watch_address(pid, addr, ms,width,access)?;
+            print!("{}", debugger::format_watch_hits(addr, &hits));
+        }
+        return Ok(());
+    }
+
+    if args[0]=="dbg_break" {
+        if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted."));}
+        let addr=number(&args[3])?;let ms=number(&args[4])?;
+        #[cfg(any(target_os="android",target_os="linux"))]
+        {
+            match debugger::linux::software_breakpoint(pid,&args[2],addr,ms)? {
+                Some(pc)=>println!("Software breakpoint hit at PC 0x{pc:016X}; original instruction restored and single-stepped."),
+                None=>println!("Software breakpoint at 0x{addr:X}: no hit during the bounded window; original instruction restored."),
+            }
+        }
+        return Ok(());
+    }
+
+    if args[0]=="aacompile" {
+        if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted."));}
+        let arch=number(&args[3])? as usize;
+        if arch>4{return Err(io::Error::new(io::ErrorKind::InvalidInput,"Unsupported assembler architecture."));}
+        let mut input=io::BufReader::new(io::stdin());let mut n=[0;4];input.read_exact(&mut n)?;let len=u32::from_le_bytes(n) as usize;
+        if len==0||len>1024*1024{return Err(io::Error::new(io::ErrorKind::InvalidInput,"Auto Assembler script must be 1..1024 KiB."));}
+        let mut source=vec![0;len];input.read_exact(&mut source)?;let source=String::from_utf8(source).map_err(|_|io::Error::new(io::ErrorKind::InvalidInput,"Auto Assembler script must be UTF-8."))?;
+        let mut count=[0;4];input.read_exact(&mut count)?;let count=u32::from_le_bytes(count) as usize;if count>256{return Err(io::Error::new(io::ErrorKind::InvalidInput,"Too many Auto Assembler allocations."));}
+        let mut aa_allocations=std::collections::HashMap::<String,(u64,usize)>::new();
+        for _ in 0..count{let mut n=[0;2];input.read_exact(&mut n)?;let n=u16::from_le_bytes(n) as usize;if n==0||n>128{return Err(io::Error::new(io::ErrorKind::InvalidInput,"Invalid allocation name."));}
+            let mut name=vec![0;n];input.read_exact(&mut name)?;let name=String::from_utf8(name).map_err(|_|io::Error::new(io::ErrorKind::InvalidInput,"Invalid allocation name."))?;
+            let mut address=[0;8];input.read_exact(&mut address)?;let address=u64::from_le_bytes(address);let mut size=[0;8];input.read_exact(&mut size)?;let size=usize::try_from(u64::from_le_bytes(size)).map_err(|_|io::Error::new(io::ErrorKind::InvalidInput,"Invalid allocation size."))?;
+            if address==0||size==0||aa_allocations.insert(name.to_ascii_lowercase(),(address,size)).is_some(){return Err(io::Error::new(io::ErrorKind::InvalidInput,"Invalid or duplicate allocation record."));}}
+        let maps=fs::read_to_string(format!("/proc/{pid}/maps"))?;
+        let regions=process_regions::parse(&maps)?.into_iter().filter(|r|r.access.contains('r')).collect::<Vec<_>>();
+        let mut mem=process_target::TargetMem::open(pid,true)?;
+        let plan=crate::auto_assembler::compile_auto_assembler(&source,arch,&mut |module,pattern|{
+            let pattern=crate::auto_assembler::parse_aob(pattern).ok()?;
+            let selected=if let Some(module)=module {
+                let module=module.to_ascii_lowercase();
+                regions.iter().filter(|r|{
+                    let base=r.name.rsplit('/').next().unwrap_or(&r.name).trim_end_matches(" (deleted)").to_ascii_lowercase();
+                    base==module||base.starts_with(&(module.clone()+"!"))
+                }).map(|r|(r.start,r.end)).collect::<Vec<_>>()
+            }else{regions.iter().map(|r|(r.start,r.end)).collect::<Vec<_>>()};
+            process_aob::first(&mut mem,&selected,&pattern,Some(1)).ok()?.rows.first().map(|row|row.address)
+        },&mut |name,size,near|aa_allocations.get(&name.to_ascii_lowercase()).filter(|(address,allocated)|*allocated>=size&&near.is_none_or(|hint|hint.abs_diff(*address)<=i32::MAX as u64)).map(|(address,_)|*address)).map_err(io::Error::other)?;
+        if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted during assembly."));}
+        use std::fmt::Write as _;let mut out=String::new();
+        for p in plan.enable{let hex:String=p.bytes.iter().map(|b|format!("{b:02X}")).collect();let _=writeln!(out,"E\t{:x}\t{hex}",p.address);}
+        for p in plan.disable{let hex:String=p.bytes.iter().map(|b|format!("{b:02X}")).collect();let _=writeln!(out,"D\t{:x}\t{hex}",p.address);}
+        print!("{out}");return Ok(());
+    }
+    if args[0]=="veh_watch" {
+        return Err(io::Error::new(io::ErrorKind::Unsupported,
+            "In-process VEH/page-guard debugging is not implemented on Android/Linux; use the hardware watchpoint command."));
+    }
+
+    if args[0]=="ceserver" {
+        if start(pid)?!=args[2]{return Err(io::Error::other("Process restarted."));}
+        let port:u16=number(&args[3])?.try_into().map_err(|_|io::Error::new(io::ErrorKind::InvalidInput,"Invalid ceserver port."))?;
+        if port<1024{return Err(io::Error::new(io::ErrorKind::InvalidInput,"ceserver port must be 1024..65535."));}
+        struct LiveCeProcess { pid:u32, token:String, mem:process_target::TargetMem }
+        struct LiveCeTarget { handles:std::collections::HashMap<i32,LiveCeProcess>, next_handle:i32, target:u32 }
+        impl ceserver::CeTarget for LiveCeTarget {
+            fn open_process(&mut self, pid: i32) -> Option<i32> {
+                let pid:u32=pid.try_into().ok()?;
+                // Root access stays limited to the process the user attached in RetroShark.
+                if pid!=self.target{return None;}
+                let token=start(pid).ok()?;
+                let mem=process_target::TargetMem::open(pid,true).ok()?;
+                if start(pid).ok().as_deref()!=Some(token.as_str()){return None;}
+                let first=self.next_handle.max(1);
+                let mut handle=first;
+                while self.handles.contains_key(&handle){handle=handle.wrapping_add(1).max(1);if handle==first{return None;}}
+                self.next_handle=handle.wrapping_add(1).max(1);
+                self.handles.insert(handle,LiveCeProcess{pid,token,mem});
+                Some(handle)
+            }
+            fn close_handle(&mut self, h: i32) { self.handles.remove(&h); }
+            fn read_memory(&mut self, h: i32, addr: u64, size: u32) -> io::Result<Vec<u8>> {
+                let p=self.handles.get_mut(&h).ok_or_else(||io::Error::other("Invalid process handle"))?;
+                if start(p.pid)?.as_str()!=p.token.as_str(){return Err(io::Error::other("Process restarted; reopen it."));}
+                let m=&mut p.mem;
+                m.seek(SeekFrom::Start(addr))?;
+                let mut buf = vec![0u8; size as usize];
+                m.read_exact(&mut buf)?;
+                Ok(buf)
+            }
+            fn write_memory(&mut self, h: i32, addr: u64, data: &[u8]) -> io::Result<u32> {
+                let p=self.handles.get_mut(&h).ok_or_else(||io::Error::other("Invalid process handle"))?;
+                if start(p.pid)?.as_str()!=p.token.as_str(){return Err(io::Error::other("Process restarted; reopen it."));}
+                let m=&mut p.mem;
+                m.seek(SeekFrom::Start(addr))?;
+                let mut before=vec![0u8;data.len()];m.read_exact(&mut before)?;
+                m.seek(SeekFrom::Start(addr))?;
+                let failure=match m.write_all(data) {
+                    Err(e)=>Some(format!("Remote write failed: {e}")),
+                    Ok(())=>{
+                        let verify=m.seek(SeekFrom::Start(addr)).and_then(|_|{let mut actual=vec![0u8;data.len()];m.read_exact(&mut actual)?;Ok(actual)});
+                        match verify {Ok(actual) if actual==data=>None,Ok(_)=>Some("Write readback mismatch".to_string()),Err(e)=>Some(format!("Write readback failed: {e}"))}
+                    }
+                };
+                if let Some(reason)=failure{
+                    let restored=m.seek(SeekFrom::Start(addr)).and_then(|_|m.write_all(&before)).and_then(|_|m.seek(SeekFrom::Start(addr)).map(|_|())).and_then(|_|{let mut actual=vec![0u8;before.len()];m.read_exact(&mut actual)?;if actual==before{Ok(())}else{Err(io::Error::other("rollback readback mismatch"))}});
+                    if restored.is_err(){return Err(io::Error::other(format!("{reason}; rollback failed: {}",restored.unwrap_err())));}
+                    return Err(io::Error::other(format!("{reason}; original bytes restored.")));
+                }
+                if start(p.pid)?.as_str()!=p.token.as_str(){return Err(io::Error::other("Target process exited during write verification."));}
+                Ok(data.len() as u32)
+            }
+            fn virtual_query(&mut self, h: i32, addr: u64) -> Option<ceserver::CeRegionInfo> {
+                let p=self.handles.get(&h)?;
+                if start(p.pid).ok().as_deref()!=Some(p.token.as_str()){return None;}
+                let maps = fs::read_to_string(format!("/proc/{}/maps",p.pid)).ok()?;
+                let regs = process_regions::parse(&maps).ok()?;
+                let r = regs.into_iter().find(|r| addr >= r.start && addr < r.end)?;
+                let read=r.access.contains('r');let write=r.access.contains('w');let exec=r.access.contains('x');
+                let protection=match(read,write,exec){(true,true,true)=>0x40,(true,false,true)=>0x20,(false,_,true)=>0x10,(true,true,false)=>0x04,(true,false,false)=>0x02,_=>0x01};
+                let mem_type=if r.name.ends_with(".so")||r.name.ends_with(".so (deleted)"){0x01000000}else if r.name.starts_with('/')||r.name.starts_with("/memfd:"){0x00040000}else{0x00020000};
+                Some(ceserver::CeRegionInfo { base: r.start, size: r.end - r.start, protection, mem_type })
+            }
+            fn list_processes(&mut self) -> Vec<ceserver::CeProcessInfo> {
+                let mut out = Vec::new();
+                if let Ok(rd) = fs::read_dir("/proc") {
+                    for ent in rd.flatten() {
+                        if let Ok(p) = ent.file_name().to_string_lossy().parse::<i32>() {
+                            let name = fs::read_to_string(format!("/proc/{p}/comm")).unwrap_or_default().trim().to_string();
+                            if p as u32==self.target && !name.is_empty() { out.push(ceserver::CeProcessInfo { pid: p, name }); }
+                        }
+                    }
+                }
+                out
+            }
+            fn list_modules(&mut self, pid: i32) -> Vec<ceserver::CeModuleInfo> {
+                let mut out = Vec::new();
+                if pid as u32!=self.target {return out;}
+                if let Ok(maps) = fs::read_to_string(format!("/proc/{pid}/maps")) {
+                    if let Ok(regs) = process_regions::parse(&maps) {
+                        for r in regs {
+                            if r.name.ends_with(".so") {
+                                out.push(ceserver::CeModuleInfo { base: r.start, size: (r.end - r.start).min(u32::MAX as u64) as u32, name: r.name });
+                            }
+                        }
+                    }
+                }
+                out
+            }
+        }
+        let listener=std::net::TcpListener::bind(("127.0.0.1",port))?;
+        println!("ceserver listening on 127.0.0.1:{port}");
+        // The server must not outlive the attached game.
+        let expected=args[2].clone();
+        std::thread::spawn(move||loop{
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            if start(pid).ok().as_deref()!=Some(expected.as_str()){std::process::exit(0);}
+        });
+        for incoming in listener.incoming(){
+            let Ok(stream)=incoming else {continue};
+            // Any app can reach a loopback port, so accept only adb-forwarded (shell) or root connections.
+            let Ok(peer)=stream.peer_addr().map(|a|a.port()) else {continue};
+            let uid=fs::read_to_string("/proc/net/tcp").ok().and_then(|t|loopback_uid(&t,peer,port));
+            if !matches!(uid,Some(0|2000)){continue;}
+            let mut reader=io::BufReader::new(stream.try_clone()?);
+            let mut writer=io::BufWriter::new(stream);
+            let mut ce=LiveCeTarget { handles:std::collections::HashMap::new(), next_handle:1000, target:pid };
+            let (mut procs,mut mods,mut pc,mut mc)=(Vec::new(),Vec::new(),0,0);
+            loop{match ceserver::handle_command(&mut reader,&mut writer,&mut ce,&mut procs,&mut mods,&mut pc,&mut mc){Ok(true)=>{},Ok(false)=>break,Err(_)=>break}}
+        }
+        return Ok(());
+    }
 
     if args[0]=="luarun" {
         // SR-01..04: stdin = u32 name length, name, u32 source length, source, then app replies one JSON line per request.
@@ -567,7 +900,7 @@ fn run()->io::Result<()> {
 
         if args[0]=="advancedstream"&&matches!(options.op,4..=7|11..=15){return Err(io::Error::other("Changed-value search requires an existing baseline."));}
 
-        let maps=fs::read_to_string(format!("/proc/{pid}/maps"))?;let mut regions=if let Some(mask)=options.regions{process_regions::ranges(&maps,mask,options.writable)?}else{process_scan::ranges_filtered(&maps,options.writable,options.game)?};let readable=regions.clone();process_options::clip(&mut regions,options.range);let mut pages=None;if args[0]=="advancedstream"{let (kept,counted)=skip_pages_counted(pid,&regions,options.skip);regions=kept;pages=Some(counted);}let mut mem=process_target::TargetMem::open(pid,false)?;let mut out=io::BufWriter::new(io::stdout().lock());out.write_all(b"DSW3")?;out.write_all(&[query.types()])?;
+        let maps=fs::read_to_string(format!("/proc/{pid}/maps"))?;let mut regions=if let Some(module)=options.module.as_deref(){process_regions::module_ranges_filtered(&maps,module,options.writable,options.prot.writable,options.prot.executable,options.prot.private)?}else if let Some(mask)=options.regions{process_regions::ranges_filtered(&maps,mask,options.writable,options.prot.writable,options.prot.executable,options.prot.private)?}else{process_scan::ranges_filtered_with_protection(&maps,options.writable,options.game,options.prot.writable,options.prot.executable,options.prot.private)?};let readable=regions.clone();process_options::clip(&mut regions,options.range);let mut pages=None;if args[0]=="advancedstream"{let (kept,counted)=skip_pages_counted(pid,&regions,options.skip);regions=kept;pages=Some(counted);}let mut mem=process_target::TargetMem::open(pid,false)?;let mut out=io::BufWriter::new(io::stdout().lock());out.write_all(b"DSW3")?;out.write_all(&[query.types()])?;
 
         let stats=if args[0]=="advancedstream"{process_advanced::first(&query,&mut mem,&regions,&readable,&options,|rows|process_scan::stream_rows(&mut out,rows))?}else{process_advanced::refine(&query,&mut mem,&mut input,&regions,&readable,&options,|rows|process_scan::stream_rows(&mut out,rows))?};
 
@@ -591,7 +924,7 @@ fn run()->io::Result<()> {
 
         let maps=fs::read_to_string(format!("/proc/{pid}/maps"))?;
 
-        let mut regions=if let Some(mask)=options.regions{process_regions::ranges(&maps,mask,options.writable)?}else{process_scan::ranges_filtered(&maps,options.writable,options.game)?};
+        let mut regions=if let Some(mask)=options.regions{process_regions::ranges_filtered(&maps,mask,options.writable,options.prot.writable,options.prot.executable,options.prot.private)?}else{process_scan::ranges_filtered_with_protection(&maps,options.writable,options.game,options.prot.writable,options.prot.executable,options.prot.private)?};
 
         let readable=regions.clone();process_options::clip(&mut regions,options.range);let mut pages=None;if args[0]=="scanstream"{let (kept,counted)=skip_pages_counted(pid,&regions,options.skip);regions=kept;pages=Some(counted);}
 
@@ -599,7 +932,8 @@ fn run()->io::Result<()> {
 
         let mut out=io::BufWriter::new(io::stdout().lock());out.write_all(b"DSW3")?;out.write_all(&[plan.types])?;
 
-        let stats=if args[0]=="scanstream"{process_scan::first_stream_parallel(&mem,&regions,&readable,&patterns,options.aligned,options.limit,compare,|rows|process_scan::stream_rows(&mut out,rows))?}
+        let fast_align=options.fast_align as u64;
+        let stats=if args[0]=="scanstream"{process_scan::first_stream_parallel(&mem,&regions,&readable,&patterns,options.aligned,options.limit,compare,|rows|if fast_align>1{let filtered:Vec<_>=rows.iter().filter(|r|r.address%fast_align==0).cloned().collect();process_scan::stream_rows(&mut out,&filtered)}else{process_scan::stream_rows(&mut out,rows)})?}
 
         else{process_scan::refine_stream_pid(pid as i32,&mem,&mut io::stdin().lock(),&regions,&readable,&patterns,compare,options.aligned,|rows|process_scan::stream_rows(&mut out,rows))?};
 
@@ -632,7 +966,7 @@ fn run()->io::Result<()> {
 
         let maps=fs::read_to_string(format!("/proc/{pid}/maps"))?;
 
-        let mut regions=if let Some(mask)=options.regions{process_regions::ranges(&maps,mask,options.writable)?}else{process_scan::ranges_filtered(&maps,options.writable,options.game)?};
+        let mut regions=if let Some(mask)=options.regions{process_regions::ranges_filtered(&maps,mask,options.writable,options.prot.writable,options.prot.executable,options.prot.private)?}else{process_scan::ranges_filtered_with_protection(&maps,options.writable,options.game,options.prot.writable,options.prot.executable,options.prot.private)?};
 
         process_options::clip(&mut regions,options.range);if matches!(args[0].as_str(),"scanall"|"aoball"|"groupall"){regions=skip_pages(pid,&regions,options.skip);}
 

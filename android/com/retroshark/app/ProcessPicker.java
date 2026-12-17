@@ -64,7 +64,7 @@ final class ProcessPicker {
     /** Identity of a process list, so live refreshes re-render only when processes change. */
     static String signature(List<ProcessCatalog.Entry> entries) {
         StringBuilder out = new StringBuilder();
-        for (ProcessCatalog.Entry e : entries) out.append(e.pid).append(':').append(e.token).append(':').append(e.name).append(';');
+        for (ProcessCatalog.Entry e : entries) out.append(e.pid).append(':').append(e.token).append(':').append(e.name).append(':').append(e.gameTitle == null ? "" : e.gameTitle).append(';');
         return out.toString();
     }
 

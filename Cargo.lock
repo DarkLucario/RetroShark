@@ -144,19 +144,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
-name = "retroshark"
-version = "0.1.0"
-dependencies = [
- "ab_glyph",
- "android-activity",
- "capstone",
- "jni-sys 0.3.1",
- "miniz_oxide",
- "mlua",
- "ndk-sys",
-]
-
-[[package]]
 name = "getrandom"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -474,6 +461,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
 dependencies = [
  "bitflags",
+]
+
+[[package]]
+name = "retroshark"
+version = "0.2.0"
+dependencies = [
+ "ab_glyph",
+ "android-activity",
+ "capstone",
+ "jni-sys 0.3.1",
+ "libc",
+ "miniz_oxide",
+ "mlua",
+ "ndk-sys",
 ]
 
 [[package]]

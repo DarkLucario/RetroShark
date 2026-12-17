@@ -422,6 +422,47 @@ pub unsafe extern "C" fn retroshark_time(out: *mut c_long) -> c_long {
     v
 }
 
+// ---- Wine / Proton Win32-API & vDSO time hooks (freestanding via patched Clock pointer) --------
+#[no_mangle]
+pub unsafe extern "C" fn retroshark_vdso_clock_gettime(id: c_int, out: *mut Timespec) -> c_int {
+    retroshark_clock_gettime(id, out)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn retroshark_GetTickCount64() -> u64 {
+    let Some(real) = func::<Clock>(0) else { return 0 };
+    let mut ts = Timespec { tv_sec: 0, tv_nsec: 0 };
+    if real(CLOCK_MONOTONIC, &mut ts) != 0 {
+        return 0;
+    }
+    warp(CLOCK_MONOTONIC, ns(&ts)) / 1_000_000
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn retroshark_GetTickCount() -> u32 {
+    retroshark_GetTickCount64() as u32
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn retroshark_timeGetTime() -> u32 {
+    retroshark_GetTickCount()
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn retroshark_QueryPerformanceCounter(out: *mut i64) -> i32 {
+    if out.is_null() {
+        return 0;
+    }
+    let Some(real) = func::<Clock>(0) else { return 0 };
+    let mut ts = Timespec { tv_sec: 0, tv_nsec: 0 };
+    if real(CLOCK_MONOTONIC, &mut ts) != 0 {
+        return 0;
+    }
+    // 10 MHz Windows QPC tick (100ns units)
+    *out = (warp(CLOCK_MONOTONIC, ns(&ts)) / 100) as i64;
+    1
+}
+
 // ---- SR-08 unrandomizer -----------------------------------------------------------------------
 // While enabled (and the controller lease is live) each call returns value + step * n, with n
 // counting calls since the last configuration, separately for integer functions and drand48.

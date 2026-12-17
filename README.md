@@ -3,7 +3,7 @@
 </p>
 
 # RetroShark
-![Version](https://img.shields.io/badge/version-0.1.1-blue)
+![Version](https://img.shields.io/badge/version-0.2-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Android%2011%2B%20(root)-brightgreen)
 <a href="https://buymeacoffee.com/darklucario"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
@@ -47,17 +47,33 @@ To build from source on Windows:
 2. Open RetroShark, grant root access in your root manager, and allow the overlay permission.
 
 ### Non-Rooted Setup (AYN Thor / Odin — "Run script as Root")
-If your device is **not rooted** but has a built-in **Run script as Root** option in Settings, you only need **one script file** (`tools/retroshark-root-bridge.sh`) — no Magisk or `su` required:
+Some handhelds are **not rooted** but have a built-in **Run script as Root** option in Settings. On those you need **one small script file**, and no Magisk or `su`. Other non-rooted phones and tablets are not supported, because RetroShark needs root access to read another app's memory.
 
-1. Install `RetroShark.apk` on your device.
-2. Download or copy **`retroshark-root-bridge.sh`** (from `tools/retroshark-root-bridge.sh`) into your device's `Download` folder (`/sdcard/Download/retroshark-root-bridge.sh`), or push it via ADB:
+**First-time setup**
+1. Install `RetroShark.apk` (v0.2 or newer).
+2. Download **`retroshark-root-bridge.sh`** from the [Releases Page](https://github.com/DarkLucario/RetroShark/releases) into the device's `Download` folder, or push it with ADB:
    ```powershell
-   adb push .\tools\retroshark-root-bridge.sh /sdcard/Download/
+   adb push retroshark-root-bridge.sh /sdcard/Download/
    ```
-3. On your handheld, open **Settings → Thor settings** (or **Odin settings**) → **Run script as Root**.
-4. Select **`/sdcard/Download/retroshark-root-bridge.sh`**. *(It automatically extracts `retroshark-memory` from the installed RetroShark APK and starts the root bridge.)*
-5. Wait for it to print `RetroShark root bridge ready (app UID ...). Open RetroShark now.`, then open **RetroShark** and grant the overlay permission.
-6. The bridge stays running in the background across RetroShark launches until you reboot.
+3. On the handheld, open **Settings → Thor settings** (or **Odin settings**) → **Run script as Root** and pick `retroshark-root-bridge.sh`.
+4. Settings closes by itself after a second or two. That means the root bridge is running.
+5. Open RetroShark and allow the overlay permission. Your running apps and games are now listed.
+
+**Good to know**
+* **Run the script again after every restart** of the device, and after updating RetroShark. Running it twice does no harm.
+* Keep the file as it is. The settings screen runs each line of a script separately, so it has to stay **one line**. It unpacks the real script and the memory helper from the installed APK, so there is nothing else to copy.
+* To stop the bridge, run `retroshark-root-bridge-stop.sh` the same way, or restart the device.
+* Only the RetroShark app can connect to the bridge, and SELinux stays on.
+* Delete any `retroshark-root-bridge` files left over from v0.1.1.
+
+**If it does not work**
+| What you see | What to do |
+|---|---|
+| Settings stays open | The bridge did not start. Check that RetroShark v0.2 or newer is installed, then run the script again. |
+| "Thor root bridge unavailable" in RetroShark | Run the script again, then tap the refresh button at the top right. |
+| An edit hangs at "Preparing Value…" | An old bridge is still running. Run the v0.2 script once. |
+
+This setup was tested on an AYN Thor. The Odin has the same option but has not been tested.
 
 To build the APK yourself instead:
 ```powershell
@@ -77,7 +93,9 @@ More features:
 * Saved lists, profiles, and cheat import (CWCheat, PNACH, Action Replay, Gecko, GameShark, RetroArch `.cht` and more)
 * Speed control (0.1x to 1000x), Lua 5.4 scripts, controller-first navigation and dual-screen support
 
-The full list is in [RELEASE-FEATURES.md](RELEASE-FEATURES.md), and an in-app guide is under Help.
+* New in v0.2, still experimental: Cheat Engine `.CT` tables, pointer scanner, Auto Assembler, debugger and data-structure tools
+
+The full list is in [RELEASE-FEATURES.md](RELEASE-FEATURES.md), changes are in [CHANGELOG.md](CHANGELOG.md), and an in-app guide is under Help.
 
 ### Source layout
 * `android/`, `android-res/`, `AndroidManifest.xml`: app code and resources
@@ -85,7 +103,7 @@ The full list is in [RELEASE-FEATURES.md](RELEASE-FEATURES.md), and an in-app gu
 * `native/speed-rs/`: speed agent and controller (arm64 and armv7)
 * `assets/`: icon source, in-app guide, third-party licence texts
 * `references/`: test oracle tables used by the Rust self-tests
-* `tools/`: icon generator and release-key helper
+* `tools/`: root bridge scripts for non-rooted AYN devices
 
 The Rust build remaps the cargo home and project folder (`--remap-path-prefix`), so no local paths end up in the native library.
 

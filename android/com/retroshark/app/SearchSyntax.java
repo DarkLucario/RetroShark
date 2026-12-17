@@ -5,7 +5,7 @@ final class SearchSyntax {
  static String normalize(String value,int type){
   if(text(value)){TextQuery.parse(value,false);return value;}
   if(type==9||type==10){String q=(type==9?":":";")+value;TextQuery.parse(q,false);return q;}
-  if(type==8){String q="h "+value.replace("0x","").replace("0X","");TextQuery.parse(q,false);return q;}
+  if(type==8){String bytes=value.trim().equals("?")?"??":value.replace("0x","").replace("0X","");String q="h "+bytes;TextQuery.parse(q,false);return q;}
   String q=value.trim();if(q.contains(";")){int separator=q.indexOf("::");int length=2;if(separator<0){separator=q.indexOf(':');length=1;}String body=separator<0?q:q.substring(0,separator);String size=separator<0?null:q.substring(separator+length).trim();String[] values=body.split(";",-1);if(values.length<2||values.length>64)throw new IllegalArgumentException("Groups require 2–64 values.");StringBuilder result=new StringBuilder();for(String part:values){if(result.length()>0)result.append(';');result.append(number(part,true));}if(size!=null)result.append(length==2?"::":":").append(size.isEmpty()?"":NumericFields.evaluate(size));return result.toString();}
   return number(q,false);
  }

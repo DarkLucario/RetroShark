@@ -77,6 +77,23 @@ final class SpeedClient implements AutoCloseable {
         if(!m.find())throw new IOException(text.isEmpty()?"allocatePage failed":text.replaceFirst("^ERROR:?\\s*",""));
         return Long.parseUnsignedLong(m.group(1));
     }
+    static long[] allocateRegion(Context context,String pid,String token,long size,long near) throws IOException {
+        if(!pid.matches("[0-9]+")||!token.matches("[0-9]+"))throw new IOException("Invalid target identity");
+        if(size<1||size>64L*1024*1024)throw new IOException("Allocation size must be 1 byte to 64 MiB");
+        File dir=new File(context.getApplicationInfo().nativeLibraryDir);String controller=new File(dir,"libretroshark_speed_control.so").getAbsolutePath(),controller32=installCompat(context,"libretroshark_speed_control.so",true);
+        Process p=RootBridge.nativeCommand(controller,"allocate-bytes",pid,token,"7",Long.toUnsignedString(near),Long.toString(size),controller32);
+        String text=new String(RootBridge.readStdout(p,8192,15,"Auto Assembler allocation"),StandardCharsets.UTF_8).trim();
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("PAGE ([0-9]+) ([0-9]+)").matcher(text);
+        if(!m.find())throw new IOException(text.isEmpty()?"Remote allocation failed":text.replaceFirst("^ERROR:?\\s*",""));
+        return new long[]{Long.parseUnsignedLong(m.group(1)),Long.parseLong(m.group(2))};
+    }
+    static void deallocateRegion(Context context,String pid,String token,long address,long size) throws IOException {
+        if(!pid.matches("[0-9]+")||!token.matches("[0-9]+")||address==0||size<1||size>64L*1024*1024)throw new IOException("Invalid remote allocation identity or range");
+        File dir=new File(context.getApplicationInfo().nativeLibraryDir);String controller=new File(dir,"libretroshark_speed_control.so").getAbsolutePath(),controller32=installCompat(context,"libretroshark_speed_control.so",true);
+        Process p=RootBridge.nativeCommand(controller,"deallocate",pid,token,Long.toUnsignedString(address),Long.toString(size),controller32);
+        String text=new String(RootBridge.readStdout(p,8192,15,"Auto Assembler deallocation"),StandardCharsets.UTF_8).trim();
+        if(!text.equals("FREED"))throw new IOException(text.isEmpty()?"Remote deallocation failed":text.replaceFirst("^ERROR:?\\s*",""));
+    }
     State state(){return state;}
     void listen(Listener listener){this.listener=listener;if(listener!=null)listener.changed(state);}
     private void publish(State next){state=next;main.post(()->{Listener current=listener;if(!closed&&current!=null)current.changed(next);});}

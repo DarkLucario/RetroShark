@@ -40,6 +40,9 @@ final class LiveWorkspace extends WorkspaceWindow {
     private final HashMap<Long, Button> liveButtons = new HashMap<>();
     private boolean aligned = true, signed = false, autoPause, autoPauseScan, writableData = true, gameData = true;
     private String pid, token, helper, appName, baseAppName;
+    private final LinkedHashMap<String,AaAllocation> aaAllocations=new LinkedHashMap<>();
+    private static final class AaAllocation {final String name,owner,pid,token;final long address,size;AaAllocation(String n,String o,String p,String t,long a,long s){name=n;owner=o;pid=p;token=t;address=a;size=s;}}
+    private static final class AaRequest {final long size,near;AaRequest(long s,long n){size=s;near=n;}}
     private EmulatorTools.GameId detectedGame;private String detectedGameFor="";
     /** The detected game only while it belongs to the attached process, so a previous target's console never leaks into this one. */
     /** Byte order for this process: the detected game's console, else its emulator core (Genesis/Saturn), else little endian. */
@@ -69,6 +72,11 @@ final class LiveWorkspace extends WorkspaceWindow {
     private TextView analysisOutput;
     private String analysisText="Read memory first, then choose a read-only analysis.";
     private String yaraRules="rule sample_signature {\n strings:\n  $magic = { 7F 45 4C 46 }\n condition:\n  any of them\n}";
+    private static final int MAX_ANALYSIS_RANGE=1024*1024;
+    private static final int MAX_ANALYSIS_SNAPSHOTS=10,MAX_ANALYSIS_SNAPSHOT_NAME=48;
+    private static final class AnalysisSnapshot {final String name,key;final long base;final byte[] bytes;AnalysisSnapshot(String n,String k,long b,byte[] v){name=n;key=k;base=b;bytes=v;}}
+    private final LinkedHashMap<String,AnalysisSnapshot> analysisSnapshots=new LinkedHashMap<>();
+    private String selectedAnalysisSnapshot;
     private byte[] analysisBaseline;
     private long analysisBaselineBase=-1;
     private int analysisBaselineLength;
@@ -76,6 +84,7 @@ final class LiveWorkspace extends WorkspaceWindow {
     private int analysisLength=512;
     private long firstLimit;
     private long searchFrom,searchTo;
+    private String moduleScopeName="";
     private int memorySelected, memoryKind;private boolean memoryFocusPending, skipNextBuildMemoryRead;
     private byte[] memoryBytes;
     // MB-06..MB-08: readable mask, pointer classes, cached region map, display format, wildcard filter and decoded code rows.
@@ -130,6 +139,12 @@ final class LiveWorkspace extends WorkspaceWindow {
     }
     static { System.loadLibrary("retroshark"); }
     private static native String disassembleLivePage(byte[] bytes,int architecture,long address);
+    private static native byte[] assembleLiveInstruction(int architecture,long address,String text);
+    private static native String dissectLiveCode(byte[] bytes,int architecture,long address);
+    private static native String scanBitfieldLive(byte[] bytes,long address,String pattern);
+    private static native String dissectSymbolsLive(byte[] bytes,long address);
+    private static native String inspectGraphicsLive(String maps,byte[] bytes,long address);
+    private static native String compileAutoAssemblerLive(int architecture,long defaultAddr,String script);
     private interface Sender { void send(OutputStream stream) throws Exception; }
     private interface Work { Runnable run(int request) throws Exception; }
 
@@ -172,6 +187,7 @@ final class LiveWorkspace extends WorkspaceWindow {
         saved = new LiveSavedList(this, pid, token);
         try { saved.load(); } catch (Exception e) { message = e.getMessage(); }
         loadSession();
+        loadAnalysisBaseline();
         buildWorkspace();checkpoint();
         worker.submit(()->{
             // Game-ID detection doubles as the liveness check; only if it fails is a plain maps read
@@ -207,7 +223,7 @@ final class LiveWorkspace extends WorkspaceWindow {
                 .put("architecture",getIntent().getStringExtra("architecture")).put("rss",getIntent().getLongExtra("rss",0))
                 .put("display",getIntent().getIntExtra(LiveOverlayService.DISPLAY_ID,0)).put("query",queryText).put("type",typeIndex).put("page",page).put("selected",selected)
                 .put("encryptedSeed",encryptedSeed).put("completedQuery",completedQuery).put("comparison",comparison).put("bigEndian",byteOrder==LiveValue.BIG).put("byteOrder",byteOrder).put("encrypted",encrypted).put("xorKey",xorKey).put("limit",firstLimit).put("limited",partialSession)
-                .put("from",Long.toUnsignedString(searchFrom)).put("to",Long.toUnsignedString(searchTo)).put("elapsed",lastScanMillis);
+                .put("from",Long.toUnsignedString(searchFrom)).put("to",Long.toUnsignedString(searchTo)).put("module",moduleScopeName).put("elapsed",lastScanMillis);
             File binary=new File(getFilesDir(),"live-session.dsw");
             if(results!=null&&results!=persistedResults){
                 // The dataset is already committed and indexed on disk; checkpoint only its identity.
@@ -227,7 +243,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             if(!pid.equals(data.getString("pid"))||!token.equals(data.getString("token")))return;
             queryText=data.optString("query","");typeIndex=Math.max(0,Math.min(14,data.optInt("type",0)));page=Math.max(0,data.optLong("page",0));
             comparison=Math.max(0,Math.min(14,data.optInt("comparison",0)));byteOrder=data.has("byteOrder")?LiveValue.order(data.optInt("byteOrder",0)):data.optBoolean("bigEndian",false)?LiveValue.BIG:LiveValue.LITTLE;encrypted=data.optBoolean("encrypted",false);xorKey=data.optString("xorKey","");encryptedSeed=data.optString("encryptedSeed","");completedQuery=data.optString("completedQuery",queryText);
-            firstLimit=data.optLong("limit",0);partialSession=data.optBoolean("limited",false);searchFrom=Long.parseUnsignedLong(data.optString("from","0"));searchTo=Long.parseUnsignedLong(data.optString("to","0"));lastScanMillis=data.optLong("elapsed",0);
+            firstLimit=data.optLong("limit",0);partialSession=data.optBoolean("limited",false);searchFrom=Long.parseUnsignedLong(data.optString("from","0"));searchTo=Long.parseUnsignedLong(data.optString("to","0"));moduleScopeName=data.optString("module","");lastScanMillis=data.optLong("elapsed",0);
             File binary=new File(getFilesDir(),"live-session.dsw");
             if(data.optBoolean("results",false)) {
                 String store=data.optString("store","");
@@ -237,6 +253,24 @@ final class LiveWorkspace extends WorkspaceWindow {
             }
         }catch(Exception ignored){}
     }
+    private String analysisSnapshotPrefix(){return "analysis-snapshot-"+pid+"-"+token+"-";}
+    private File analysisBaselineFile(){return new File(getFilesDir(),"analysis-baseline-"+pid+"-"+token+".bin");}
+    private void saveAnalysisBaseline(String name,byte[] bytes,long base){
+        if(name==null||name.trim().isEmpty()||name.matches(".*[\\p{Cntrl}].*"))throw new IllegalArgumentException("Snapshot names must be 1–48 printable characters.");byte[] label=name.getBytes(StandardCharsets.UTF_8);if(label.length>MAX_ANALYSIS_SNAPSHOT_NAME)throw new IllegalArgumentException("Snapshot names must be 1–48 UTF-8 bytes.");
+        if(bytes==null||bytes.length<1||bytes.length>MAX_ANALYSIS_RANGE)throw new IllegalArgumentException("Snapshot range must be 1–1048576 bytes.");
+        if(!analysisSnapshots.containsKey(name)&&analysisSnapshots.size()>=MAX_ANALYSIS_SNAPSHOTS)throw new IllegalStateException("At most 10 named snapshots are kept per process instance.");
+        final String key;
+        try{key=AnalysisSnapshotStore.saveAtomic(getFilesDir(),analysisSnapshotPrefix(),name,base,bytes,MAX_ANALYSIS_RANGE,MAX_ANALYSIS_SNAPSHOT_NAME);}
+        catch(IOException error){throw new IllegalStateException("Could not save analysis snapshot atomically: "+error.getMessage(),error);}
+        AnalysisSnapshot prior=analysisSnapshots.put(name,new AnalysisSnapshot(name,key,base,bytes.clone()));if(prior!=null){if(prior.key.equals("legacy"))analysisBaselineFile().delete();else new File(getFilesDir(),prior.key).delete();}
+        selectedAnalysisSnapshot=name;analysisBaseline=bytes.clone();analysisBaselineBase=base;analysisBaselineLength=bytes.length;
+    }
+    private void loadAnalysisBaseline(){
+        List<AnalysisSnapshotStore.Entry> loaded=AnalysisSnapshotStore.load(getFilesDir(),analysisSnapshotPrefix(),analysisBaselineFile(),MAX_ANALYSIS_SNAPSHOTS,MAX_ANALYSIS_RANGE,MAX_ANALYSIS_SNAPSHOT_NAME);
+        for(AnalysisSnapshotStore.Entry entry:loaded)analysisSnapshots.put(entry.name,new AnalysisSnapshot(entry.name,entry.key,entry.base,entry.bytes));
+        if(!analysisSnapshots.isEmpty()){AnalysisSnapshot snapshot=new ArrayList<>(analysisSnapshots.values()).get(analysisSnapshots.size()-1);activateAnalysisSnapshot(snapshot);analysisText="Restored "+analysisSnapshots.size()+" read-only named snapshot(s) for this PID/start token. Selected: "+snapshot.name+". Choose Compare Baseline to reread memory.";}
+    }
+    private void activateAnalysisSnapshot(AnalysisSnapshot snapshot){selectedAnalysisSnapshot=snapshot.name;analysisBaseline=snapshot.bytes.clone();analysisBaselineBase=snapshot.base;analysisBaselineLength=snapshot.bytes.length;analysisBase=snapshot.base;analysisLength=snapshot.bytes.length;}
     private LinearLayout column() {
         LinearLayout view = new LinearLayout(this); view.setOrientation(LinearLayout.VERTICAL); return view;
     }
@@ -777,6 +811,11 @@ final class LiveWorkspace extends WorkspaceWindow {
         row.addView(label,new LinearLayout.LayoutParams(dp(44)+dp(44)+dp(6),dp(36)));
         return row;
     }
+    private int fastAlignStride = 0;
+    private String fastLastDigits = "";
+    private String protFlags = "";
+    private final ArrayList<PointerScanner.Chain> lastPointerChains = new ArrayList<>();
+
     private void searchDialog(){
         if(busy)return;
         LinearLayout form=column();
@@ -852,13 +891,21 @@ final class LiveWorkspace extends WorkspaceWindow {
         LinearLayout limitRow=line();TextView limitLabel=text("Only The First N Results:",13);limitLabel.setGravity(Gravity.CENTER);limitRow.addView(limitLabel,new LinearLayout.LayoutParams(dp(176),dp(44)));
         EditText maximum=field("All",firstLimit==0?"":Long.toString(firstLimit));maximum.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);maximum.setShowSoftInputOnFocus(false);limitRow.addView(maximum,new LinearLayout.LayoutParams(0,dp(44),1));form.addView(limitRow);
         Button scope=button("In All Memory",()->{});form.addView(scope,new LinearLayout.LayoutParams(-1,dp(44)));
-        final boolean[] chosen={writableData,gameData};final long[] bounds={searchFrom,searchTo};final int[] regions={regionMask};
-        scope.setText(searchTo!=0?"Selected Address Range":regionMask!=0?"Regions: "+MemoryRegions.labels(regionMask):writableData?"Writable Memory":"In All Memory");
-        scope.setOnClickListener(v->choices("Memory scope",new String[]{"Game data","All writable memory","All readable memory","Address range","Emulator RAM candidates","Memory Regions"},which->{
-            if(which<3){regions[0]=which==0?MemoryRegions.GAME:0;chosen[0]=which==1;chosen[1]=false;bounds[0]=bounds[1]=0;scope.setText(which==0?"Regions: "+MemoryRegions.labels(regions[0]):which==1?"Writable Memory":"In All Memory");}
-            else if(which==3)rangeDialog(bounds,scope);
-            else if(which==4)emulatorDialog((start,end)->{bounds[0]=start;bounds[1]=end;scope.setText("Selected RAM candidate");});
-            else regionDialog(regions[0],mask->{regions[0]=mask;chosen[0]=chosen[1]=false;scope.setText("Regions: "+MemoryRegions.labels(mask));});
+        LinearLayout fastRow=line();
+        final int[] fastAlignment={fastAlignStride};final String[] fastDigits={fastLastDigits},protection={protFlags};
+        Button fastBtn=button(fastScanLabel(fastAlignment[0],fastDigits[0]),()->{});
+        Button protBtn=button(protectionLabel(protection[0]),()->{});
+        fastBtn.setOnClickListener(v->choices("Fast Scan Mode",new String[]{"No fast scan","Align by 1 byte","Align by 2 bytes","Align by 4 bytes","Align by 8 bytes","Align by 16 bytes","Custom alignment…","Match last hex digits…"},w->{int[] vals={0,1,2,4,8,16};if(w<6){fastAlignment[0]=vals[w];fastDigits[0]="";fastBtn.setText(fastScanLabel(fastAlignment[0],fastDigits[0]));}else if(w==6)editFastAlignment(fastBtn,fastAlignment,fastDigits);else editFastLastDigits(fastBtn,fastAlignment,fastDigits);}));
+        protBtn.setOnClickListener(v->{String[] states={"Any","Required","Excluded"},values={"","w","W"},exec={"","x","X"},cow={"","c","C"};ArrayList<String> labels=new ArrayList<>(),codes=new ArrayList<>();for(int a=0;a<3;a++)for(int b=0;b<3;b++)for(int c=0;c<3;c++){labels.add("Writable: "+states[a]+" · Executable: "+states[b]+" · Copy-on-write: "+states[c]);codes.add(values[a]+exec[b]+cow[c]);}choices("Memory Protection Flags",labels.toArray(new String[0]),i->{protection[0]=codes.get(i);protBtn.setText(protectionLabel(protection[0]));});});
+        fastRow.addView(fastBtn,formCell(1));fastRow.addView(protBtn,formCell(1));form.addView(fastRow);
+        final boolean[] chosen={writableData,gameData};final long[] bounds={searchFrom,searchTo};final int[] regions={regionMask};final String[] moduleChoice={moduleScopeName};
+        scope.setText(ModuleScanScope.label(moduleScopeName,bounds,regionMask!=0?"Regions: "+MemoryRegions.labels(regionMask):writableData?"Writable Memory":"In All Memory"));
+        scope.setOnClickListener(v->choices("Memory scope",new String[]{"Game data","All writable memory","All readable memory","Address range","Emulator RAM candidates","Memory Regions","Module mappings"},which->{
+            if(which<3){moduleChoice[0]="";regions[0]=which==0?MemoryRegions.GAME:0;chosen[0]=which==1;chosen[1]=false;bounds[0]=bounds[1]=0;scope.setText(which==0?"Regions: "+MemoryRegions.labels(regions[0]):which==1?"Writable Memory":"In All Memory");}
+            else if(which==3){rangeDialog(bounds,scope,moduleChoice);}
+            else if(which==4){moduleChoice[0]="";emulatorDialog((start,end)->{bounds[0]=start;bounds[1]=end;scope.setText("Selected RAM candidate");});}
+            else if(which==5){moduleChoice[0]="";regionDialog(regions[0],mask->{regions[0]=mask;chosen[0]=chosen[1]=false;scope.setText("Regions: "+MemoryRegions.labels(mask));});}
+            else selectModuleScope(scope,chosen,bounds,regions,moduleChoice);
         }));
         LinearLayout title=valueTitle("Enter Search Value",()->history(value));
         Button newSearch=appendValueAction(title,"New Search",72,3);
@@ -871,7 +918,8 @@ final class LiveWorkspace extends WorkspaceWindow {
             try {
                 String input=value.getText().toString();int type=selectedType[0];int mask=type==0?selectedMask[0]:0;
                 if(!SearchSyntax.text(input)&&type<8&&!input.contains(";")){int suffix=NumericFields.typeSuffix(input);if(suffix>=0){type=suffix;mask=0;input=input.substring(0,input.length()-1).trim();}}
-                input=operation[0]>=4&&operation[0]<=8?"0":SearchSyntax.normalize(input,type);
+                boolean textBaseline=type>=8&&(SearchSyntax.text(input)||input.trim().equals("?"));
+                input=operation[0]>=4&&operation[0]<=8&&!textBaseline?"0":SearchSyntax.normalize(input,type);
                 String rawKey=key.getText().toString().trim();
                 if(encoded.isChecked()&&!rawKey.isEmpty()){java.math.BigInteger k=new java.math.BigInteger(rawKey);if(k.signum()<0||k.bitLength()>64)throw new IllegalArgumentException("Enter an unsigned64-bit known XOR key.");}
                 long limit=maximum.getText().toString().trim().isEmpty()?0:Long.parseLong(maximum.getText().toString().trim());
@@ -880,10 +928,10 @@ final class LiveWorkspace extends WorkspaceWindow {
                 if(refine&&operation[0]==8)throw new IllegalArgumentException("Unknown starts a new baseline. Choose a refinement comparison.");
                 // A New Search always takes the detected game's byte order, even when older results used another one.
                 if(!refine)endian[0]=gameOrder;
-                boolean changed=regionMask!=regions[0]||byteOrder!=endian[0]||encrypted!=encoded.isChecked()||!Objects.equals(xorKey,rawKey)||searchFrom!=bounds[0]||searchTo!=bounds[1]||writableData!=chosen[0]||gameData!=chosen[1]||typeIndex!=type||typeMask!=mask;
+                boolean changed=regionMask!=regions[0]||!Objects.equals(moduleScopeName,moduleChoice[0])||fastAlignment[0]!=fastAlignStride||!Objects.equals(fastDigits[0],fastLastDigits)||!Objects.equals(protection[0],protFlags)||byteOrder!=endian[0]||encrypted!=encoded.isChecked()||!Objects.equals(xorKey,rawKey)||searchFrom!=bounds[0]||searchTo!=bounds[1]||writableData!=chosen[0]||gameData!=chosen[1]||typeIndex!=type||typeMask!=mask;
                 if(refine&&(results==null||changed))throw new IllegalArgumentException("Use New Search after changing type, byte order, encoding or memory scope.");
                 queryText=input;typeIndex=type;typeMask=mask;byteOrder=endian[0];comparison=operation[0];encrypted=encoded.isChecked();xorKey=rawKey;firstLimit=limit;
-                regionMask=regions[0];getSharedPreferences("live-workspace",0).edit().putInt("regionMask",regionMask).apply();writableData=chosen[0];gameData=chosen[1];searchFrom=bounds[0];searchTo=bounds[1];
+                regionMask=regions[0];getSharedPreferences("live-workspace",0).edit().putInt("regionMask",regionMask).apply();writableData=chosen[0];gameData=chosen[1];searchFrom=bounds[0];searchTo=bounds[1];moduleScopeName=moduleChoice[0];fastAlignStride=fastAlignment[0];fastLastDigits=fastDigits[0];protFlags=protection[0];
                 if(changed&&!refine){setResults(null);checked.clear();selected=-1;}
                 dialog.dismiss();tab=SEARCH;buildContent();scan(refine);
             }catch(Exception e){Toast.makeText(this,e.getMessage()==null?"Invalid input.":e.getMessage(),Toast.LENGTH_LONG).show();}
@@ -898,15 +946,26 @@ final class LiveWorkspace extends WorkspaceWindow {
     private void regionDialog(int current,java.util.function.IntConsumer apply){task("Reading process regions...",false,request->{String catalog=new String(execute("regions","0","0",null,request),StandardCharsets.UTF_8);long[] sizes=MemoryRegions.sizes(catalog);return ()->{boolean[] chosen=new boolean[15];String[] labels=new String[15];for(int i=0;i<15;i++){chosen[i]=MemoryRegions.selected(current==0?MemoryRegions.GAME:current,i);labels[i]=MemoryRegions.SHORT[i]+": "+MemoryRegions.NAMES[i]+" · "+String.format(Locale.ROOT,"%.2f MiB",sizes[i]/1048576.0);}
         UiToggleButton[] toggles=new UiToggleButton[chosen.length];
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Process Memory Regions").setView(toggleList(labels,chosen,toggles)).setNeutralButton("All Readable",null).setNegativeButton("Cancel",null).setPositiveButton("Apply",null).create();showDialog(dialog);dialog.getButton(-3).setOnClickListener(v->{for(UiToggleButton toggle:toggles)toggle.setChecked(true);});dialog.getButton(-1).setOnClickListener(v->{int mask=0;for(int i=0;i<15;i++)if(chosen[i])mask|=MemoryRegions.FLAGS[i];if(mask==0){Toast.makeText(this,"Select at least one region.",Toast.LENGTH_SHORT).show();return;}apply.accept(mask);dialog.dismiss();});};});}
-    private void rangeDialog(long[] bounds,Button label){
+    private void editFastAlignment(Button button,int[] alignment,String[] digits){EditText input=field("Address alignment divisor (1–4096)",alignment[0]>0?Integer.toString(alignment[0]):"4");LinearLayout form=column();form.addView(input,new LinearLayout.LayoutParams(-1,dp(44)));AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Custom Fast Scan Alignment").setView(keyboardForm(form,input,new EditText[]{input})).setNegativeButton("Cancel",null).setPositiveButton("Apply",null).create();showDialog(dialog);Runnable apply=()->{try{int value=Integer.parseInt(input.getText().toString().trim());if(value<1||value>4096)throw new NumberFormatException();alignment[0]=value;digits[0]="";button.setText(fastScanLabel(alignment[0],digits[0]));dialog.dismiss();}catch(NumberFormatException e){Toast.makeText(this,"Alignment must be a decimal divisor from 1 to 4096.",Toast.LENGTH_LONG).show();}};dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->apply.run());modalKeys(dialog,apply);input.requestFocus();input.selectAll();}
+    private void editFastLastDigits(Button button,int[] alignment,String[] digits){EditText input=field("Hex address suffix (1–16 digits)",digits[0]);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(16)});LinearLayout form=column();form.addView(input,new LinearLayout.LayoutParams(-1,dp(44)));AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Fast Scan: Last Hex Digits").setView(keyboardForm(form,input,new EditText[]{input})).setNegativeButton("Cancel",null).setPositiveButton("Apply",null).create();showDialog(dialog);Runnable apply=()->{String value=input.getText().toString().trim();if(!value.matches("(?i)[0-9a-f]{1,16}")){Toast.makeText(this,"Enter 1 to 16 hexadecimal suffix digits.",Toast.LENGTH_LONG).show();return;}digits[0]=value.toLowerCase(Locale.ROOT);alignment[0]=0;button.setText(fastScanLabel(alignment[0],digits[0]));dialog.dismiss();};dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->apply.run());modalKeys(dialog,apply);input.requestFocus();input.selectAll();}
+    private static String fastScanLabel(int alignment,String digits){return !digits.isEmpty()?"Fast: …"+digits:alignment==0?"Fast: Off":String.format(Locale.ROOT,"Fast: %d-byte align",alignment);}
+    private static String protectionLabel(String flags){if(flags.isEmpty())return "Prot: Any";StringBuilder s=new StringBuilder("Prot:");for(char c:flags.toCharArray()){if(c=='w')s.append(" W+");else if(c=='W')s.append(" W-");else if(c=='x')s.append(" X+");else if(c=='X')s.append(" X-");else if(c=='c')s.append(" CoW+");else if(c=='C'||c=='s')s.append(" CoW-");}return s.toString();}
+    private void rangeDialog(long[] bounds,Button label,String[] moduleChoice){
         LinearLayout form=column();EditText from=field("Start address (hex)",bounds[0]==0?"":Long.toHexString(bounds[0])),to=field("End address, exclusive (hex)",bounds[1]==0?"":Long.toHexString(bounds[1]));
         form.addView(from);form.addView(to);
         AlertDialog d=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Address range")
             .setView(keyboardForm(form,from,new EditText[]{from,to})).setNegativeButton("Cancel",null).setPositiveButton("Use range",null).create();
         showDialog(d);d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try{long a=Long.parseUnsignedLong(from.getText().toString().trim().replaceFirst("(?i)^0x",""),16),b=Long.parseUnsignedLong(to.getText().toString().trim().replaceFirst("(?i)^0x",""),16);
-                if(Long.compareUnsigned(b,a)<=0)throw new IllegalArgumentException("End must follow start.");bounds[0]=a;bounds[1]=b;label.setText("Selected address range");d.dismiss();
+                if(Long.compareUnsigned(b,a)<=0)throw new IllegalArgumentException("End must follow start.");bounds[0]=a;bounds[1]=b;label.setText(ModuleScanScope.label(moduleChoice[0],bounds,"In All Memory"));d.dismiss();
             }catch(Exception e){Toast.makeText(this,"Enter a valid hex address range.",Toast.LENGTH_LONG).show();}
+        });
+    }
+    private void selectModuleScope(Button scope,boolean[] chosen,long[] bounds,int[] regions,String[] moduleChoice){
+        task("Loading mapped modules…",false,request->{MemoryView.Map map=MemoryView.Map.parse(new String(execute("regions","0","0",null,request),StandardCharsets.UTF_8));LinkedHashMap<String,long[]> modules=new LinkedHashMap<>();
+            for(MemoryView.Region r:map.regions){String name=r.name;if(name.isEmpty()||name.startsWith("[")||name.startsWith("/dev/")||name.startsWith("/memfd:")||name.startsWith("/dmabuf"))continue;long[] info=modules.get(name);if(info==null&&modules.size()>=256)continue;modules.put(name,ModuleScanScope.observeMapping(info,r.start,r.end,r.readable()));}
+            ArrayList<String> names=new ArrayList<>();for(Map.Entry<String,long[]> module:modules.entrySet())if(ModuleScanScope.hasReadableMappings(module.getValue()))names.add(module.getKey());if(names.isEmpty())throw new IOException("No readable file-backed module mappings were found.");String[] labels=new String[names.size()];for(int i=0;i<labels.length;i++){long[] x=modules.get(names.get(i));labels[i]=names.get(i)+" · "+String.format(Locale.ROOT,"%.2f MiB",x[3]/1048576.0)+" · "+x[2]+" readable mapping(s)";}
+            return()->choices("Module Mappings",labels,index->{long[] info=modules.get(names.get(index));ModuleScanScope.selectModule(moduleChoice,bounds,names.get(index),info[0],info[1]);regions[0]=0;chosen[0]=chosen[1]=false;scope.setText(ModuleScanScope.label(moduleChoice[0],bounds,"In All Memory"));});
         });
     }
     private interface AddressRange {void use(long start,long end);}
@@ -1194,7 +1253,19 @@ final class LiveWorkspace extends WorkspaceWindow {
     }
 
     private void buildSaved(){resultHeadings(true);count=null;listArea();if(rows!=null)rows.setPadding(dp(8),0,dp(8),0);LinearLayout actions=line();String[] labels={"Save Profile","Load Profile","Convert to Cheat","Convert to File"};Runnable[] calls={this::createSaveProfile,()->chooseSaveProfile(false),this::convertSavedToCheat,()->chooseSaveProfile(true)};for(int i=0;i<labels.length;i++){Button action=button(labels[i],calls[i]);actions.addView(action,weight());}attachBottomBar(actions);renderSaved();}
-    private String savedValue(LiveSavedList.Entry entry){return entry.available?LiveValue.display(entry.value,entry.kind,entry.address,signed,entry.byteOrder,entry.xorKey):"Unavailable";}
+    private String savedValue(LiveSavedList.Entry entry){
+        if(!entry.available)return "Unavailable";
+        String raw=LiveValue.display(entry.value,entry.kind,entry.address,entry.signed,entry.byteOrder,entry.xorKey);
+        if(!entry.displayValueAsItem||entry.dropdownSpec.isEmpty())return raw;
+        for(SavedDropdownOption option:savedDropdownOptions(entry))try{byte[] value=LiveValue.encode(option.value,entry.kind,entry.address,entry.byteOrder,entry.xorKey);if(Arrays.equals(value,entry.value))return option.label;}catch(RuntimeException ignored){}
+        return raw;
+    }
+    private static final class SavedDropdownOption {final String value,label;SavedDropdownOption(String v,String l){value=v;label=l;}}
+    private ArrayList<SavedDropdownOption> savedDropdownOptions(LiveSavedList.Entry entry){
+        ArrayList<SavedDropdownOption> out=new ArrayList<>();
+        for(String raw:entry.dropdownSpec.split("[;\\r\\n]+")){String option=raw.trim();if(option.isEmpty())continue;int sep=option.indexOf(':');String value,label;if(sep<0){value=option;label=option;}else if(entry.dropdownDescriptionOnly){label=option.substring(0,sep).trim();value=option.substring(sep+1).trim();}else{value=option.substring(0,sep).trim();label=option.substring(sep+1).trim();}if(!value.isEmpty())out.add(new SavedDropdownOption(value,label.isEmpty()?value:label));}
+        return out;
+    }
     private void renderSaved(){
         if(tab!=SAVED||rows==null)return;clearRows();updateInformation();showHeadings(!saved.entries.isEmpty());
         if(saved.entries.isEmpty()){emptyActions(new String[]{"New Profile","Load Profile"},new String[]{UiIcons.NEW_FILE,UiIcons.FOLDER},new Runnable[]{this::createSaveProfile,()->chooseSaveProfile(false)});updateButtons();return;}
@@ -1223,8 +1294,9 @@ final class LiveWorkspace extends WorkspaceWindow {
             ResultRowButton data=new ResultRowButton(this,address(entry.address),new String[]{savedValue(entry)},new int[]{entry.kind});data.setSeparateNameAddress(true);data.setName((entry.held==null?"":"Frozen · ")+entry.name);data.setContentDescription(savedLabel(entry));controls.add(data);liveButtons.put((long)(i),data);UiStyle.select(data,checkedSaved.get(i));
             data.setTextSize(13);
             data.setColumns(columns[0],columns[1],columns[2]);
-            data.setOnClickListener(v->{selectedSaved=index;ArrayList<Edit> edits=new ArrayList<>();edits.add(new Edit(entry.address,entry.kind,entry.value,entry.value,entry.byteOrder,entry.xorKey));task("Reading saved value…",false,request->{byte[] bytes=execute("read",Long.toUnsignedString(entry.address),Integer.toString(entry.value.length),null,request);if(bytes.length!=entry.value.length)throw new IOException("Incomplete saved value.");byte[] full8=null;try{full8=execute("read",Long.toUnsignedString(entry.address),"8",null,request);}catch(Exception ignored){}final byte[] read8=full8;return()->{edits.clear();edits.add(new Edit(entry.address,entry.kind,bytes,bytes,entry.byteOrder,entry.xorKey));ArrayList<Edit> alts=new ArrayList<>();alts.add(edits.get(0));if(read8!=null){for(int k=0;k<LiveValue.WIDTHS.length;k++)if(k!=entry.kind&&LiveValue.WIDTHS[k]<=read8.length){byte[] sub=Arrays.copyOf(read8,LiveValue.WIDTHS[k]);alts.add(new Edit(entry.address,k,sub,sub,entry.byteOrder,entry.xorKey));}}editDialog(edits,alts);};});});
+            data.setOnClickListener(v->{selectedSaved=index;if(entry.dropdownReadOnly){chooseSavedDropdown(entry);return;}ArrayList<Edit> edits=new ArrayList<>();edits.add(new Edit(entry.address,entry.kind,entry.value,entry.value,entry.byteOrder,entry.xorKey));task("Reading saved value…",false,request->{long at=resolveEntryAddress(entry,request);byte[] bytes=execute("read",Long.toUnsignedString(at),Integer.toString(entry.value.length),null,request);if(bytes.length!=entry.value.length)throw new IOException("Incomplete saved value.");byte[] full8=null;try{full8=execute("read",Long.toUnsignedString(at),"8",null,request);}catch(Exception ignored){}final byte[] read8=full8;return()->{edits.clear();edits.add(new Edit(at,entry.kind,bytes,bytes,entry.byteOrder,entry.xorKey));ArrayList<Edit> alts=new ArrayList<>();alts.add(edits.get(0));if(read8!=null){for(int k=0;k<LiveValue.WIDTHS.length;k++)if(k!=entry.kind&&LiveValue.WIDTHS[k]<=read8.length){byte[] sub=Arrays.copyOf(read8,LiveValue.WIDTHS[k]);alts.add(new Edit(at,k,sub,sub,entry.byteOrder,entry.xorKey));}}editDialog(edits,alts);};});});
             View.OnFocusChangeListener previous=data.getOnFocusChangeListener();data.setOnFocusChangeListener((v,on)->{if(on)selectedSaved=index;if(previous!=null)previous.onFocusChange(v,on);});data.setOnLongClickListener(v->{selectedSaved=index;rowMenu();return true;});row.addView(data,new LinearLayout.LayoutParams(0,height,1));
+            if(!entry.dropdownSpec.isEmpty()){Button dropdown=button("▼",()->chooseSavedDropdown(entry));dropdown.setContentDescription("Choose preset for "+entry.name);LinearLayout.LayoutParams presetSize=new LinearLayout.LayoutParams(dp(46),height);presetSize.setMargins(dp(4),0,0,0);row.addView(dropdown,presetSize);}
             Button remove=iconButton(UiIcons.DELETE,"Delete saved value "+entry.name,()->{entry.held=null;saved.entries.remove(entry);checkedSaved.clear();selectedSaved=-1;savedFocusAfterRender=Math.max(0,Math.min(index,saved.entries.size()-1));persistSaved();renderSaved();});LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(dp(46),height);dp.setMargins(dp(4),0,0,0);row.addView(remove,dp);
             LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,-2);size.topMargin=dp(4);rows.addView(row,size);
         }rows.post(this::alignResultViewport);if(savedFocusAfterRender>=0){final int focusPosition=order.indexOf(savedFocusAfterRender);savedFocusAfterRender=-1;rows.post(()->{if(tab!=SAVED)return;View row=focusPosition<0?null:rows.getChildAt(focusPosition-savedPage*PAGE);if(row instanceof LinearLayout){View delete=((LinearLayout)row).getChildAt(3);delete.setFocusableInTouchMode(true);delete.requestFocus();}else if(tabs[SAVED]!=null){tabs[SAVED].requestFocus();}});}updateButtons();
@@ -1232,9 +1304,16 @@ final class LiveWorkspace extends WorkspaceWindow {
     private String savedLabel(LiveSavedList.Entry entry) {
         String title = entry.name.equals(LiveValue.TYPES[entry.kind + 1] + " " + address(entry.address)) ? "" : entry.name;
         String label = title + "   " + address(entry.address) + "   " +
-                (entry.available ? LiveValue.display(entry.value, entry.kind, entry.address, signed,entry.byteOrder,entry.xorKey) : "Unavailable") + "   " + LiveValue.TYPES[entry.kind + 1] +
+                savedValue(entry) + "   " + LiveValue.TYPES[entry.kind + 1] +
                 (entry.held == null ? "" : "   Frozen " + entry.interval + " ms");
         return label;
+    }
+    private void chooseSavedDropdown(LiveSavedList.Entry entry){
+        ArrayList<SavedDropdownOption> options=savedDropdownOptions(entry);if(options.isEmpty()){setMessage("No usable dropdown values.");return;}String[] labels=new String[options.size()];for(int i=0;i<options.size();i++)labels[i]=options.get(i).label;
+        choices("Choose "+entry.name,labels,which->applySavedDropdown(entry,options.get(which).value,options.get(which).label));
+    }
+    private void applySavedDropdown(LiveSavedList.Entry entry,String value,String label){
+        task("Applying saved preset…",false,request->{long at=resolveEntryAddress(entry,request);byte[] old=execute("read",Long.toUnsignedString(at),Integer.toString(entry.value.length),null,request);if(old.length!=entry.value.length)throw new IOException("Incomplete saved-value read.");byte[] next=LiveValue.encode(value,entry.kind,at,entry.byteOrder,entry.xorKey);execute("patch",Long.toUnsignedString(at),Integer.toString(next.length),out->{out.write(old);out.write(next);},request);byte[] check=execute("read",Long.toUnsignedString(at),Integer.toString(next.length),null,request);if(!Arrays.equals(next,check))throw new IOException("Preset write verification failed.");return()->{entry.value=next.clone();if(entry.held!=null)entry.held=next.clone();entry.available=true;persistSaved();if(tab==SAVED)renderSaved();setMessage("Set "+entry.name+" to "+label+".");};});
     }
     private ArrayList<LiveSavedList.Entry> selectedSaved() {
         ArrayList<LiveSavedList.Entry> entries = new ArrayList<>();
@@ -2122,6 +2201,8 @@ final class LiveWorkspace extends WorkspaceWindow {
             settings.addView(button("Choose Cheat Directory",()->{hideWorkspace(false);startActivity(new Intent(this,LauncherActivity.class).putExtra("files",true).putExtra("cheatLibraryAction","directory"));}));
             settings.addView(text("IMPORT, EXPORT AND SESSIONS",14));
             actionRow(settings,new String[]{"Export GG Script","Load GG List"},new Runnable[]{this::exportGgScript,this::loadGgList});
+            actionRow(settings,new String[]{"Import .CT","Export .CT"},new Runnable[]{this::importCheatTableXml,this::exportCheatTableXml});
+            actionRow(settings,new String[]{"Generate Trainer","Start ceserver (52736)"},new Runnable[]{this::generateStandaloneTrainer,this::startCeServer});
             actionRow(settings,new String[]{"Export Session","Load Session"},new Runnable[]{this::exportSession,this::importSession});
             settings.addView(text("GG Script restores results and the saved list inside GameGuardian. Load GG List reads a GameGuardian saved-list file. Sessions keep results with their types and refinement baselines plus the saved list. Loading never writes memory or starts freezes.",12));
             actionRow(settings,new String[]{"Input History","Clear Input History"},new Runnable[]{this::history,()->{getPreferences(MODE_PRIVATE).edit().remove("history").apply();setMessage("Input history cleared.");}});
@@ -2232,6 +2313,7 @@ final class LiveWorkspace extends WorkspaceWindow {
     }
 
     private static final class RootSession {
+        private static final class RejectedRequest extends IOException {RejectedRequest(String message){super(message);}}
         private static final ScheduledExecutorService DEADLINES=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"RetroShark-root-deadline");t.setDaemon(true);return t;});
         final Process process;
         final InputStream in;
@@ -2256,22 +2338,26 @@ final class LiveWorkspace extends WorkspaceWindow {
                 int len=(int)little(in,4);if(len<0||len>36*1024*1024)throw new IOException("Invalid helper response.");
                 byte[] data=new byte[len];int off=0;
                 while(off<len){int n=in.read(data,off,len-off);if(n<0)throw new EOFException();off+=n;}
-                if(status!=0)throw new IOException(new String(data,StandardCharsets.UTF_8));
+                if(status!=0)throw new RejectedRequest(new String(data,StandardCharsets.UTF_8));
                 return data;
             }catch(IOException error){if(timedOut.get())throw new java.net.SocketTimeoutException("Root memory request timed out; the workspace is available again.");throw error;}
             finally{deadline.cancel(false);}
         }
-        void close(){process.destroyForcibly();}
+        void close(){
+            try{call("dbg_break_stop_all",0,0,new byte[0]);}catch(IOException ignored){}
+            try{out.close();}catch(IOException ignored){}
+            process.destroyForcibly();
+        }
     }
     private final Object rootSessionLock=new Object();
     private RootSession rootSession;
     private void closeRootSession(){synchronized(rootSessionLock){if(rootSession!=null){rootSession.close();rootSession=null;}}}
     private byte[] execute(String operation,String address,String length,Sender sender,int request)throws Exception{
-        if(!operation.matches("[a-z]+") || !address.matches("[a-z0-9]+") || !length.matches("[-+0-9.eE:]+"))
+        if(!operation.matches("[a-z_]+") || !address.matches("[a-z0-9]+") || !length.matches("[-+0-9.eE:]+"))
             throw new IOException("Invalid memory request.");
-        if(operation.equals("read")||operation.equals("hold")||operation.equals("patch")||operation.equals("regions")||operation.equals("maps")){
-            long a=operation.equals("regions")||operation.equals("maps")?0:Long.parseUnsignedLong(address);
-            long l=operation.equals("regions")||operation.equals("maps")?0:Long.parseUnsignedLong(length);
+        if(operation.equals("read")||operation.equals("hold")||operation.equals("patch")||operation.equals("regions")||operation.equals("maps")||operation.equals("dbg_break_start")||operation.equals("dbg_break_stop")||operation.equals("dbg_break_status")||operation.equals("dbg_break_stop_all")){
+            long a=operation.equals("regions")||operation.equals("maps")||operation.equals("dbg_break_status")||operation.equals("dbg_break_stop_all")?0:Long.parseUnsignedLong(address);
+            long l=operation.equals("regions")||operation.equals("maps")||operation.startsWith("dbg_break_")?0:Long.parseUnsignedLong(length);
             byte[] payload=new byte[0];
             if(sender!=null){ByteArrayOutputStream bos=new ByteArrayOutputStream();sender.send(bos);payload=bos.toByteArray();}
             synchronized(rootSessionLock){
@@ -2281,6 +2367,7 @@ final class LiveWorkspace extends WorkspaceWindow {
                         if(rootSession==null)rootSession=new RootSession(helper,pid,token);
                         return rootSession.call(operation,a,l,payload);
                     }catch(IOException err){
+                        if(err instanceof RootSession.RejectedRequest)throw err;
                         closeRootSession();
                         String msg=err.getMessage()==null?"":err.getMessage().toLowerCase(Locale.ROOT);
                         if(attempt==1||msg.contains("restarted")||msg.contains("readback")||msg.contains("changed")||msg.contains("invalid")||msg.contains("canceled")||msg.contains("timed out")||msg.contains("timeout"))throw err;
@@ -2309,7 +2396,7 @@ final class LiveWorkspace extends WorkspaceWindow {
         }finally{deadline.cancel(false);timer.shutdownNow();process.destroy();if(running==process)running=null;}
     }
     private Results executeNumeric(String operation,String mode,String value,Sender sender,int request)throws Exception{
-        if(!operation.matches("scanstream|refinestream|advancedstream|advancedrefine")||!mode.matches("[a-z0-9]+")||!value.matches("[-+0-9.eE:~@Xhr]+"))throw new IOException("Invalid numeric request");
+        if(!operation.matches("scanstream|refinestream|advancedstream|advancedrefine")||!mode.matches("[a-zA-Z0-9]+")||!value.matches("[-+0-9.eE:~@Xhr]+"))throw new IOException("Invalid numeric request");
         Process process=RootBridge.helper(helper,operation,pid,token,mode,value);running=process;
         java.util.concurrent.atomic.AtomicReference<Exception> sendError=new java.util.concurrent.atomic.AtomicReference<>();
         ByteArrayOutputStream errors=new ByteArrayOutputStream();
@@ -2386,6 +2473,10 @@ final class LiveWorkspace extends WorkspaceWindow {
         if(searchTo!=0)mode+="r"+Long.toHexString(searchFrom)+"x"+Long.toHexString(searchTo);
         if(regionMask!=0)mode+="m"+Integer.toHexString(regionMask);
         if(refine)mode+="t"+Integer.toHexString(previous.types);else{if(typeIndex==0&&typeMask>0&&typeMask<127)mode+="t"+Integer.toHexString(typeMask);searchSkip=skipMemory();mode+="k"+searchSkip;}
+        if(!moduleScopeName.isEmpty())mode+="n"+hexOption(moduleScopeName);
+        if(!fastLastDigits.isEmpty())mode+="q"+fastLastDigits;
+        if(fastAlignStride>0)mode+="s"+fastAlignStride;
+        if(!protFlags.isEmpty())mode+="p"+protFlags;
         final String kind=mode;final long limit=firstLimit;
         task(refine?"Refining…":"Searching…",false,request->{
             long started=android.os.SystemClock.elapsedRealtime();
@@ -2426,6 +2517,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             };
         });
     }
+    private static String hexOption(String value){byte[] bytes=value.getBytes(StandardCharsets.UTF_8);StringBuilder out=new StringBuilder(bytes.length*2);for(byte b:bytes)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}
     private String scanSummary(Results found) {
         return found.size() + " typed results • " + (found.read / 1024) +
                 " KiB read • " + found.skipped + " bytes unreadable or unmapped" + (lastScanMillis > 0 ? " • " + String.format(Locale.ROOT, "%.2f s", lastScanMillis / 1000.0) : "");
@@ -2506,11 +2598,433 @@ final class LiveWorkspace extends WorkspaceWindow {
         analysisOutput=text(analysisText,12);analysisOutput.setTypeface(android.graphics.Typeface.MONOSPACE);analysisOutput.setGravity(Gravity.TOP|Gravity.LEFT);analysisOutput.setTextIsSelectable(true);analysisOutput.setPadding(dp(8),dp(8),dp(8),dp(8));analysisOutput.setBackground(UiStyle.rounded(this,UiStyle.TOOLBAR));
         ScrollView scroll=new ScrollView(this);scroll.setClipToPadding(true);scroll.addView(analysisOutput);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         content.addView(panel,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout analysisBar=line();actionRow(analysisBar,new String[]{"Set Range","Use Memory Page","Analysis Tools"},new Runnable[]{this::setAnalysisRange,this::useMemoryPageForAnalysis,()->choices("Analysis Tools",new String[]{"Hash + Entropy","Scan YARA Rules","Capture Baseline","Compare Baseline","Edit YARA Rules","Disassemble Code","Capture Pointer Map","Diff Pointer Map (After Restart)"},which->new Runnable[]{this::analyzeMemoryPage,this::scanYaraRules,this::captureAnalysisBaseline,this::compareAnalysisBaseline,this::editYaraRules,this::disassembleMemoryPage,this::capturePointerMap,this::comparePointerMaps}[which].run())});
+        LinearLayout analysisBar=line();actionRow(analysisBar,new String[]{"Set Range","Use Memory Page","Analysis Tools"},new Runnable[]{this::setAnalysisRange,this::useMemoryPageForAnalysis,()->choices("Analysis Tools",new String[]{"Hash + Entropy","Scan YARA Rules","Scan Readable Mappings","Capture Baseline","Select Snapshot","Compare Baseline","Delete Snapshot","Edit YARA Rules","Disassemble Code","Capture Pointer Map","Diff Pointer Map (After Restart)","Import CE Pointer Map (.scandata)","Dissect Structure","Multi-Level Pointer Scanner","Rescan .ptr Chains","Promote Pointer Chain to Saved","Dissect Code","Bitfield / Binary Scan","Symbol / IL2CPP Dissector","Symbol Database","Graphics / Render Inspector","Debugger (Regs / Step / Watch)","Auto Assembler ([ENABLE]/[DISABLE])"},which->new Runnable[]{this::analyzeMemoryPage,this::scanYaraRules,this::scanYaraReadableMappings,this::captureAnalysisBaseline,this::selectAnalysisSnapshot,this::compareAnalysisBaseline,this::deleteAnalysisSnapshot,this::editYaraRules,this::disassembleMemoryPage,this::capturePointerMap,this::comparePointerMaps,this::importCePointerMap,this::dissectStructurePage,this::multiLevelPointerScan,this::rescanPtrChains,this::promotePointerChainToSaved,this::dissectCodePage,this::scanBitfieldPage,this::dissectSymbolsPage,this::manageLiveSymbols,this::inspectGraphicsPage,this::debuggerMenu,this::autoAssemblerDialog}[which].run())});
         LinearLayout analysisRow=(LinearLayout)analysisBar.getChildAt(0);analysisBar.removeAllViews();attachBottomBar(analysisRow);
+    }
+    private void multiLevelPointerScan() {
+        long initial = memoryBytes != null ? memoryBase + memorySelected : (analysisBase >= 0 ? analysisBase : 0);
+        LinearLayout form = column();
+        EditText targetField = field("Target Hex Address", initial > 0 ? Long.toHexString(initial).toUpperCase(Locale.ROOT) : "");
+        EditText depthField = field("Max Depth (1-4)", "3");
+        EditText offsetField = field("Max Offset (hex, e.g. 400)", "400");
+        form.addView(targetField, new LinearLayout.LayoutParams(-1, dp(44)));
+        form.addView(depthField, new LinearLayout.LayoutParams(-1, dp(44)));
+        form.addView(offsetField, new LinearLayout.LayoutParams(-1, dp(44)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setCustomTitle(titleLine("Multi-Level Pointer Scanner", () -> addressHistory(targetField))).setView(keyboardForm(form, targetField, new EditText[]{targetField, depthField, offsetField})).setNegativeButton("Cancel", null).setPositiveButton("Scan", null).create();
+        showDialog(dialog);
+        Runnable submit = () -> {
+            final long target;
+            final int depth;
+            final long maxOff;
+            try {
+                target = Long.parseUnsignedLong(targetField.getText().toString().trim().replaceFirst("(?i)^0x", ""), 16);
+                depth = Math.max(1, Math.min(4, Integer.parseInt(depthField.getText().toString().trim())));
+                maxOff = Math.max(4, Long.parseUnsignedLong(offsetField.getText().toString().trim().replaceFirst("(?i)^0x", ""), 16));
+            } catch (Exception e) {
+                Toast.makeText(this, "Enter valid hex target, depth (1-4), and hex offset.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            dialog.dismiss();
+            task("Scanning multi-level pointer chains…", false, request -> {
+                MemoryView.Map map = memoryMap(request, true);
+                int ptrWidth = map.wide ? 8 : 4;
+                ArrayList<MemoryView.Region> statics = new ArrayList<>();
+                ArrayList<long[]> ranges = new ArrayList<>();
+                ArrayList<byte[]> rBytes = new ArrayList<>();
+                long totalRead = 0;
+                for (MemoryView.Region r : map.regions) {
+                    if (!r.readable() || r.end <= r.start) continue;
+                    long len = r.end - r.start;
+                    if (len > 4L * 1024 * 1024 || totalRead + len > 32L * 1024 * 1024) continue;
+                    if (r.name != null && (r.name.endsWith(".so") || r.name.contains("[anon:.bss]"))) statics.add(r);
+                    try {
+                        byte[] b = execute("read", Long.toUnsignedString(r.start), Long.toString(len), null, request);
+                        if (b.length == len) {
+                            ranges.add(new long[]{r.start, r.end});
+                            rBytes.add(b);
+                            totalRead += len;
+                        }
+                    } catch (Exception ignored) {}
+                }
+                PointerScanner.Index idx = PointerScanner.Index.build(ranges, rBytes, ptrWidth, byteOrder);
+                ArrayList<PointerScanner.Chain> chains = PointerScanner.scan(idx, statics, target, depth, maxOff, 100);
+                savePtrChains(chains);
+                StringBuilder sb = new StringBuilder("Multi-Level Pointer Scan -> ").append(address(target)).append(" (").append(chains.size()).append(" chains saved to pointer-scan.ptr)\n\n");
+                for (PointerScanner.Chain c : chains) sb.append(c.formatCe()).append('\n');
+                if (chains.isEmpty()) sb.append("No static pointer chains found within depth ").append(depth).append(" and offset 0x").append(Long.toHexString(maxOff)).append('.');
+                final String out = sb.toString();
+                return () -> {
+                    lastPointerChains.clear();
+                    lastPointerChains.addAll(chains);
+                    analysisText = out;
+                    refreshAnalysisOutput();
+                };
+            });
+        };
+        dialog.getButton(-1).setOnClickListener(v -> submit.run());
+    }
+
+    private void savePtrChains(List<PointerScanner.Chain> chains) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            for (PointerScanner.Chain c : chains) sb.append(c.serialize()).append('\n');
+            java.io.File f = new java.io.File(getFilesDir(), "pointer-scan.ptr");
+            java.nio.file.Files.write(f.toPath(), sb.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignored) {}
+    }
+
+    private ArrayList<PointerScanner.Chain> loadPtrChains() {
+        ArrayList<PointerScanner.Chain> out = new ArrayList<>();
+        try {
+            java.io.File f = new java.io.File(getFilesDir(), "pointer-scan.ptr");
+            if (!f.isFile()) return out;
+            for (String line : java.nio.file.Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
+                PointerScanner.Chain c = PointerScanner.Chain.parse(line);
+                if (c != null) out.add(c);
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    private void rescanPtrChains() {
+        final ArrayList<PointerScanner.Chain> loaded = loadPtrChains();
+        if (loaded.isEmpty()) { setMessage("Run Multi-Level Pointer Scanner first."); return; }
+        long initial = memoryBytes != null ? memoryBase + memorySelected : (analysisBase >= 0 ? analysisBase : 0);
+        LinearLayout form = column();
+        EditText targetField = field("New Target Hex Address", initial > 0 ? Long.toHexString(initial).toUpperCase(Locale.ROOT) : "");
+        form.addView(targetField, new LinearLayout.LayoutParams(-1, dp(44)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setCustomTitle(titleLine("Rescan .ptr Chains (" + loaded.size() + ")", () -> addressHistory(targetField))).setView(keyboardForm(form, targetField, new EditText[]{targetField})).setNegativeButton("Cancel", null).setPositiveButton("Rescan", null).create();
+        showDialog(dialog);
+        dialog.getButton(-1).setOnClickListener(v -> {
+            final long target;
+            try { target = Long.parseUnsignedLong(targetField.getText().toString().trim().replaceFirst("(?i)^0x", ""), 16); } catch (Exception e) { Toast.makeText(this, "Enter a hex address.", Toast.LENGTH_LONG).show(); return; }
+            dialog.dismiss();
+            task("Rescanning .ptr chains…", false, request -> {
+                MemoryView.Map map = memoryMap(request, true);
+                int ptrWidth = map.wide ? 8 : 4;
+                ArrayList<MemoryView.Region> statics = new ArrayList<>();
+                ArrayList<long[]> ranges = new ArrayList<>();
+                ArrayList<byte[]> rBytes = new ArrayList<>();
+                long totalRead = 0;
+                for (MemoryView.Region r : map.regions) {
+                    if (!r.readable() || r.end <= r.start) continue;
+                    long len = r.end - r.start;
+                    if (len > 4L * 1024 * 1024 || totalRead + len > 32L * 1024 * 1024) continue;
+                    if (r.name != null && (r.name.endsWith(".so") || r.name.contains("[anon:.bss]"))) statics.add(r);
+                    try {
+                        byte[] b = execute("read", Long.toUnsignedString(r.start), Long.toString(len), null, request);
+                        if (b.length == len) { ranges.add(new long[]{r.start, r.end}); rBytes.add(b); totalRead += len; }
+                    } catch (Exception ignored) {}
+                }
+                PointerScanner.Index idx = PointerScanner.Index.build(ranges, rBytes, ptrWidth, byteOrder);
+                ArrayList<PointerScanner.Chain> kept = PointerScanner.rescan(idx, statics, loaded, target);
+                savePtrChains(kept);
+                StringBuilder sb = new StringBuilder("Rescan .ptr -> ").append(address(target)).append(" (").append(kept.size()).append(" / ").append(loaded.size()).append(" survived)\n\n");
+                for (PointerScanner.Chain c : kept) sb.append(c.formatCe()).append('\n');
+                final String out = sb.toString();
+                return () -> {
+                    lastPointerChains.clear();
+                    lastPointerChains.addAll(kept);
+                    analysisText = out;
+                    refreshAnalysisOutput();
+                };
+            });
+        });
+    }
+
+    private void promotePointerChainToSaved() {
+        ArrayList<PointerScanner.Chain> list = lastPointerChains.isEmpty() ? loadPtrChains() : lastPointerChains;
+        if (list.isEmpty()) { setMessage("No pointer chains available. Run Pointer Scanner first."); return; }
+        int count = Math.min(list.size(), 25);
+        String[] labels = new String[count];
+        for (int i = 0; i < count; i++) labels[i] = list.get(i).formatCe();
+        choices("Promote Pointer Chain to Saved", labels, idx -> {
+            PointerScanner.Chain c = list.get(idx);
+            String base = c.baseModule + "+0x" + Long.toHexString(c.baseOffset).toUpperCase(Locale.ROOT);
+            LiveSavedList.Entry entry = new LiveSavedList.Entry(c.baseModule + "+" + Long.toHexString(c.baseOffset), 0L, 2, new byte[4]);
+            entry.pointerBase = base;
+            entry.pointerOffsets = c.offsets;
+            entry.pointerWidth = (memoryMap != null && memoryMap.wide) ? 8 : 4;
+            saved.entries.add(entry);
+            persistSaved();
+            setMessage("Added live pointer chain to Saved list.");
+            showTab(SAVED);
+        });
+    }
+
+    private void dissectSymbolsPage() {
+        if (analysisBase < 0) { setMessage("Read an address in Memory first."); return; }
+        withFreshAnalysisPage("Dissecting symbols / IL2CPP metadata…", (bytes, base) -> {
+            String res = dissectSymbolsLive(bytes, base);
+            analysisText = res == null ? "Symbol dissection unavailable." : res;
+            refreshAnalysisOutput();
+        });
+    }
+
+    private LiveSymbols liveSymbols(){return new LiveSymbols(getSharedPreferences("live-symbols",MODE_PRIVATE),pid,token);}
+    private void manageLiveSymbols(){
+        LiveSymbols store=liveSymbols();java.util.LinkedHashMap<String,LiveSymbols.Entry> entries=store.entries();
+        ArrayList<String> names=new ArrayList<>(entries.keySet());String[] labels=new String[names.size()];
+        for(int i=0;i<names.size();i++){LiveSymbols.Entry e=entries.get(names.get(i));labels[i]=e.name+"  ·  "+address(e.address)+"  ·  "+e.type+" ("+e.size+")";}
+        AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Symbol / Type Database · "+entries.size()).setItems(labels,(d,which)->{LiveSymbols.Entry e=entries.get(names.get(which));showDialog(new AlertDialog.Builder(this).setTitle(e.name).setMessage(address(e.address)+"\n"+e.type+" · "+e.size+" byte(s)\nUse "+e.name+" or "+e.name+"+0xOFFSET in Set Range.").setNegativeButton("Close",null).setPositiveButton("Remove",(x,w)->{store.remove(e.name);setMessage("Removed symbol "+e.name+".");}).setNeutralButton("Inspect Type",(x,w)->inspectLiveType(e)).create());}).setNegativeButton("Close",null).setPositiveButton("Add Symbol",null).setNeutralButton("Import Symbols",null).create();
+        showDialog(dialog);dialog.getButton(-1).setOnClickListener(v->addLiveSymbol());dialog.getButton(-3).setOnClickListener(v->importLiveSymbols());
+    }
+    private void importLiveSymbols(){
+        new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Load Symbols and Types").setItems(new String[]{"Import Symbol File","Load ELF Module Symbols","Import Type Schema (JSON)","Import CE Structures (.CT)"},(d,which)->{if(which==0)importLiveSymbolFile();else if(which==1)chooseElfSymbolModule();else if(which==2)importLiveTypeSchema();else importLiveCeStructures();}).setNegativeButton("Cancel",null).show();
+    }
+    private void importLiveSymbolFile(){
+        File staged=new File(getFilesDir(),"retroshark-symbols.txt");if(!staged.isFile()){importStaged("retroshark-symbols.txt");return;}
+        task("Importing symbol database…",false,request->{if(staged.length()>8L*1024*1024)throw new IOException("Symbol file exceeds 8 MiB.");String contents=new String(java.nio.file.Files.readAllBytes(staged.toPath()),StandardCharsets.UTF_8);int count=liveSymbols().importText(contents);return()->{staged.delete();analysisText="Imported "+count+" symbols for this PID/start token. Names and absolute addresses are now available to Set Range.";refreshAnalysisOutput();setMessage("Imported "+count+" symbols.");manageLiveSymbols();};});
+    }
+    private void importLiveTypeSchema(){
+        File staged=new File(getFilesDir(),"retroshark-types.json");if(!staged.isFile()){String example="{\"types\":[{\"name\":\"Player\",\"size\":8,\"fields\":[{\"name\":\"health\",\"offset\":0,\"type\":\"float\"},{\"name\":\"flags\",\"offset\":4,\"type\":\"uint32\"}]}]}";showDialog(new AlertDialog.Builder(this).setTitle("Type Schema JSON").setMessage("Use a root types array. Each type has name, total size, and fields with name, byte offset, and type. Supported types include bool, byte/int8, word/int16, dword/int32, qword/int64, float/double, pointer32/64, bytes[N], utf8[N], and utf16[N]. Example:\n\n"+example).setNegativeButton("Cancel",null).setPositiveButton("Choose File",(d,w)->importStaged("retroshark-types.json")).create());return;}
+        task("Importing type database…",false,request->{if(staged.length()>128L*1024)throw new IOException("Type schema file exceeds 128 KiB.");String contents=new String(java.nio.file.Files.readAllBytes(staged.toPath()),StandardCharsets.UTF_8);int count=new LiveTypeDatabase(getSharedPreferences("live-types",MODE_PRIVATE),pid,token).importJson(contents);return()->{staged.delete();setMessage("Imported "+count+" type definitions for this process.");manageLiveSymbols();};});
+    }
+    private void importLiveCeStructures(){
+        File staged=new File(getFilesDir(),"retroshark-structures.ct");if(!staged.isFile()){importStaged("retroshark-structures.ct");return;}
+        task("Importing Cheat Engine structures…",false,request->{if(staged.length()>4L*1024*1024)throw new IOException("CE structure file exceeds 4 MiB.");String contents=new String(java.nio.file.Files.readAllBytes(staged.toPath()),StandardCharsets.UTF_8);int count=new LiveTypeDatabase(getSharedPreferences("live-types",MODE_PRIVATE),pid,token).importCheatEngineStructures(contents);return()->{staged.delete();setMessage("Imported "+count+" CE structure definition(s) for this process.");manageLiveSymbols();};});
+    }
+    private void chooseElfSymbolModule(){
+        task("Finding mapped ELF modules…",false,request->{String maps=new String(execute("maps","0","0",null,request),StandardCharsets.UTF_8);ArrayList<ElfSymbolLoader.Module> modules=ElfSymbolLoader.modules(maps);if(modules.size()>500)modules=new ArrayList<>(modules.subList(0,500));final ArrayList<ElfSymbolLoader.Module> choices=modules;return()->{if(choices.isEmpty()){setMessage("No readable ELF modules with file-backed headers were found.");return;}String[] labels=new String[choices.size()];for(int i=0;i<labels.length;i++)labels[i]=choices.get(i).path;showDialog(new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Load Dynamic Symbols").setItems(labels,(d,which)->loadElfSymbols(choices.get(which).path)).setNegativeButton("Cancel",null).create());};});
+    }
+    private void loadElfSymbols(String modulePath){
+        task("Loading ELF symbols…",false,request->{String maps=new String(execute("maps","0","0",null,request),StandardCharsets.UTF_8);ArrayList<ElfSymbolLoader.Symbol> symbols=ElfSymbolLoader.load(maps,modulePath,(at,length)->{byte[] bytes=execute("read",Long.toUnsignedString(at),Integer.toString(length),null,request);if(bytes.length!=length)throw new IOException("Incomplete ELF memory read.");return bytes;});String moduleName=modulePath.substring(modulePath.lastIndexOf('/')+1).replaceAll("[^A-Za-z0-9_.$]","_");if(moduleName.isEmpty()||!Character.isLetter(moduleName.charAt(0))&&moduleName.charAt(0)!='_')moduleName="module_"+moduleName;if(moduleName.length()>40)moduleName=moduleName.substring(0,40);final String baseName=moduleName;ArrayList<LiveSymbols.Entry> imported=new ArrayList<>();for(ElfSymbolLoader.Symbol symbol:symbols){String name=baseName+"::"+symbol.name;if(name.length()<=128)imported.add(symbol.relocatable?new LiveSymbols.Entry(name,symbol.address,"ELF symbol",1,modulePath,symbol.offset,symbol.biasDelta):new LiveSymbols.Entry(name,symbol.address,"ELF symbol",1));}int count=liveSymbols().putAll(imported);return()->{analysisText="Loaded "+count+" defined dynamic symbols from "+baseName+" for this PID/start token.";refreshAnalysisOutput();setMessage("Loaded "+count+" symbols from "+baseName+".");manageLiveSymbols();};});
+    }
+    private void inspectLiveType(LiveSymbols.Entry symbol){
+        LiveTypeDatabase database=new LiveTypeDatabase(getSharedPreferences("live-types",MODE_PRIVATE),pid,token);LiveTypeDatabase.Type type=database.get(symbol.type);if(type==null){setMessage("No imported type definition named "+symbol.type+".");return;}
+        task("Reading typed structure…",false,request->{String mapsText=new String(execute("maps","0","0",null,request),StandardCharsets.UTF_8);long base=liveSymbols().resolveAddress(symbol.name,mapsText);byte[] bytes=readAnalysisRange(request,base,type.size);MemoryView.Map map=MemoryView.Map.parse(new String(execute("regions","0","0",null,request),StandardCharsets.UTF_8));String report=database.render(type,bytes,base,byteOrder,map,(childBase,childLength)->readAnalysisRange(request,childBase,childLength));return()->{analysisText=report;showTab(ANALYSIS);setMessage("Rendered "+type.name+" at "+address(base)+".");};});
+    }
+    private void addLiveSymbol(){
+        LinearLayout form=column();EditText name=field("Symbol name","");EditText addr=field("Address (hex)",analysisBase>=0?Long.toUnsignedString(analysisBase,16).toUpperCase(Locale.ROOT):"");EditText type=field("Type label (e.g. float, int32, Player)","byte[]");EditText size=field("Size in bytes","1");
+        form.addView(name,new LinearLayout.LayoutParams(-1,dp(44)));form.addView(addr,new LinearLayout.LayoutParams(-1,dp(44)));form.addView(type,new LinearLayout.LayoutParams(-1,dp(44)));form.addView(size,new LinearLayout.LayoutParams(-1,dp(44)));
+        AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Add Symbol / Type").setView(keyboardForm(form,name,new EditText[]{name,addr,type,size})).setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();showDialog(dialog);
+        Runnable submit=()->{try{long address=liveSymbols().resolveAddress(addr.getText().toString());int length=Integer.parseInt(size.getText().toString().trim());liveSymbols().put(name.getText().toString(),address,type.getText().toString(),length);dialog.dismiss();setMessage("Saved symbol "+name.getText().toString().trim()+".");}catch(Exception error){Toast.makeText(this,error.getMessage()==null?"Could not save symbol.":error.getMessage(),Toast.LENGTH_LONG).show();}};
+        dialog.getButton(-1).setOnClickListener(v->submit.run());modalKeys(dialog,submit);name.requestFocus();
+    }
+
+    private void inspectGraphicsPage() {
+        if (analysisBase < 0) { setMessage("Read an address in Memory first."); return; }
+        final long base = analysisBase;
+        final int length = analysisLength;
+        task("Inspecting graphics APIs & shaders…", false, request -> {
+            String maps = new String(execute("maps", "0", "0", null, request), StandardCharsets.UTF_8);
+            byte[] bytes = readAnalysisRange(request, base, length);
+            String res = inspectGraphicsLive(maps, bytes, base);
+            return () -> {
+                analysisText = res == null ? "Graphics inspection unavailable." : res;
+                refreshAnalysisOutput();
+            };
+        });
+    }
+
+    private void startCeServer() {
+        task("Starting ceserver on 127.0.0.1:52736…", false, request -> {
+            worker.submit(() -> {
+                try { execute("ceserver", "52736", "0", null, request); } catch (Exception ignored) {}
+            });
+            return () -> setMessage("ceserver listening on 127.0.0.1:52736 (use adb forward tcp:52736 tcp:52736)");
+        });
+    }
+
+    private void debuggerMenu() {
+        choices("Userspace Debugger (ptrace)", new String[]{"Read Registers, Threads & Stack", "Single Step Instruction", "Watch Address (ARM64 HW Watchpoint)", "Software Breakpoint (ARM64 · one-shot)", "Install Persistent Breakpoint (ARM64)", "Remove Persistent Breakpoint", "Persistent Breakpoint Status"}, which -> {
+            if (which == 0 || which == 1) {
+                final String op = which == 0 ? "dbg_regs" : "dbg_step";
+                task(which == 0 ? "Reading ptrace registers…" : "Single-stepping target…", false, request -> {
+                    String out = new String(execute(op, "0", "0", null, request), StandardCharsets.UTF_8);
+                    return () -> { analysisText = out; refreshAnalysisOutput(); };
+                });
+            } else if(which==6){
+                task("Reading breakpoint status…",false,request->{String out=new String(execute("dbg_break_status","0","0",null,request),StandardCharsets.UTF_8);return ()->{analysisText=out;refreshAnalysisOutput();};});
+            } else {
+                long initial = memoryBytes != null ? memoryBase + memorySelected : (analysisBase >= 0 ? analysisBase : 0);
+                LinearLayout form = column();
+                final boolean persistent=which==4||which==5;
+                final boolean software=which==3||which==4;
+                EditText addrField = field(software?"Breakpoint Address (hex)":"Watch Address (hex)", initial > 0 ? Long.toHexString(initial).toUpperCase(Locale.ROOT) : "");
+                form.addView(addrField, new LinearLayout.LayoutParams(-1, dp(44)));
+                android.widget.Spinner watchSize=null,watchAccess=null;
+                if(which==2){watchSize=new android.widget.Spinner(this);watchSize.setAdapter(new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"1 byte","2 bytes","4 bytes","8 bytes"}));watchSize.setSelection(2);watchAccess=new android.widget.Spinner(this);watchAccess.setAdapter(new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Read + write","Read","Write"}));form.addView(watchSize,new LinearLayout.LayoutParams(-1,dp(42)));form.addView(watchAccess,new LinearLayout.LayoutParams(-1,dp(42)));}
+                final android.widget.Spinner selectedWatchSize=watchSize,selectedWatchAccess=watchAccess;
+                AlertDialog dialog = new AlertDialog.Builder(this).setTitle(which==5?"Remove Persistent Breakpoint":persistent?"Persistent Software Breakpoint (ARM64)":software?"Software Breakpoint (ARM64 · 1500 ms)":"Hardware Watchpoint (1500 ms)").setView(form).setNegativeButton("Cancel", null).setPositiveButton(which==5?"Remove":which==4?"Install":software?"Break":"Watch", null).create();
+                showDialog(dialog);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                    final long addr;
+                    try { addr = Long.parseUnsignedLong(addrField.getText().toString().trim().replaceFirst("(?i)^0x", ""), 16); } catch (Exception e) { Toast.makeText(this, "Enter hex address.", Toast.LENGTH_LONG).show(); return; }
+                    String duration=persistent?"0":"1500";
+                    if(which==2){int width=new int[]{1,2,4,8}[selectedWatchSize.getSelectedItemPosition()];int access=new int[]{3,1,2}[selectedWatchAccess.getSelectedItemPosition()];if(Long.remainderUnsigned(addr,width)!=0||(addr&7)+width>8){Toast.makeText(this,"Choose a naturally aligned watch range within one 8-byte block.",Toast.LENGTH_LONG).show();return;}long config=(1L<<30)|(1500L<<8)|((long)access<<4)|width;duration=Long.toString(config);}
+                    final String watchDuration=duration;
+                    dialog.dismiss();
+                    task(software?"Waiting for software breakpoint…":"Watching address for accesses…", false, request -> {
+                        String op=which==4?"dbg_break_start":which==5?"dbg_break_stop":software?"dbg_break":"dbg_watch";
+                        String out = new String(execute(op, Long.toUnsignedString(addr), watchDuration, null, request), StandardCharsets.UTF_8);
+                        return () -> { analysisText = out; refreshAnalysisOutput(); };
+                    });
+                });
+            }
+        });
+    }
+
+    private void autoAssemblerDialog() {
+        long addr = memoryBytes != null ? memoryBase + memorySelected : (analysisBase >= 0 ? analysisBase : 0);
+        LinearLayout form = column();
+        EditText input = new EditText(this);
+        input.setTextColor(UiStyle.WHITE);
+        input.setTextSize(12);
+        input.setMinLines(6);
+        input.setText("[ENABLE]\n" + Long.toHexString(addr).toUpperCase(Locale.ROOT) + ":\nnop\n\n[DISABLE]\n" + Long.toHexString(addr).toUpperCase(Locale.ROOT) + ":\ndb 1F 20 03 D5\n");
+        form.addView(input, new LinearLayout.LayoutParams(-1, dp(180)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Auto Assembler").setView(form).setNegativeButton("Cancel", null).setNeutralButton("Apply [DISABLE]", null).setPositiveButton("Apply [ENABLE]", null).create();
+        showDialog(dialog);
+        java.util.function.Consumer<Boolean> apply = enable -> {
+            final byte[] source = input.getText().toString().getBytes(StandardCharsets.UTF_8);
+            dialog.dismiss();
+            final String prefix = enable ? "E\t" : "D\t";
+            task(enable ? "Resolving and applying [ENABLE]…" : "Resolving and applying [DISABLE]…", false, request -> {
+                String script=new String(source,StandardCharsets.UTF_8),owner=aaOwner(script);loadAaAllocations();ArrayList<AaAllocation> created=new ArrayList<>();LinkedHashMap<String,AaAllocation> compileAllocations=new LinkedHashMap<>();boolean committed=false,patchesApplied=false;final boolean[] preserveCreatedForRecovery={false};
+                try {
+                if(enable)for(Map.Entry<String,AaRequest> wanted:aaAllocRequests(new String(source,StandardCharsets.UTF_8),addr).entrySet()){
+                    String name=wanted.getKey(),key=aaAllocationKey(owner,name);AaRequest spec=wanted.getValue();AaAllocation old=aaAllocations.get(key);
+                    if(old!=null){if(!old.pid.equals(pid)||!old.token.equals(token)||old.size<spec.size)throw new IOException("Auto Assembler allocation is stale or too small: "+old.name);continue;}
+                    long[] region=SpeedClient.allocateRegion(this,pid,token,spec.size,spec.near);AaAllocation allocation=new AaAllocation(name,owner,pid,token,region[0],region[1]);created.add(allocation);aaAllocations.put(key,allocation);
+                }
+                for(String name:aaAllocRequests(script,addr).keySet()){AaAllocation a=aaAllocations.get(aaAllocationKey(owner,name));if(a==null||!a.pid.equals(pid)||!a.token.equals(token))throw new IOException("No live Auto Assembler allocation exists for "+name);compileAllocations.put(name,a);}
+                byte[] compiledBytes = execute("aacompile", "0", "0", out -> { little(out, source.length, 4); out.write(source);writeAaAllocations(out,compileAllocations.values(),pid,token); }, request);
+                String compiled = new String(compiledBytes, StandardCharsets.UTF_8);
+                ArrayList<Edit> edits = new ArrayList<>();
+                int patchCount = 0;
+                for (String line : compiled.split("\\r?\\n")) {
+                    if (!line.startsWith(prefix)) continue;
+                    String[] p = line.split("\t");
+                    if (p.length != 3) continue;
+                    long patchAddr = Long.parseUnsignedLong(p[1], 16);
+                    String hex = p[2];
+                    byte[] bytes = new byte[hex.length() / 2];
+                    for (int i = 0; i < bytes.length; i++) bytes[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+                    byte[] before = execute("read", Long.toUnsignedString(patchAddr), Integer.toString(bytes.length), null, request);
+                    if (before.length != bytes.length) throw new IOException("Could not read the complete original patch bytes.");
+                    if (edits.size() + bytes.length > 65536) throw new IOException("Auto Assembler patch exceeds the guarded write limit.");
+                    for (int off = 0; off < bytes.length; off++) edits.add(new Edit(patchAddr + off, 0, new byte[]{before[off]}, new byte[]{bytes[off]}));
+                    patchCount++;
+                }
+                if (!edits.isEmpty()) {
+                    byte[] reply = execute("sequencepatch", "0", "0", out -> sendEdits(out, edits), request);
+                    if (!new String(reply, StandardCharsets.US_ASCII).trim().equals("OK")) throw new IOException("Auto Assembler write was not confirmed.");
+                    patchesApplied=true;
+                }
+                if(enable){final boolean appliedForCommit=patchesApplied;AutoAssemblerCommit.persistOrUndo(this::persistAaAllocations,()->{if(!appliedForCommit)return;try{ArrayList<Edit> undo=new ArrayList<>();for(Edit edit:edits)undo.add(edit.reverse());byte[] reply=execute("sequencepatch","0","0",out->sendEdits(out,undo),request);if(!new String(reply,StandardCharsets.US_ASCII).trim().equals("OK"))throw new IOException("Patch rollback was not confirmed.");}catch(IOException e){throw e;}catch(Exception e){throw new IOException("Patch rollback failed before confirmation.",e);}},()->{for(AaAllocation allocation:created)aaAllocations.remove(aaAllocationKey(allocation.owner,allocation.name));try{persistAaAllocations();}catch(IOException ignored){}},()->{preserveCreatedForRecovery[0]=true;try{persistAaAllocations();}catch(IOException ignored){}});}
+                else for(String name:aaDeallocNames(script)){String key=aaAllocationKey(owner,name);AaAllocation allocation=aaAllocations.get(key);if(allocation==null||!allocation.pid.equals(pid)||!allocation.token.equals(token))throw new IOException("No allocation owned by this script exists for dealloc("+name+").");SpeedClient.deallocateRegion(this,pid,token,allocation.address,allocation.size);aaAllocations.remove(key);persistAaAllocations();}
+                committed=true;
+                final int applied = patchCount;
+                final int countApplied = applied;
+                return () -> {
+                    setMessage("Auto Assembler applied " + countApplied + " patch(es).");
+                    if (memoryBytes != null) readMemory(memoryBase);
+                };
+                } finally {if(!committed&&!preserveCreatedForRecovery[0])for(int i=created.size()-1;i>=0;i--){AaAllocation a=created.get(i);try{SpeedClient.deallocateRegion(this,pid,token,a.address,a.size);}catch(IOException ignored){}}}
+            });
+        };
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> apply.accept(true));
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> apply.accept(false));
+    }
+
+    private static LinkedHashMap<String,AaRequest> aaAllocRequests(String script,long fallbackNear)throws IOException{
+        LinkedHashMap<String,AaRequest> out=new LinkedHashMap<>();java.util.regex.Pattern p=java.util.regex.Pattern.compile("(?i)^\\s*alloc\\s*\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*,\\s*([^,\\)]+)(?:,\\s*([^\\)]+))?");
+        for(String raw:script.split("\\r?\\n")){String line=raw.split("//",2)[0];java.util.regex.Matcher m=p.matcher(line);if(!m.find())continue;String name=m.group(1).toLowerCase(Locale.ROOT);long size=parseAaSize(m.group(2).trim());long near=0;if(m.group(3)!=null){try{near=parseAaSize(m.group(3).trim());}catch(IOException symbolic){near=fallbackNear;}}if(size<1||size>64L*1024*1024)throw new IOException("Auto Assembler allocation size must be 1 byte to 64 MiB.");if(out.put(name,new AaRequest(size,near))!=null)throw new IOException("Duplicate Auto Assembler allocation name: "+name);}
+        if(out.size()>256)throw new IOException("Auto Assembler supports at most 256 allocations.");return out;
+    }
+    private static ArrayList<String> aaDeallocNames(String script)throws IOException{
+        ArrayList<String> out=new ArrayList<>();String[] sections=script.split("(?im)^\\s*\\[DISABLE\\]\\s*$",2);if(sections.length<2)return out;
+        java.util.regex.Pattern p=java.util.regex.Pattern.compile("(?i)^\\s*dealloc\\s*\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\)");
+        for(String raw:sections[1].split("\\r?\\n")){java.util.regex.Matcher m=p.matcher(raw.split("//",2)[0]);if(m.find()){String name=m.group(1).toLowerCase(Locale.ROOT);if(out.contains(name))throw new IOException("Duplicate Auto Assembler dealloc name: "+name);out.add(name);}}
+        return out;
+    }
+    private static long parseAaSize(String raw)throws IOException{try{String s=raw.trim();if(s.startsWith("#"))return Long.parseLong(s.substring(1));if(s.endsWith("h")||s.endsWith("H"))return Long.parseUnsignedLong(s.substring(0,s.length()-1),16);if(s.startsWith("0x")||s.startsWith("0X"))return Long.parseUnsignedLong(s.substring(2),16);return Long.parseUnsignedLong(s,16);}catch(NumberFormatException e){throw new IOException("Invalid Auto Assembler allocation size/address: "+raw,e);}}
+    private static void writeAaAllocations(OutputStream out,Collection<AaAllocation> allocations,String pid,String token)throws IOException{
+        ArrayList<AaAllocation> live=new ArrayList<>();for(AaAllocation a:allocations)if(a.pid.equals(pid)&&a.token.equals(token))live.add(a);little(out,live.size(),4);
+        for(AaAllocation a:live){byte[] name=a.name.getBytes(StandardCharsets.UTF_8);if(name.length==0||name.length>128)throw new IOException("Invalid Auto Assembler allocation name.");little(out,name.length,2);out.write(name);little(out,a.address,8);little(out,a.size,8);}
+    }
+    private String aaPrefsKey(){return "allocations:"+pid+":"+token;}
+    private static String aaAllocationKey(String owner,String name){return owner+":"+name.toLowerCase(Locale.ROOT);}
+    private static String aaOwner(String script)throws IOException{try{byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(script.getBytes(StandardCharsets.UTF_8));StringBuilder out=new StringBuilder(64);for(byte b:digest)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}catch(java.security.NoSuchAlgorithmException e){throw new IOException("SHA-256 is unavailable.",e);}}
+    private void loadAaAllocations()throws IOException{
+        aaAllocations.clear();String raw=getSharedPreferences("ce-aa-allocations",MODE_PRIVATE).getString(aaPrefsKey(),"");if(raw.isEmpty())return;if(raw.length()>128*1024)throw new IOException("Saved Auto Assembler allocation metadata is too large.");
+        try{org.json.JSONArray rows=new org.json.JSONArray(raw);if(rows.length()>256)throw new IOException("Too many saved Auto Assembler allocations.");for(int i=0;i<rows.length();i++){org.json.JSONObject row=rows.getJSONObject(i);String name=row.getString("name").toLowerCase(Locale.ROOT),owner=row.getString("owner"),savedPid=row.getString("pid"),savedToken=row.getString("token");long address=Long.parseUnsignedLong(row.getString("address"),16),size=Long.parseLong(row.getString("size"));if(!savedPid.equals(pid)||!savedToken.equals(token)||address==0||size<4096||size>64L*1024*1024)throw new IOException("Saved Auto Assembler allocation metadata failed identity or range validation.");AaAllocation allocation=new AaAllocation(name,owner,savedPid,savedToken,address,size);if(aaAllocations.put(aaAllocationKey(owner,name),allocation)!=null)throw new IOException("Duplicate saved Auto Assembler allocation metadata.");}}catch(org.json.JSONException|NumberFormatException e){throw new IOException("Saved Auto Assembler allocation metadata is invalid.",e);}
+    }
+    private void persistAaAllocations()throws IOException{
+        org.json.JSONArray rows=new org.json.JSONArray();for(AaAllocation a:aaAllocations.values())if(a.pid.equals(pid)&&a.token.equals(token))try{rows.put(new org.json.JSONObject().put("name",a.name).put("owner",a.owner).put("pid",a.pid).put("token",a.token).put("address",Long.toUnsignedString(a.address,16)).put("size",Long.toString(a.size)));}catch(org.json.JSONException e){throw new IOException("Could not serialize Auto Assembler allocation metadata.",e);}
+        if(!getSharedPreferences("ce-aa-allocations",MODE_PRIVATE).edit().putString(aaPrefsKey(),rows.toString()).commit())throw new IOException("Could not persist Auto Assembler allocation ownership.");
+    }
+
+    private void generateStandaloneTrainer() {
+        if (saved.entries.isEmpty()) { setMessage("Add entries to the Saved list first."); return; }
+        task("Generating Cheat Engine Lua trainer…", false, request -> {
+            String lua = TrainerGenerator.generateLua(appName, new ArrayList<>(saved.entries));
+            java.nio.file.Files.write(new java.io.File(getFilesDir(), "retroshark-trainer.lua").toPath(), lua.getBytes(StandardCharsets.UTF_8));
+            return () -> startActivity(new Intent(this, LauncherActivity.class).putExtra("exportStaged", "retroshark-trainer.lua"));
+        });
+    }
+
+    private void scanBitfieldPage() {
+        if (analysisBase < 0) { setMessage("Read an address in Memory first."); return; }
+        LinearLayout form = column();
+        EditText pat = field("Pattern (e.g. 0b10110, 101?0, bitfield:5:u:22)", "101?0");
+        form.addView(pat, new LinearLayout.LayoutParams(-1, dp(44)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Bitfield / Binary Scan").setView(form).setNegativeButton("Cancel", null).setPositiveButton("Scan", null).create();
+        showDialog(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String spec = pat.getText().toString().trim();
+            if (spec.isEmpty()) return;
+            dialog.dismiss();
+            withFreshAnalysisPage("Scanning bitfield pattern…", (bytes, base) -> {
+                String res = scanBitfieldLive(bytes, base, spec);
+                analysisText = res == null ? "Bitfield scan unavailable." : res;
+                refreshAnalysisOutput();
+            });
+        });
     }
     private void capturePointerMap(){pointerMapAction(false);}
     private void comparePointerMaps(){pointerMapAction(true);}
+    private void importCePointerMap(){
+        File staged=new File(getFilesDir(),"retroshark-pointer-map.scandata");
+        if(!staged.isFile()){importStaged("retroshark-pointer-map.scandata");return;}
+        LinearLayout form=column();
+        EditText target=field("Target Hex Address",memoryBytes!=null?Long.toHexString(memoryBase+memorySelected).toUpperCase(Locale.ROOT):"");
+        EditText depth=field("Max Depth (1-32)","5");
+        EditText offset=field("Max Offset (hex)","1000");
+        form.addView(target,new LinearLayout.LayoutParams(-1,dp(44)));
+        form.addView(depth,new LinearLayout.LayoutParams(-1,dp(44)));
+        form.addView(offset,new LinearLayout.LayoutParams(-1,dp(44)));
+        AlertDialog dialog=new AlertDialog.Builder(this).setCustomTitle(titleLine("Import CE Pointer Map (.scandata)",()->addressHistory(target))).setView(keyboardForm(form,target,new EditText[]{target,depth,offset})).setNegativeButton("Cancel",null).setPositiveButton("Scan",null).create();
+        showDialog(dialog);
+        Runnable submit=()->{
+            final long wanted;final int wantedDepth;final long maxOffset;
+            try{
+                wanted=Long.parseUnsignedLong(target.getText().toString().trim().replaceFirst("(?i)^0x",""),16);
+                wantedDepth=Integer.parseInt(depth.getText().toString().trim());
+                maxOffset=Long.parseUnsignedLong(offset.getText().toString().trim().replaceFirst("(?i)^0x",""),16);
+                if(wantedDepth<1||wantedDepth>32||maxOffset<0||Long.compareUnsigned(maxOffset,0x10000000L)>0)throw new IllegalArgumentException();
+            }catch(Exception invalid){Toast.makeText(this,"Enter a target, depth from 1 to 32, and max offset up to 0x10000000.",Toast.LENGTH_LONG).show();return;}
+            dialog.dismiss();
+            task("Importing CE pointer map and scanning…",false,request->{
+                if(!staged.isFile())throw new IOException("Staged .scandata file is missing; choose it again.");
+                if(staged.length()<19||staged.length()>32L*1024*1024)throw new IOException("CE pointer map must be 19 bytes to 32 MiB.");
+                byte[] bytes=java.nio.file.Files.readAllBytes(staged.toPath());
+                PointerScanner.CePointerMap map=PointerScanner.CePointerMap.parse(bytes);
+                ArrayList<PointerScanner.Chain> chains=PointerScanner.scan(map,wanted,wantedDepth,maxOffset,5000);
+                File output=new File(getFilesDir(),"pointer-scan.ptr"),temp=new File(getFilesDir(),"pointer-scan.ptr.tmp");
+                StringBuilder serialized=new StringBuilder();for(PointerScanner.Chain chain:chains)serialized.append(chain.serialize()).append('\n');
+                try(FileOutputStream stream=new FileOutputStream(temp)){stream.write(serialized.toString().getBytes(StandardCharsets.UTF_8));stream.getFD().sync();}
+                if(!temp.renameTo(output)){temp.delete();throw new IOException("Could not save imported CE chains to pointer-scan.ptr.");}
+                StringBuilder report=new StringBuilder("CE .scandata v1 · ").append(map.index.byTarget.length).append(" pointer entries · target ").append(address(wanted)).append("\nFound ").append(chains.size()).append(" chain(s); saved to pointer-scan.ptr.\n\n");
+                int shown=0;for(PointerScanner.Chain chain:chains){report.append(chain.formatCe()).append('\n');if(++shown>=150){report.append("\n… ").append(chains.size()-shown).append(" additional chain(s) saved.");break;}}
+                if(chains.isEmpty())report.append("No static-rooted chains matched depth ").append(wantedDepth).append(" and max offset 0x").append(Long.toHexString(maxOffset)).append('.');
+                String result=report.toString();
+                return()->{staged.delete();lastPointerChains.clear();lastPointerChains.addAll(chains);analysisText=result;refreshAnalysisOutput();};
+            });
+        };
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->submit.run());modalKeys(dialog,submit);target.requestFocus();target.selectAll();
+    }
     private void pointerMapAction(final boolean diff){
         long initial=memoryBytes!=null?memoryBase+memorySelected:(analysisBase>=0?analysisBase:0);
         LinearLayout form=column();
@@ -2585,14 +3099,14 @@ final class LiveWorkspace extends WorkspaceWindow {
     private void useMemoryPageForAnalysis(){if(memoryBytes==null){setMessage("Read a page in Memory first.");return;}if(analysisBase!=memoryBase||analysisLength!=memoryBytes.length){analysisBaseline=null;analysisBaselineBase=-1;analysisBaselineLength=0;}analysisBase=memoryBase;analysisLength=memoryBytes.length;analysisText="Using the current Memory page at "+address(analysisBase)+". Analysis actions reread it before use.";refreshAnalysisOutput();}
     private void setAnalysisRange(){
         long initial=analysisBase>=0?analysisBase:memoryBase;
-        LinearLayout form=column();EditText start=field("Start address (hex)",Long.toUnsignedString(initial,16).toUpperCase(Locale.ROOT));
-        EditText length=field("Length in bytes (1–4096)",Integer.toString(analysisLength));form.addView(start,new LinearLayout.LayoutParams(-1,dp(44)));form.addView(length,new LinearLayout.LayoutParams(-1,dp(44)));
+        LinearLayout form=column();EditText start=field("Address or symbol (+0x offset)",Long.toUnsignedString(initial,16).toUpperCase(Locale.ROOT));
+        EditText length=field("Length in bytes (1–1048576)",Integer.toString(analysisLength));form.addView(start,new LinearLayout.LayoutParams(-1,dp(44)));form.addView(length,new LinearLayout.LayoutParams(-1,dp(44)));
         AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setCustomTitle(titleLine("Analyze Process Range",()->addressHistory(start))).setView(keyboardForm(form,start,new EditText[]{start,length})).setNegativeButton("Cancel",null).setPositiveButton("Use Range",null).create();showDialog(dialog);
-        Runnable submit=()->{try{String value=start.getText().toString().trim().replaceFirst("(?i)^0x","");long base=Long.parseUnsignedLong(value,16);int size=Integer.parseInt(length.getText().toString().trim());if(size<1||size>4096)throw new IllegalArgumentException("Choose a length from 1 to 4096 bytes.");dialog.dismiss();task("Validating readable process range…",false,request->{readAnalysisRange(request,base,size);return()->{if(analysisBase!=base||analysisLength!=size){analysisBaseline=null;analysisBaselineBase=-1;analysisBaselineLength=0;}analysisBase=base;analysisLength=size;analysisText="Analysis range set to "+size+" bytes at "+address(base)+". Analysis tools always reread this range.";rememberAddress(base);refreshAnalysisOutput();};});}catch(NumberFormatException error){Toast.makeText(this,"Enter a hexadecimal address and decimal byte length.",Toast.LENGTH_LONG).show();}catch(IllegalArgumentException error){Toast.makeText(this,error.getMessage(),Toast.LENGTH_LONG).show();}};
+        Runnable submit=()->{try{String expression=start.getText().toString().trim();int size=Integer.parseInt(length.getText().toString().trim());if(size<1||size>MAX_ANALYSIS_RANGE)throw new IllegalArgumentException("Choose a length from 1 to 1048576 bytes.");dialog.dismiss();task("Validating readable process range…",false,request->{String maps=new String(execute("maps","0","0",null,request),StandardCharsets.UTF_8);long base=liveSymbols().resolveAddress(expression,maps);readAnalysisRange(request,base,size);return()->{if(analysisBase!=base||analysisLength!=size){analysisBaseline=null;analysisBaselineBase=-1;analysisBaselineLength=0;}analysisBase=base;analysisLength=size;analysisText="Analysis range set to "+size+" bytes at "+address(base)+". Analysis tools always reread this range.";rememberAddress(base);refreshAnalysisOutput();};});}catch(NumberFormatException error){Toast.makeText(this,"Enter a hexadecimal address/symbol and decimal byte length.",Toast.LENGTH_LONG).show();}catch(IllegalArgumentException error){Toast.makeText(this,error.getMessage(),Toast.LENGTH_LONG).show();}};
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->submit.run());modalKeys(dialog,submit);start.requestFocus();start.selectAll();
     }
     private byte[] readAnalysisRange(int request,long base,int length)throws Exception{
-        if(length<1||length>4096)throw new IOException("Analysis ranges must be 1–4096 bytes.");
+        if(length<1||length>MAX_ANALYSIS_RANGE)throw new IOException("Analysis ranges must be 1–1048576 bytes.");
         long end=base+length;if(Long.compareUnsigned(end,base)<=0)throw new IOException("The address range wraps around.");
         String maps=new String(execute("maps","0","0",null,request),StandardCharsets.UTF_8);boolean mapped=false;
         for(String line:maps.split("\\r?\\n")){String[] fields=line.trim().split("\\s+");if(fields.length<2||fields[1].isEmpty()||fields[1].charAt(0)!='r')continue;String[] span=fields[0].split("-",2);if(span.length!=2)continue;
@@ -2605,15 +3119,39 @@ final class LiveWorkspace extends WorkspaceWindow {
         final long base=analysisBase;final int length=analysisLength;
         task(label,false,request->{byte[] bytes=readAnalysisRange(request,base,length);return()->action.accept(bytes,base);});
     }
+    private void dissectStructurePage(){
+        if(analysisBase<0){setMessage("Read an address in Memory first.");return;}
+        final byte[] cmp=(analysisBaseline!=null&&analysisBaselineBase==analysisBase&&analysisBaselineLength==analysisLength)?analysisBaseline:null;
+        task("Dissecting structure…",false,request->{
+            byte[] bytes=readAnalysisRange(request,analysisBase,analysisLength);
+            MemoryView.Map map=memoryMap(request,false);
+            int ptrSize=(map!=null&&map.wide)?8:4;
+            ArrayList<StructureDissector.Field> fields=StructureDissector.dissect(bytes,analysisBase,map,byteOrder,ptrSize,cmp);
+            String report=StructureDissector.formatReport(analysisBase,fields,cmp!=null);
+            return()->{analysisText=report;refreshAnalysisOutput();};
+        });
+    }
     private void analyzeMemoryPage(){withFreshAnalysisPage("Analyzing current memory page…",(bytes,base)->{analysisText=MemoryAnalysis.summarize(bytes,base);refreshAnalysisOutput();});}
     private void captureAnalysisBaseline(){
         if(analysisBase<0){setMessage("Read an address in Memory or set an analysis range first.");return;}
-        withFreshAnalysisPage("Capturing read-only baseline…",(bytes,base)->{analysisBaseline=bytes.clone();analysisBaselineBase=base;analysisBaselineLength=bytes.length;analysisText="Captured a read-only "+bytes.length+"-byte baseline at "+address(base)+". Choose Compare Baseline later.";refreshAnalysisOutput();});
+        EditText name=field("Snapshot name (up to 48 UTF-8 bytes)","Snapshot "+(analysisSnapshots.size()+1));LinearLayout form=column();form.addView(name,new LinearLayout.LayoutParams(-1,dp(48)));
+        AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Capture Named Snapshot").setView(keyboardForm(form,name,new EditText[]{name})).setNegativeButton("Cancel",null).setPositiveButton("Capture",null).create();showDialog(dialog);
+        Runnable submit=()->{String label=name.getText().toString().trim();if(label.isEmpty()||label.getBytes(StandardCharsets.UTF_8).length>MAX_ANALYSIS_SNAPSHOT_NAME||label.matches(".*[\\p{Cntrl}].*")){Toast.makeText(this,"Use a name with 1–48 printable UTF-8 bytes.",Toast.LENGTH_LONG).show();return;}if(!analysisSnapshots.containsKey(label)&&analysisSnapshots.size()>=MAX_ANALYSIS_SNAPSHOTS){Toast.makeText(this,"Delete a saved snapshot before capturing another.",Toast.LENGTH_LONG).show();return;}dialog.dismiss();withFreshAnalysisPage("Capturing named read-only snapshot…",(bytes,base)->{try{saveAnalysisBaseline(label,bytes,base);analysisBase=base;analysisLength=bytes.length;analysisText="Captured snapshot '"+label+"' ("+bytes.length+" bytes) for this PID/start token.";}catch(RuntimeException error){analysisText=error.getMessage();}refreshAnalysisOutput();});};
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->submit.run());modalKeys(dialog,submit);name.requestFocus();name.selectAll();
+    }
+    private void selectAnalysisSnapshot(){
+        if(analysisSnapshots.isEmpty()){setMessage("Capture a named snapshot for this process first.");return;}ArrayList<AnalysisSnapshot> snapshots=new ArrayList<>(analysisSnapshots.values());String[] labels=new String[snapshots.size()];for(int i=0;i<labels.length;i++){AnalysisSnapshot s=snapshots.get(i);labels[i]=s.name+" · "+address(s.base)+" · "+s.bytes.length+" bytes";}
+        choices("Select Snapshot",labels,index->{AnalysisSnapshot selected=snapshots.get(index);activateAnalysisSnapshot(selected);analysisText="Selected snapshot '"+selected.name+"' at "+address(selected.base)+". Choose Compare Baseline to reread memory.";refreshAnalysisOutput();});
+    }
+    private void deleteAnalysisSnapshot(){
+        if(analysisSnapshots.isEmpty()){setMessage("There are no saved snapshots to delete.");return;}ArrayList<AnalysisSnapshot> snapshots=new ArrayList<>(analysisSnapshots.values());String[] labels=new String[snapshots.size()];for(int i=0;i<labels.length;i++)labels[i]=snapshots.get(i).name+" · "+address(snapshots.get(i).base);
+        choices("Delete Snapshot",labels,index->{AnalysisSnapshot selected=snapshots.get(index);new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Delete Snapshot").setMessage("Delete '"+selected.name+"' for this process instance?").setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{analysisSnapshots.remove(selected.name);if(!selected.key.equals("legacy"))new File(getFilesDir(),selected.key).delete();else analysisBaselineFile().delete();if(analysisSnapshots.isEmpty()){selectedAnalysisSnapshot=null;analysisBaseline=null;analysisBaselineBase=-1;analysisBaselineLength=0;analysisText="No named snapshots are saved for this process instance.";}else if(selected.name.equals(selectedAnalysisSnapshot)){AnalysisSnapshot fallback=new ArrayList<>(analysisSnapshots.values()).get(analysisSnapshots.size()-1);activateAnalysisSnapshot(fallback);analysisText="Deleted '"+selected.name+"'. Selected '"+fallback.name+"'.";}else analysisText="Deleted snapshot '"+selected.name+"'.";refreshAnalysisOutput();}).show();});
     }
     private void compareAnalysisBaseline(){
         if(analysisBase<0||analysisBaseline==null){setMessage("Capture a baseline for this process first.");return;}
         if(analysisBaselineBase!=analysisBase||analysisBaselineLength!=analysisLength){setMessage("The baseline is for a different range. Capture a baseline for this range first.");return;}
-        withFreshAnalysisPage("Comparing memory snapshot…",(bytes,base)->{ArrayList<MemoryAnalysis.Diff> diffs=MemoryAnalysis.diff(analysisBaseline,bytes,64);StringBuilder out=new StringBuilder("Snapshot comparison at ").append(address(base)).append("\n");
+        final byte[] baseline=analysisBaseline.clone();final String snapshotName=selectedAnalysisSnapshot==null?"Baseline":selectedAnalysisSnapshot;
+        withFreshAnalysisPage("Comparing memory snapshot…",(bytes,base)->{ArrayList<MemoryAnalysis.Diff> diffs=MemoryAnalysis.diff(baseline,bytes,64);StringBuilder out=new StringBuilder("Snapshot '").append(snapshotName).append("' comparison at ").append(address(base)).append("\n");
             if(diffs.isEmpty())out.append("No byte changes detected.");
             else{out.append(diffs.size()).append(" changed run(s):\n");for(MemoryAnalysis.Diff d:diffs){out.append(String.format(Locale.ROOT,"+%03X  %d byte(s)  ",d.offset,d.length));if(d.before.length>0)out.append(hexBytes(d.before)).append(" → ").append(hexBytes(d.after));out.append('\n');}}
             analysisText=out.toString();refreshAnalysisOutput();});
@@ -2621,15 +3159,34 @@ final class LiveWorkspace extends WorkspaceWindow {
     private String hexBytes(byte[] bytes){StringBuilder out=new StringBuilder();for(byte b:bytes){if(out.length()>0)out.append(' ');out.append(String.format(Locale.ROOT,"%02X",b&255));}return out.toString();}
     private void editYaraRules(){
         EditText input=new EditText(this);input.setTextColor(UiStyle.WHITE);input.setHintTextColor(0xffaaaaaa);input.setTextSize(12);input.setGravity(Gravity.TOP|Gravity.LEFT);input.setMinLines(7);input.setPadding(dp(10),dp(8),dp(10),dp(8));input.setText(yaraRules);input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);input.setShowSoftInputOnFocus(true);input.setBackground(UiStyle.rounded(this,UiStyle.TOOLBAR));
-        LinearLayout body=column();body.setPadding(dp(12),dp(4),dp(12),dp(4));body.addView(input,new LinearLayout.LayoutParams(-1,dp(220)));TextView help=text("Supported subset: up to 16 rule blocks, 4 strings per rule, quoted UTF-8 or { hex ?? A? ?B } strings up to 64 bytes, and any/all/single-string conditions. Scans one readable mapped range (up to 4 KiB); this is not full YARA.",10);help.setMaxLines(4);body.addView(help,new LinearLayout.LayoutParams(-1,dp(54)));
+        LinearLayout body=column();body.setPadding(dp(12),dp(4),dp(12),dp(4));body.addView(input,new LinearLayout.LayoutParams(-1,dp(220)));TextView help=text("Subset: up to 64 rules and 16 strings/rule; quoted ASCII/UTF-8 or masked hex, with wide, nocase and fullword. Conditions support $string at decimal/hex offset, string IDs, N-of groups, filesize comparisons and grouped and/or/not. Readable Mappings scans up to 32 MiB; filesize means selected-range or current-mapping size. This is not full YARA.",10);help.setMaxLines(4);body.addView(help,new LinearLayout.LayoutParams(-1,dp(54)));
         AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("YARA-style Rules").setView(body).setNegativeButton("Cancel",null).setPositiveButton("Save Rules",null).create();showDialog(dialog);dialog.getButton(-1).setOnClickListener(v->{String value=input.getText().toString();if(value.length()>8192){Toast.makeText(this,"Rule text is limited to 8 KiB.",Toast.LENGTH_LONG).show();return;}yaraRules=value;getSharedPreferences("live-analysis",MODE_PRIVATE).edit().putString("yaraRules",value).apply();dialog.dismiss();analysisText="Rules saved. Scan Current Page to evaluate them against the selected process range.";refreshAnalysisOutput();});input.requestFocus();
     }
     private void scanYaraRules(){
         if(analysisBase<0){setMessage("Read an address in Memory first.");return;}
-        withFreshAnalysisPage("Scanning current page with YARA-style rules…",(bytes,base)->{try{ArrayList<MemoryAnalysis.Match> hits=MemoryAnalysis.scanRules(yaraRules,bytes);StringBuilder out=new StringBuilder("Read-only YARA-style scan · ").append(address(base)).append(" · ").append(bytes.length).append(" bytes\n");
+        withFreshAnalysisPage("Scanning selected range with YARA-style rules…",(bytes,base)->{try{ArrayList<MemoryAnalysis.Match> hits=MemoryAnalysis.scanRules(yaraRules,bytes);StringBuilder out=new StringBuilder("Read-only YARA-style scan · ").append(address(base)).append(" · ").append(bytes.length).append(" bytes\n");
                 if(hits.isEmpty())out.append("No rules matched this snapshot.");else{out.append(hits.size()).append(" string match(es):\n");for(MemoryAnalysis.Match hit:hits)out.append(hit.rule).append(" ").append(hit.stringId).append(" at ").append(address(base+hit.offset)).append('\n');}
                 out.append("\nSupported YARA syntax is intentionally limited; this is not full YARA compatibility.");analysisText=out.toString();refreshAnalysisOutput();
             }catch(IllegalArgumentException error){analysisText="Rule error: "+error.getMessage();refreshAnalysisOutput();}});
+    }
+    private void scanYaraReadableMappings(){
+        task("Scanning readable mappings with YARA-style rules…",false,request->{MemoryView.Map map=MemoryView.Map.parse(new String(execute("regions","0","0",null,request),StandardCharsets.UTF_8));long budget=32L*1024*1024,scanned=0;int mappingCount=0,matchCount=0;StringBuilder out=new StringBuilder("Read-only YARA-style scan across readable mappings; 32 MiB budget, 1 MiB chunks.\n");
+            final int overlap=512;boolean stop=false;
+            for(MemoryView.Region region:map.regions){if(!region.readable()||stop)continue;long at=region.start;byte[] carry=new byte[0];boolean used=false;
+                while(Long.compareUnsigned(at,region.end)<0&&scanned<budget&&matchCount<1024){long remain=region.end-at;int len=(int)Math.min(MAX_ANALYSIS_RANGE,Math.min(budget-scanned,remain));if(len<=0)break;boolean finalChunk=Long.compareUnsigned(remain,len)<=0;byte[] fresh=readAnalysisRange(request,at,len);byte[] combined=new byte[carry.length+fresh.length];System.arraycopy(carry,0,combined,0,carry.length);System.arraycopy(fresh,0,combined,carry.length,fresh.length);long combinedBase=at-carry.length;
+                    ArrayList<MemoryAnalysis.Match> hits=MemoryAnalysis.scanRules(yaraRules,combined,region.end-region.start,combinedBase-region.start);for(MemoryAnalysis.Match hit:hits){if(!finalChunk&&hit.offset>=combined.length-overlap)continue;out.append(hit.rule).append(' ').append(hit.stringId).append(" at ").append(address(combinedBase+hit.offset)).append('\n');if(++matchCount>=1024){stop=true;break;}}
+                    scanned+=fresh.length;at+=fresh.length;if(!used){mappingCount++;used=true;}int keep=Math.min(overlap,combined.length);carry=Arrays.copyOfRange(combined,combined.length-keep,combined.length);
+                }
+                if(scanned>=budget||matchCount>=1024)stop=true;
+            }
+            if(matchCount==0)out.append("No matches in ").append(scanned).append(" scanned byte(s).\n");else out.insert(out.indexOf("\n")+1,matchCount+" match(es):\n");out.append("Mappings read: ").append(mappingCount).append(" · Bytes scanned: ").append(scanned);if(scanned>=budget)out.append(" · scan budget reached");if(matchCount>=1024)out.append(" · result limit reached");final String report=out.toString();return()->{analysisText=report;refreshAnalysisOutput();};});
+    }
+    private void dissectCodePage(){
+        if(analysisBase<0){setMessage("Read an address in Memory first.");return;}
+        choices("Dissect Code As",new String[]{"ARM64 / AArch64","ARM32 / ARM","ARM32 / Thumb","x86 32-bit","x86-64"},which->{
+            final long base=analysisBase;final int architecture=which;final int length=analysisLength;
+            task("Dissecting code…",false,request->{byte[] code=readAnalysisRange(request,base,length);String report=dissectLiveCode(code,architecture,base);return()->{analysisText=report==null?"Code dissection unavailable.":report;refreshAnalysisOutput();};});
+        });
     }
     private void disassembleMemoryPage(){
         if(analysisBase<0){setMessage("Read an address in Memory first.");return;}
@@ -2665,14 +3222,16 @@ final class LiveWorkspace extends WorkspaceWindow {
     private void editSelection(){
         if(tab==SEARCH&&SearchSyntax.text(completedQuery)){editTextSequence();return;}
         if(busy)return;if(tab==MEMORY){editMemory();return;}
+        final boolean savedSelection=tab==SAVED;
+        final ArrayList<LiveSavedList.Entry> savedEntries=savedSelection?selectedSaved():new ArrayList<>();
+        if(savedSelection){if(savedEntries.isEmpty()){setMessage("Select a value first.");return;}for(LiveSavedList.Entry entry:savedEntries)if(entry.dropdownReadOnly){if(savedEntries.size()==1)chooseSavedDropdown(entry);else setMessage("Edit read-only dropdown entries one at a time.");return;}}
         ArrayList<Edit> edits=new ArrayList<>();
-        if(tab==SEARCH){ArrayList<Long> indices=selectedResults();if(indices==null||indices.isEmpty()){setMessage("Select a value first.");return;}if(indices.size()==1){editAddressGroup(indices.get(0));return;}// One value seen as several types shares its first byte in little endian but its last byte in big endian
-            // (Q@x, D@x+4, W@x+6, B@x+7), so big-endian aliases are grouped by their end and written once.
+        if(tab==SEARCH){ArrayList<Long> indices=selectedResults();if(indices==null||indices.isEmpty()){setMessage("Select a value first.");return;}if(indices.size()==1){editAddressGroup(indices.get(0));return;}
             LinkedHashMap<Long,ArrayList<Long>> addresses=new LinkedHashMap<>();for(long index:indices){long key=byteOrder==LiveValue.BIG?results.address(index)+LiveValue.WIDTHS[results.kind(index)]-1:results.address(index);addresses.computeIfAbsent(key,k->new ArrayList<>()).add(index);}EditTypeHistory history=editTypeHistory();for(ArrayList<Long> aliases:addresses.values()){long index=aliases.get(0);int[] available=new int[aliases.size()];int fallback=results.kind(index);for(int j=0;j<available.length;j++){available[j]=results.kind(aliases.get(j));if(available[j]==2)fallback=2;}int preferred=history.choose(results.address(index),available,fallback);for(long alias:aliases)if(results.kind(alias)==preferred){index=alias;break;}edits.add(new Edit(results.address(index),results.kind(index),results.value(index),results.value(index),byteOrder,encrypted?xorKey:""));}}
-        else if(tab==SAVED)for(LiveSavedList.Entry entry:selectedSaved())edits.add(new Edit(entry.address,entry.kind,entry.value,entry.value,entry.byteOrder,entry.xorKey));
+        else if(savedSelection)for(LiveSavedList.Entry entry:savedEntries)edits.add(new Edit(entry.address,entry.kind,entry.value,entry.value,entry.byteOrder,entry.xorKey));
         if(edits.isEmpty()){setMessage("Select a value first.");return;}
         if(tab==SEARCH&&edits.size()==1){editAddressGroup(selectedResults().get(0));return;}
-        task("Reading current values…",false,request->{ArrayList<Edit> fresh=new ArrayList<>();for(Edit edit:edits){byte[] before=execute("read",Long.toUnsignedString(edit.address),Integer.toString(edit.before.length),null,request);fresh.add(new Edit(edit.address,edit.kind,before,before,edit.byteOrder,edit.xorKey));}return()->editDialog(fresh);});
+        task("Reading current values…",false,request->{ArrayList<Edit> fresh=new ArrayList<>();if(savedSelection){for(LiveSavedList.Entry entry:savedEntries){long at=resolveEntryAddress(entry,request);byte[] before=execute("read",Long.toUnsignedString(at),Integer.toString(entry.value.length),null,request);if(before.length!=entry.value.length)throw new IOException("Incomplete saved value.");fresh.add(new Edit(at,entry.kind,before,before,entry.byteOrder,entry.xorKey));}}else for(Edit edit:edits){byte[] before=execute("read",Long.toUnsignedString(edit.address),Integer.toString(edit.before.length),null,request);fresh.add(new Edit(edit.address,edit.kind,before,before,edit.byteOrder,edit.xorKey));}return()->editDialog(fresh);});
     }
     private void editTextSequence(){
         if(results==null||results.size()==0)return;final Results source=results;final ArrayList<Long> indices=new ArrayList<>();
@@ -2997,14 +3556,15 @@ final class LiveWorkspace extends WorkspaceWindow {
                             final byte[] held = entry.held;
                             if (held == null) continue;
                             try {
+                                long targetAddr = resolveEntryAddress(entry, request);
                                 byte[] desired=held;
                                 if(entry.freezeMode!=0){
-                                    byte[] current=execute("read",Long.toUnsignedString(entry.address),Integer.toString(held.length),null,request);
+                                    byte[] current=execute("read",Long.toUnsignedString(targetAddr),Integer.toString(held.length),null,request);
                                     byte[] logicalCurrent=LiveValue.xor(LiveValue.toOrder(current,entry.byteOrder),entry.xorKey);
                                     byte[] logicalHeld=LiveValue.xor(LiveValue.toOrder(held,entry.byteOrder),entry.xorKey);
                                     byte[] logicalLow=entry.low==null?null:LiveValue.xor(LiveValue.toOrder(entry.low,entry.byteOrder),entry.xorKey);
                                     byte[] logicalHigh=entry.high==null?null:LiveValue.xor(LiveValue.toOrder(entry.high,entry.byteOrder),entry.xorKey);
-                                    byte[] chosen=FreezeRules.desired(entry.freezeMode,logicalCurrent,logicalHeld,logicalLow,logicalHigh,entry.kind,entry.address,entry.signed,LiveValue.LITTLE);
+                                    byte[] chosen=FreezeRules.desired(entry.freezeMode,logicalCurrent,logicalHeld,logicalLow,logicalHigh,entry.kind,targetAddr,entry.signed,LiveValue.LITTLE);
                                     if(Arrays.equals(chosen,logicalCurrent)){
                                         final byte[] observed=current;runOnUiThread(()->{if(entry.held==held){entry.value=observed.clone();if(entry.freezeMode==1||entry.freezeMode==2)entry.held=observed.clone();}});continue;
                                     }
@@ -3012,7 +3572,7 @@ final class LiveWorkspace extends WorkspaceWindow {
                                 }
                                 if(entry.held!=held)continue;
                                 final byte[] write=desired;
-                                byte[] reply = execute("hold", Long.toUnsignedString(entry.address), Integer.toString(write.length),
+                                byte[] reply = execute("hold", Long.toUnsignedString(targetAddr), Integer.toString(write.length),
                                         out -> out.write(write), request);
                                 if (!new String(reply, StandardCharsets.US_ASCII).trim().equals("OK")) throw new IOException("Freeze write was not confirmed.");
                                 runOnUiThread(() -> { if (entry.held == held) { entry.value = write.clone(); entry.available = true; } });
@@ -3029,6 +3589,98 @@ final class LiveWorkspace extends WorkspaceWindow {
             handler.postDelayed(this, 500);
         }
     };
+    private long resolveEntryAddress(LiveSavedList.Entry entry, int request) throws Exception {
+        if (entry.pointerOffsets == null || entry.pointerOffsets.length == 0) return entry.address;
+        if (entry.pointerOffsets.length > 64) throw new IOException("Pointer chain exceeds 64 offsets.");
+        long ptr = entry.address;
+        if (!entry.pointerBase.isEmpty()) {
+            String base = entry.pointerBase.trim();
+            int plus = base.indexOf('+');
+            if (plus > 0) {
+                String mod = base.substring(0, plus).trim();
+                if (mod.length() >= 2 && mod.startsWith("\"") && mod.endsWith("\"")) mod = mod.substring(1, mod.length() - 1).trim();
+                if (mod.isEmpty()) throw new IOException("Pointer base has an empty module name.");
+                long off = Long.parseUnsignedLong(base.substring(plus + 1).trim().replaceFirst("(?i)^0x", ""), 16);
+                MemoryView.Map map = memoryMap(request, false);
+                long modBase = 0;boolean foundModule=false;
+                if (map != null && map.regions != null) {
+                    for (MemoryView.Region r : map.regions) {
+                        if (r.name == null || r.name.isEmpty()) continue;
+                        String mapped=r.name.trim();int slash=Math.max(mapped.lastIndexOf('/'),mapped.lastIndexOf('\\'));String file=mapped.substring(slash+1);
+                        if (mapped.equalsIgnoreCase(mod) || mapped.endsWith("/"+mod) || file.equalsIgnoreCase(mod)) {
+                            if(!foundModule||Long.compareUnsigned(r.start,modBase)<0)modBase=r.start;
+                            foundModule=true;
+                        }
+                    }
+                }
+                if (!foundModule) throw new IOException("Pointer base module not found: " + mod);
+                ptr = modBase + off;
+                if(Long.compareUnsigned(ptr,modBase)<0)throw new IOException("Pointer module base plus offset wraps the address space.");
+            } else {
+                ptr = Long.parseUnsignedLong(base.replaceFirst("(?i)^0x", ""), 16);
+            }
+        }
+        int width = entry.pointerWidth == 4 ? 4 : 8;
+        java.nio.ByteOrder order = entry.byteOrder == LiveValue.BIG ? java.nio.ByteOrder.BIG_ENDIAN : java.nio.ByteOrder.LITTLE_ENDIAN;
+        for (int i = 0; i < entry.pointerOffsets.length; i++) {
+            byte[] raw = execute("read", Long.toUnsignedString(ptr), Integer.toString(width), null, request);
+            if (raw.length != width) throw new IOException("Pointer dereference failed at 0x" + Long.toHexString(ptr));
+            long deref = width == 4
+                    ? (java.nio.ByteBuffer.wrap(raw).order(order).getInt() & 0xFFFFFFFFL)
+                    : java.nio.ByteBuffer.wrap(raw).order(order).getLong();
+            long offset=entry.pointerOffsets[i];long next=deref+offset;
+            if((offset>=0&&Long.compareUnsigned(next,deref)<0)||(offset<0&&Long.compareUnsigned(next,deref)>0))throw new IOException("Pointer offset wraps the address space at chain level "+(i+1)+".");
+            ptr = next;
+        }
+        entry.resolvedAddress = ptr;
+        return ptr;
+    }
+
+    private void importCheatTableXml() {
+        java.io.File staged=new java.io.File(getFilesDir(),"retroshark-ct-import.ct");
+        if(!staged.isFile()){importStaged("retroshark-ct-import.ct");return;}
+        task("Importing .CT table…",false,request->{if(staged.length()>32L*1024*1024)throw new IOException("CE table exceeds 32 MiB.");CheatTableXml.CtImport imported=CheatTableXml.parseForImport(new String(java.nio.file.Files.readAllBytes(staged.toPath()),StandardCharsets.UTF_8));
+            ArrayList<LiveSavedList.Entry> entries=new ArrayList<>();MemoryView.Map targetMap=null;for(CheatTableXml.CtEntry ce:imported.entries){LiveSavedList.Entry entry=CheatTableXml.toSavedEntry(ce);if(ce.offsets!=null&&ce.offsets.length>0){if(targetMap==null)targetMap=memoryMap(request,false);if(targetMap==null)throw new IOException("Cannot determine the attached process pointer width.");entry.pointerWidth=targetMap.wide?8:4;}entries.add(entry);}if(entries.isEmpty())throw new IOException("No supported numeric or module-rooted entries were found. "+(imported.skipped==0?"":"Skipped "+imported.skipped+" unsupported entries; first: "+imported.firstSkipped));int skipped=imported.skipped;String firstSkipped=imported.firstSkipped;
+            return()->{staged.delete();String note=skipped==0?"":("\nSkipped "+skipped+" unsupported script, type or address entr"+(skipped==1?"y":"ies")+"; first: "+firstSkipped+".");new AlertDialog.Builder(this).setTitle("Import Cheat Engine Table").setMessage(entries.size()+" supported numeric entries. Absolute addresses and module+offset pointer entries are supported. Imported activation states are recorded as values; freezes do not start."+note).setNegativeButton("Cancel",null).setPositiveButton("Append",(d,w)->{int added=0;for(LiveSavedList.Entry e:entries){if(saved.entries.size()>=LiveSavedList.LIMIT)break;saved.entries.add(e);added++;}persistSaved();setMessage("Imported "+added+" .CT entries; freezes remain stopped.");showTab(SAVED);}).show();};});
+    }
+
+    private void exportCheatTableXml() {
+        if (saved.entries.isEmpty()) { setMessage("Saved list is empty."); return; }
+        task("Exporting .CT table…", false, request -> {
+            String xml = CheatTableXml.toXml(saved.entries);
+            java.io.File out = new java.io.File(getFilesDir(), "retroshark-export.ct");
+            java.nio.file.Files.write(out.toPath(), xml.getBytes(StandardCharsets.UTF_8));
+            return () -> {setMessage("Exporting "+saved.entries.size()+" CE entries…");exportStaged("retroshark-export.ct");};
+        });
+    }
+
+    private boolean triggerSavedHotkey(int keyCode,int metaState) {
+        if (keyCode == 0 || saved == null || saved.entries.isEmpty()) return false;
+        boolean handled = false;
+        for (LiveSavedList.Entry entry : saved.entries) {
+            ArrayList<LiveSavedList.Hotkey> hotkeys=new ArrayList<>(entry.hotkeys);
+            if(hotkeys.isEmpty()&&entry.hotkeyKeyCode>0)hotkeys.add(new LiveSavedList.Hotkey(entry.hotkeyKeyCode,entry.hotkeyAction,entry.hotkeyModifiers,entry.hotkeyValue));
+            for(LiveSavedList.Hotkey hotkey:hotkeys){
+                int requiredMeta=((hotkey.modifiers&1)!=0?android.view.KeyEvent.META_SHIFT_ON:0)|((hotkey.modifiers&2)!=0?android.view.KeyEvent.META_CTRL_ON:0)|((hotkey.modifiers&4)!=0?android.view.KeyEvent.META_ALT_ON:0);
+                int actualMeta=android.view.KeyEvent.normalizeMetaState(metaState)&(android.view.KeyEvent.META_SHIFT_ON|android.view.KeyEvent.META_CTRL_ON|android.view.KeyEvent.META_ALT_ON);
+                if (hotkey.keyCode != keyCode||actualMeta!=requiredMeta) continue;
+                handled = true;
+                if (hotkey.action == 0 || hotkey.action == 4 || hotkey.action == 5) {
+                    int mode=hotkey.action==4?2:hotkey.action==5?1:entry.freezeMode;
+                    if(entry.held==null){entry.freezeMode=mode;entry.held=entry.value.clone();}else{entry.held=null;entry.freezeMode=0;}
+                    persistSaved();setMessage((entry.held != null ? "Froze " : "Unfroze ") + entry.name);
+                } else if(hotkey.action==6||hotkey.action==7){
+                    entry.freezeMode=0;entry.held=hotkey.action==6?entry.value.clone():null;persistSaved();setMessage((hotkey.action==6?"Activated ":"Deactivated ")+entry.name);
+                } else if ((hotkey.action==1||hotkey.action==2||hotkey.action==3) && !hotkey.value.isEmpty()) {
+                    final LiveSavedList.Entry target=entry;final int action=hotkey.action;final String hotkeyValue=hotkey.value;
+                    task(action==1?"Setting hotkey value…":action==2?"Increasing hotkey value…":"Decreasing hotkey value…",false,request->{long at=resolveEntryAddress(target,request);byte[] current=execute("read",Long.toUnsignedString(at),Integer.toString(target.value.length),null,request);if(current.length!=target.value.length)throw new IOException("Incomplete hotkey value read.");byte[] next=action==1?LiveValue.encode(hotkeyValue,target.kind,at,target.byteOrder,target.xorKey):NumericFields.edited(hotkeyValue,action==2,current,target.kind,at,target.signed,target.byteOrder,target.xorKey);execute("patch",Long.toUnsignedString(at),Integer.toString(next.length),out->{out.write(current);out.write(next);},request);byte[] verify=execute("read",Long.toUnsignedString(at),Integer.toString(next.length),null,request);if(!Arrays.equals(next,verify))throw new IOException("Hotkey write verification failed.");return()->{target.value=next.clone();if(target.held!=null)target.held=next.clone();persistSaved();setMessage("Updated "+target.name+" = "+LiveValue.display(next,target.kind,at,target.signed,target.byteOrder,target.xorKey));};});
+                }
+            }
+        }
+        if (handled && tab == SAVED) renderSaved();
+        return handled;
+    }
+
     private void renameSaved() {
         if (selectedSaved < 0 || selectedSaved >= saved.entries.size()) return;
         LiveSavedList.Entry entry = saved.entries.get(selectedSaved);
@@ -3258,15 +3910,98 @@ final class LiveWorkspace extends WorkspaceWindow {
             choices("Search actions", labels, index -> actions[index].run());
         } else if (tab == SAVED) {
             String[] labels = {"Edit selected", "Freeze / unfreeze", "Rename", "Open address in memory editor", "Refresh values",
-                    "Restore originals", "Remove selected…", "Change freeze interval", "Revert last edit"};
+                    "Restore originals", "Remove selected…", "Change freeze interval", "Revert last edit", "Dropdown / Hotkey"};
             Runnable[] actions = {this::editSelection, this::freezeSelection, this::renameSaved, this::gotoSelected, this::refresh,
-                    this::restoreSaved, this::removeChoice, this::cycleInterval, this::revertLast};
+                    this::restoreSaved, this::removeChoice, this::cycleInterval, this::revertLast, this::configureSavedExtras};
             choices("Saved-list actions", labels, index -> actions[index].run());
         } else {
-            choices("Memory actions", new String[]{"Edit value", "Save value", "Go to address", "Refresh", "Revert last edit", "Open as Search Result", "Copy address", "Change read type", "Follow 32-bit Pointer", "Follow 64-bit Pointer", "Copy Memory Page", "Dump Memory Range"},
-                    index -> new Runnable[]{this::editMemory, this::saveMemory, this::jumpMemory, this::refresh, this::revertLast, this::memoryAsResult, this::copyAddress, () -> { memoryKind = (memoryKind + 1) % LiveValue.WIDTHS.length; buildContent(); }, () -> followPointer(4), () -> followPointer(8), this::copyMemoryPage, this::dumpMemoryRange}[index].run());
+            choices("Memory actions", new String[]{"Edit value", "Save value", "Go to address", "Refresh", "Revert last edit", "Open as Search Result", "Copy address", "Change read type", "Follow 32-bit Pointer", "Follow 64-bit Pointer", "Copy Memory Page", "Dump Memory Range", "Assemble Instruction"},
+                    index -> new Runnable[]{this::editMemory, this::saveMemory, this::jumpMemory, this::refresh, this::revertLast, this::memoryAsResult, this::copyAddress, () -> { memoryKind = (memoryKind + 1) % LiveValue.WIDTHS.length; buildContent(); }, () -> followPointer(4), () -> followPointer(8), this::copyMemoryPage, this::dumpMemoryRange, this::assembleAtMemory}[index].run());
         }
     }
+    private void configureSavedExtras() {
+        if (selectedSaved < 0 || selectedSaved >= saved.entries.size()) {
+            setMessage("Select a saved entry first.");
+            return;
+        }
+        final LiveSavedList.Entry entry = saved.entries.get(selectedSaved);
+        LinearLayout form = column();
+        EditText dd = field("Dropdown presets (value:label; use label:value if DescriptionOnly)", entry.dropdownSpec);
+        CheckBox readOnly=new CheckBox(this);readOnly.setText("Disallow manual value editing (ReadOnly)");readOnly.setChecked(entry.dropdownReadOnly);
+        CheckBox descriptionOnly=new CheckBox(this);descriptionOnly.setText("Dropdown lines use description:value");descriptionOnly.setChecked(entry.dropdownDescriptionOnly);
+        CheckBox displayItem=new CheckBox(this);displayItem.setText("Show selected dropdown item as value");displayItem.setChecked(entry.displayValueAsItem);
+        EditText hk = field("Hotkey KeyCode (0=none, e.g. 99=X, 100=Y)", Integer.toString(entry.hotkeyKeyCode));
+        EditText modifiers=field("Modifiers (Shift=1 Ctrl=2 Alt=4; combine values)",Integer.toString(entry.hotkeyModifiers));
+        Spinner action=spinner(new String[]{"Toggle freeze","Set value","Increase value","Decrease value","Toggle allow increase","Toggle allow decrease","Activate","Deactivate"},Math.max(0,Math.min(7,entry.hotkeyAction)));
+        EditText hv = field("Hotkey value / increment amount", entry.hotkeyValue);
+        Button captureHotkey=button("Capture keyboard shortcut",()->captureSavedHotkey(hk,modifiers));
+        form.addView(dd, new LinearLayout.LayoutParams(-1, dp(44)));
+        form.addView(readOnly,new LinearLayout.LayoutParams(-1,dp(44)));
+        form.addView(descriptionOnly,new LinearLayout.LayoutParams(-1,dp(44)));
+        form.addView(displayItem,new LinearLayout.LayoutParams(-1,dp(44)));
+        form.addView(action, new LinearLayout.LayoutParams(-1, dp(44)));
+        form.addView(hk, new LinearLayout.LayoutParams(-1, dp(44)));
+        form.addView(modifiers,new LinearLayout.LayoutParams(-1,dp(44)));
+        form.addView(captureHotkey,new LinearLayout.LayoutParams(-1,dp(42)));
+        form.addView(hv, new LinearLayout.LayoutParams(-1, dp(44)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Dropdown & Hotkey — " + entry.name).setView(form).setNegativeButton("Cancel", null).setPositiveButton("Save", null).create();
+        showDialog(dialog);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            entry.dropdownSpec = dd.getText().toString().trim();
+            entry.dropdownReadOnly=readOnly.isChecked();entry.dropdownDescriptionOnly=descriptionOnly.isChecked();entry.displayValueAsItem=displayItem.isChecked();
+            try { entry.hotkeyKeyCode = Math.max(0, Integer.parseInt(hk.getText().toString().trim())); } catch (Exception ignored) { entry.hotkeyKeyCode = 0; }
+            try{entry.hotkeyModifiers=Integer.parseInt(modifiers.getText().toString().trim())&7;}catch(Exception ignored){entry.hotkeyModifiers=0;}
+            entry.hotkeyValue = hv.getText().toString().trim();
+            entry.hotkeyAction = action.getSelectedItemPosition();
+            LiveSavedList.Hotkey editedHotkey=entry.hotkeyKeyCode>0?new LiveSavedList.Hotkey(entry.hotkeyKeyCode,entry.hotkeyAction,entry.hotkeyModifiers,entry.hotkeyValue):null;
+            if(entry.hotkeys.isEmpty()){if(editedHotkey!=null)entry.hotkeys.add(editedHotkey);}else if(editedHotkey==null)entry.hotkeys.remove(0);else entry.hotkeys.set(0,editedHotkey);
+            if(!entry.hotkeys.isEmpty()){LiveSavedList.Hotkey firstHotkey=entry.hotkeys.get(0);entry.hotkeyKeyCode=firstHotkey.keyCode;entry.hotkeyAction=firstHotkey.action;entry.hotkeyModifiers=firstHotkey.modifiers;entry.hotkeyValue=firstHotkey.value;}
+            persistSaved();
+            dialog.dismiss();
+            setMessage("Updated dropdown & hotkey for " + entry.name);
+        });
+    }
+
+    private void captureSavedHotkey(EditText keyField,EditText modifierField){
+        AlertDialog capture=new AlertDialog.Builder(this).setTitle("Capture Cheat Engine Hotkey").setMessage("Press one supported keyboard key, optionally with Shift, Ctrl, or Alt. The key and modifier chord will be filled into the saved entry.").setNegativeButton("Cancel",null).create();
+        showDialog(capture);capture.setOnKeyListener((dialog,code,event)->{
+            if(event.getAction()!=android.view.KeyEvent.ACTION_DOWN||event.getRepeatCount()!=0)return true;
+            if(code==android.view.KeyEvent.KEYCODE_SHIFT_LEFT||code==android.view.KeyEvent.KEYCODE_SHIFT_RIGHT||code==android.view.KeyEvent.KEYCODE_CTRL_LEFT||code==android.view.KeyEvent.KEYCODE_CTRL_RIGHT||code==android.view.KeyEvent.KEYCODE_ALT_LEFT||code==android.view.KeyEvent.KEYCODE_ALT_RIGHT)return true;
+            int virtual=CheatTableXml.virtualKey(code);if(virtual==0){setMessage("That key cannot be exported as a Cheat Engine virtual key.");return true;}
+            int meta=android.view.KeyEvent.normalizeMetaState(event.getMetaState()),mask=0;if((meta&android.view.KeyEvent.META_SHIFT_ON)!=0)mask|=1;if((meta&android.view.KeyEvent.META_CTRL_ON)!=0)mask|=2;if((meta&android.view.KeyEvent.META_ALT_ON)!=0)mask|=4;
+            keyField.setText(Integer.toString(code));modifierField.setText(Integer.toString(mask));capture.dismiss();return true;
+        });
+    }
+
+    private void assembleAtMemory() {
+        final long addr = memoryBase + memorySelected;
+        int defaultArch = MemoryView.code(memoryFormat) ? MemoryView.FORMAT_ARCH[memoryFormat] : 0;
+        choices("Assemble Architecture", new String[]{"ARM64", "ARM32", "Thumb", "x86", "x86-64"}, arch -> {
+            LinearLayout form = column();
+            EditText input = field("Instruction (e.g. nop, ret, mov w0, #1, b 0x...)", "nop");
+            form.addView(input, new LinearLayout.LayoutParams(-1, dp(44)));
+            AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Assemble @ " + address(addr)).setView(form).setNegativeButton("Cancel", null).setPositiveButton("Patch", null).create();
+            showDialog(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String text = input.getText().toString().trim();
+                byte[] patched = assembleLiveInstruction(arch, addr, text);
+                if (patched == null || patched.length == 0) {
+                    Toast.makeText(this, "Could not assemble instruction.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                dialog.dismiss();
+                task("Patching assembled bytes…", false, request -> {
+                    byte[] reply = execute("hold", Long.toUnsignedString(addr), Integer.toString(patched.length), out -> out.write(patched), request);
+                    if (!new String(reply, StandardCharsets.US_ASCII).trim().equals("OK")) throw new IOException("Write was not confirmed.");
+                    return () -> {
+                        setMessage("Assembled " + patched.length + " byte(s) at " + address(addr));
+                        readMemory(memoryBase);
+                    };
+                });
+            });
+        });
+    }
+
     private void followPointer(int width){
         if(memoryBytes==null)return;final long source=memoryBase+memorySelected;final int order=byteOrder;
         task("Reading pointer...",false,request->{byte[] raw=execute("read",Long.toUnsignedString(source),Integer.toString(width),null,request);if(raw.length!=width)throw new IOException("Incomplete pointer read.");long target=0;for(int i=0;i<width;i++)target|=(long)(raw[LiveValue.hostIndex(order,width,i)]&255)<<(8*i);if(width==8&&(target>>>56)!=0&&Long.compareUnsigned(target&0x00ffffffffffffffL,1L<<48)<0)target&=0x00ffffffffffffffL;if(target<0)throw new IOException("Pointer is outside supported host address space.");final long at=target;execute("read",Long.toUnsignedString(at),"1",null,request);return()->{rememberAddress(source);readMemory(at);};});
@@ -3331,6 +4066,8 @@ final class LiveWorkspace extends WorkspaceWindow {
     /** Runs in the root helper ("luarun"); this side answers UI, saved-list, visibility and speed requests. */
     private boolean speedSystemScope;
     private volatile Process scriptProcess;private volatile boolean uiButtonShown,uiButtonClicked;private String scriptName="";
+    private final LinkedHashMap<String,ScriptModelessForm> scriptModelessForms=new LinkedHashMap<>();
+    private static final class ScriptModelessForm { final String id; final AlertDialog dialog; final ArrayList<View> fields; final ArrayList<Integer> buttons=new ArrayList<>(); boolean closed,suppressClose; ScriptModelessForm(String id,AlertDialog dialog,ArrayList<View> fields){this.id=id;this.dialog=dialog;this.fields=fields;} }
     static final String SCRIPT_STAGED="script-run.lua";
     private File scriptDir(){File d=new File(getFilesDir(),"scripts");d.mkdirs();return d;}
     private void scriptMenu(){
@@ -3360,7 +4097,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             }catch(Exception e){if(outcome==null)outcome=scriptProcess==process?e.getMessage():null;}
             try{process.waitFor(2,TimeUnit.SECONDS);}catch(InterruptedException ignored){}
             final boolean success=ok;final String error=outcome;final Results imported=found;final String text;synchronized(printed){text=printed.toString().trim();}
-            runOnUiThread(()->{boolean stopped=scriptProcess!=process;scriptProcess=null;uiButtonShown=false;if(stopped||detached){if(imported!=null)imported.discard();return;}
+            runOnUiThread(()->{boolean stopped=scriptProcess!=process;scriptProcess=null;uiButtonShown=false;dismissModelessScriptForms();if(stopped||detached){if(imported!=null)imported.discard();return;}
                 if(imported!=null){byteOrder=LiveValue.LITTLE;encrypted=false;xorKey="";encryptedSeed="";completedQuery="";setResults(imported);checked.clear();page=0;selected=imported.size()==0?-1:0;checkpoint();}String summary=imported==null?"":" · "+imported.size()+" results in Search";
                 if(success&&text.isEmpty()){setMessage("Script finished: "+scriptName+summary);refreshAfterScript();return;}
                 showDialog(new AlertDialog.Builder(this).setTitle(success?"Script finished":"Script error").setMessage(((error==null||error.isEmpty())?"":error+"\n\n")+(imported==null?"":imported.size()+" results loaded into Search.\n\n")+text).setPositiveButton("Close",null).setNeutralButton("Copy",(d,w)->((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Script output",((error==null?"":error+"\n")+text)))).create());
@@ -3375,10 +4112,11 @@ final class LiveWorkspace extends WorkspaceWindow {
     /** One UTF-8 JSON line of the script channel; the bytes after "done" may be a binary DSW3 result stream (SR-04). */
     private static String scriptLine(InputStream in)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();for(;;){int c=in.read();if(c<0)return b.size()==0?null:b.toString("UTF-8");if(c=='\n')return b.toString("UTF-8");if(b.size()>=16*1024*1024)throw new IOException("Script message exceeds 16 MiB.");b.write(c);}}
     private void refreshAfterScript(){if(tab==SAVED)renderSaved();else if(tab==SEARCH)renderSearch();}
-    private void stopScript(String message){Process p=scriptProcess;scriptProcess=null;uiButtonShown=false;if(p!=null)p.destroyForcibly();setMessage(message);}
+    private void stopScript(String message){Process p=scriptProcess;scriptProcess=null;uiButtonShown=false;dismissModelessScriptForms();if(p!=null)p.destroyForcibly();setMessage(message);}
     /** Called on the script thread; UI work is marshalled to the main thread and awaited. */
     private Object scriptCall(String t,org.json.JSONObject msg)throws Exception{
         switch(t){
+            case "ceFormShow":case "ceFormHide":case "ceFormPoll":break;
             case "isVisible":return visible();
             case "isClickedUiButton":{if(!uiButtonShown)return null;boolean c=uiButtonClicked;uiButtonClicked=false;return c;}
             case "showUiButton":uiButtonShown=true;uiButtonClicked=false;return true;
@@ -3394,6 +4132,9 @@ final class LiveWorkspace extends WorkspaceWindow {
     }
     private void scriptUi(String t,org.json.JSONObject msg,java.util.concurrent.CompletableFuture<Object> done)throws Exception{
         switch(t){
+            case "ceFormShow":modelessCeFormShow(msg,done);return;
+            case "ceFormHide":modelessCeFormHide(msg,done);return;
+            case "ceFormPoll":modelessCeFormPoll(done);return;
             case "toast":Toast.makeText(this,msg.optString("text"),msg.optBoolean("fast")?Toast.LENGTH_SHORT:Toast.LENGTH_LONG).show();done.complete(null);return;
             case "copyText":((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("Script",msg.optString("text")));done.complete(null);return;
             case "setVisible":if(msg.optBoolean("visible"))showWorkspace(false);else hideWorkspace(false);done.complete(null);return;
@@ -3405,6 +4146,14 @@ final class LiveWorkspace extends WorkspaceWindow {
                 else{boolean[] checked=new boolean[keys.size()];Object sel=msg.opt("selection");for(int i=0;i<keys.size();i++){if(sel instanceof org.json.JSONArray)checked[i]=((org.json.JSONArray)sel).optBoolean(i);else if(sel instanceof org.json.JSONObject)checked[i]=((org.json.JSONObject)sel).optBoolean(String.valueOf(keys.get(i)));}
                     b.setView(toggleList(labels.toArray(new String[0]),checked,new UiToggleButton[checked.length])).setPositiveButton("OK",(d,w)->{try{org.json.JSONObject r=new org.json.JSONObject();for(int i=0;i<checked.length;i++)if(checked[i])r.put(String.valueOf(keys.get(i)),true);done.complete(r);}catch(org.json.JSONException e){done.complete(null);}});}
                 AlertDialog a=b.setNegativeButton("Cancel",(d,w)->done.complete(null)).create();a.setOnCancelListener(d->done.complete(null));showDialog(a);a.setOnDismissListener(d->done.complete(null));return;}
+            case "ceForm":{org.json.JSONArray controls=msg.optJSONArray("controls");LinearLayout body=column();body.setPadding(dp(16),dp(8),dp(16),dp(8));ArrayList<View> fields=new ArrayList<>();java.util.concurrent.atomic.AtomicInteger clicked=new java.util.concurrent.atomic.AtomicInteger(-1);java.util.concurrent.atomic.AtomicBoolean completed=new java.util.concurrent.atomic.AtomicBoolean(false);final AlertDialog[] dialog={null};
+                if(controls!=null)for(int i=0;i<controls.length();i++){org.json.JSONObject c=controls.optJSONObject(i);if(c==null){fields.add(null);continue;}String kind=c.optString("ClassName"),caption=c.optString("Caption"),value=c.optString("Text","");boolean enabled=c.optBoolean("Enabled",true),visible=c.optBoolean("Visible",true);View v=null;
+                    if(kind.equals("label")){v=text(caption,14);fields.add(null);}
+                    else if(kind.equals("edit")){EditText e=field(caption,value);e.setEnabled(enabled);body.addView(e,new LinearLayout.LayoutParams(-1,dp(44)));v=e;fields.add(v);}
+                    else if(kind.equals("checkbox")){UiToggleButton b=check(caption);b.setChecked(c.optBoolean("Checked"));b.setEnabled(enabled);body.addView(b);v=b;fields.add(v);}
+                    else if(kind.equals("button")){android.widget.Button b=new android.widget.Button(this);b.setText(caption);b.setEnabled(enabled);body.addView(b,new LinearLayout.LayoutParams(-1,dp(48)));final int index=i+1;b.setOnClickListener(w->{clicked.set(index);finishCeForm(done,fields,clicked,completed);if(dialog[0]!=null)dialog[0].dismiss();});fields.add(null);v=b;}
+                    else {fields.add(null);continue;}if(v!=null){v.setVisibility(visible?View.VISIBLE:View.GONE);if(kind.equals("label"))body.addView(v);}}
+                AlertDialog a=new AlertDialog.Builder(this).setCustomTitle(titleLine(msg.optString("title",scriptName),null)).setView(body).setNegativeButton("Close",null).create();dialog[0]=a;a.setOnCancelListener(d->finishCeForm(done,fields,clicked,completed));a.setOnDismissListener(d->finishCeForm(done,fields,clicked,completed));showDialog(a);return;}
             case "prompt":{org.json.JSONArray prompts=msg.optJSONArray("prompts"),defaults=msg.optJSONArray("defaults"),types=msg.optJSONArray("types");org.json.JSONObject promptMap=msg.optJSONObject("prompts");
                 if(prompts==null&&promptMap!=null){prompts=new org.json.JSONArray();for(Iterator<String> it=promptMap.keys();it.hasNext();)prompts.put(promptMap.optString(it.next()));}
                 if(prompts==null)prompts=new org.json.JSONArray();LinearLayout form=column();form.setPadding(dp(16),dp(4),dp(16),dp(4));ArrayList<View> fields=new ArrayList<>();ArrayList<EditText> texts=new ArrayList<>();
@@ -3444,6 +4193,28 @@ final class LiveWorkspace extends WorkspaceWindow {
                 persistSaved();if(tab==SAVED)renderSaved();done.complete(new org.json.JSONObject().put("writes",writes).put("count",rows.size()));return;}
             default:done.complete("{\"error\":\"gg."+t+" is not available in RetroShark.\"}");
         }
+    }
+    private void modelessCeFormShow(org.json.JSONObject msg,java.util.concurrent.CompletableFuture<Object> done)throws Exception{
+        String id=msg.optString("id");ScriptModelessForm old=scriptModelessForms.remove(id);if(old!=null){old.suppressClose=true;old.dialog.dismiss();}
+        org.json.JSONArray controls=msg.optJSONArray("controls");LinearLayout body=column();body.setPadding(dp(16),dp(8),dp(16),dp(8));ArrayList<View> fields=new ArrayList<>();final ScriptModelessForm[] state={null};
+        if(controls!=null)for(int i=0;i<controls.length();i++){org.json.JSONObject c=controls.optJSONObject(i);if(c==null){fields.add(null);continue;}String kind=c.optString("ClassName"),caption=c.optString("Caption"),value=c.optString("Text","");boolean enabled=c.optBoolean("Enabled",true),visible=c.optBoolean("Visible",true);View v=null;
+            if(kind.equals("label")){v=text(caption,14);fields.add(null);}
+            else if(kind.equals("edit")){EditText e=field(caption,value);e.setEnabled(enabled);body.addView(e,new LinearLayout.LayoutParams(-1,dp(44)));v=e;fields.add(v);}
+            else if(kind.equals("checkbox")){UiToggleButton b=check(caption);b.setChecked(c.optBoolean("Checked"));b.setEnabled(enabled);body.addView(b);v=b;fields.add(v);}
+            else if(kind.equals("button")){android.widget.Button b=new android.widget.Button(this);b.setText(caption);b.setEnabled(enabled);body.addView(b,new LinearLayout.LayoutParams(-1,dp(48)));final int index=i+1;b.setOnClickListener(w->{if(state[0]!=null)state[0].buttons.add(index);});fields.add(null);v=b;}
+            else{fields.add(null);continue;}if(v!=null){v.setVisibility(visible?View.VISIBLE:View.GONE);if(kind.equals("label"))body.addView(v);}}
+        AlertDialog a=new AlertDialog.Builder(this).setCustomTitle(titleLine(msg.optString("title",scriptName),null)).setView(body).setNegativeButton("Close",null).create();ScriptModelessForm form=new ScriptModelessForm(id,a,fields);state[0]=form;scriptModelessForms.put(id,form);
+        a.setOnCancelListener(d->{if(!form.suppressClose)form.closed=true;});showDialog(a,()->{if(!form.suppressClose)form.closed=true;});done.complete(true);
+    }
+    private void dismissModelessScriptForms(){for(ScriptModelessForm form:new ArrayList<>(scriptModelessForms.values())){form.suppressClose=true;form.dialog.dismiss();}scriptModelessForms.clear();}
+    private void modelessCeFormHide(org.json.JSONObject msg,java.util.concurrent.CompletableFuture<Object> done){ScriptModelessForm form=scriptModelessForms.remove(msg.optString("id"));if(form!=null){form.suppressClose=true;form.dialog.dismiss();}done.complete(true);}
+    private void modelessCeFormPoll(java.util.concurrent.CompletableFuture<Object> done){org.json.JSONArray events=new org.json.JSONArray();for(ScriptModelessForm form:new ArrayList<>(scriptModelessForms.values())){try{org.json.JSONArray values=new org.json.JSONArray();for(View v:form.fields)values.put(v instanceof UiToggleButton?(Object)((UiToggleButton)v).isChecked():v instanceof EditText?((EditText)v).getText().toString():org.json.JSONObject.NULL);
+            if(form.buttons.isEmpty()&&!form.closed)events.put(new org.json.JSONObject().put("id",form.id).put("values",values));
+            while(!form.buttons.isEmpty())events.put(new org.json.JSONObject().put("id",form.id).put("button",form.buttons.remove(0)).put("values",values));
+            if(form.closed){form.closed=false;scriptModelessForms.remove(form.id);events.put(new org.json.JSONObject().put("id",form.id).put("closed",true).put("values",values));}}catch(org.json.JSONException ignored){}}
+        try{done.complete(new org.json.JSONObject().put("events",events));}catch(org.json.JSONException e){done.complete("{\"events\":[]}");}}
+    private static void finishCeForm(java.util.concurrent.CompletableFuture<Object> done,ArrayList<View> fields,java.util.concurrent.atomic.AtomicInteger clicked,java.util.concurrent.atomic.AtomicBoolean completed){
+        if(!completed.compareAndSet(false,true))return;try{org.json.JSONArray values=new org.json.JSONArray();for(View v:fields){if(v instanceof UiToggleButton)values.put(((UiToggleButton)v).isChecked());else if(v instanceof EditText)values.put(((EditText)v).getText().toString());else values.put(org.json.JSONObject.NULL);}org.json.JSONObject result=new org.json.JSONObject().put("values",values);if(clicked.get()>0)result.put("button",clicked.get());done.complete(result);}catch(org.json.JSONException e){done.complete("{\"error\":"+org.json.JSONObject.quote(e.getMessage())+"}");}
     }
     /** gg.getSelectedResults rows (address, flags, value) or, for getSelectedElements, just the addresses of checked results. */
     private org.json.JSONArray selectedResultsJson(boolean addressesOnly)throws org.json.JSONException{
@@ -3714,7 +4485,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             ProcessPicker.restoreFocus(list,focus);
         };
         load[0]=()->{if(loading[0])return;loading[0]=true;worker.submit(()->{
-            try {ArrayList<ProcessCatalog.Entry> apps=ProcessCatalog.load(this);String next=ProcessPicker.signature(apps);
+            try {ArrayList<ProcessCatalog.Entry> apps=ProcessCatalog.load(this,false);String next=ProcessPicker.signature(apps);
                 runOnUiThread(()->{
                     loading[0]=false;if(isDestroyed()||epoch!=pickerEpoch)return;
                     label.setVisibility(View.GONE);if(next.equals(signature[0])&&!loaded.isEmpty())return;signature[0]=next;loaded.clear();loaded.addAll(apps);renderApps.run();
@@ -4078,6 +4849,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             if(code==android.view.KeyEvent.KEYCODE_BUTTON_A||code==android.view.KeyEvent.KEYCODE_DPAD_CENTER){endInline();if(tab==MEMORY)editMemory();else if(tab==SEARCH)editAddressGroup(selected);return true;}
         }
         if(code==102||code==103){if(service.controllerModifierHeld()||event.getRepeatCount()!=0)return true;cycleToolbarFocus(code==102?-1:1);return true;}
+        if(event.getRepeatCount()==0&&triggerSavedHotkey(code,event.getMetaState()))return true;
         if(event.getRepeatCount()==0){if(code==131){revertLast();return true;}if(code==132){redoLast();return true;}if(code==105){clearActiveTab();return true;}if(code>=133&&code<=137){int destination=new int[]{SEARCH,MEMORY,SAVED,CHEATS,0}[code-133];boolean again=destination==SEARCH&&tab==SEARCH;showTab(destination);if(again)searchDialog();return true;}if(code==140){showTab(ANALYSIS);return true;}if(code==138||code==139){pageStep(code==138?-1:1);return true;}}
 
         if ((code == android.view.KeyEvent.KEYCODE_BUTTON_B || code == android.view.KeyEvent.KEYCODE_BACK) && event.getRepeatCount() == 0) {
@@ -4108,3 +4880,4 @@ final class LiveWorkspace extends WorkspaceWindow {
         signals.shutdown(); worker.shutdownNow(); liveWorker.shutdownNow(); pageLoader.shutdownNow(); super.onDestroy();
     }
 }
+

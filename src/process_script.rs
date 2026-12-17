@@ -8,8 +8,8 @@ use crate::process_advanced::{self, Query};
 use crate::process_options;
 use crate::process_regions;
 use crate::process_scan::{self as scan, Match};
-use mlua::{Function, Lua, LuaOptions, StdLib, Table, Value, Variadic};
-use std::{cell::RefCell, fs, io::{self, Cursor, Read, Seek, SeekFrom, Write}, rc::Rc};
+use mlua::{Function, HookTriggers, Lua, LuaOptions, StdLib, Table, Value, Variadic, VmState};
+use std::{cell::RefCell, fs, io::{self, Cursor, Read, Seek, SeekFrom, Write}, rc::Rc, time::{Duration, Instant}};
 
 pub const RESULT_CAP: usize = 20_000_000;
 const TYPE_FLAGS: [u32; 7] = [1, 2, 4, 32, 16, 64, 8];
@@ -92,7 +92,26 @@ impl<R: io::BufRead, W: Write> Host for Stdio<R, W> {
 pub struct Target { pub pid: u32, pub maps_path: String, pub mem: crate::process_target::TargetMem, pub check: Box<dyn Fn() -> io::Result<()>> }
 impl Target {
     fn read(&mut self, address: u64, buf: &mut [u8]) -> io::Result<()> { self.mem.seek(SeekFrom::Start(address))?; self.mem.read_exact(buf) }
-    fn write(&mut self, address: u64, data: &[u8]) -> io::Result<()> { (self.check)()?; self.mem.seek(SeekFrom::Start(address))?; self.mem.write_all(data) }
+    fn write(&mut self, address: u64, data: &[u8]) -> io::Result<()> {
+        if data.len()>4*1024*1024{return Err(io::Error::other("Script write exceeds 4 MiB."));}
+        (self.check)()?;
+        self.mem.seek(SeekFrom::Start(address))?;let mut before=vec![0;data.len()];self.mem.read_exact(&mut before)?;
+        if let Err(error)=self.mem.seek(SeekFrom::Start(address)).and_then(|_|self.mem.write_all(data)){
+            let rollback=self.mem.seek(SeekFrom::Start(address)).and_then(|_|self.mem.write_all(&before)).and_then(|_|self.mem.seek(SeekFrom::Start(address))).and_then(|_|{let mut got=vec![0;before.len()];self.mem.read_exact(&mut got)?;if got==before{Ok(())}else{Err(io::Error::other("rollback readback mismatch"))}});
+            return Err(if let Err(rollback)=rollback{io::Error::other(format!("Script write failed ({error}); rollback failed ({rollback})."))}else{io::Error::other(format!("Script write failed; original bytes restored: {error}"))});
+        }
+        let mut actual=vec![0;data.len()];let verify=self.mem.seek(SeekFrom::Start(address)).and_then(|_|self.mem.read_exact(&mut actual));
+        if let Err(error)=verify {
+            let rollback=self.mem.seek(SeekFrom::Start(address)).and_then(|_|self.mem.write_all(&before)).and_then(|_|self.mem.seek(SeekFrom::Start(address))).and_then(|_|{let mut got=vec![0;before.len()];self.mem.read_exact(&mut got)?;if got==before{Ok(())}else{Err(io::Error::other("rollback readback mismatch"))}});
+            return Err(if let Err(rollback)=rollback{io::Error::other(format!("Script readback failed ({error}); rollback failed ({rollback})."))}else{io::Error::other(format!("Script readback failed; original bytes restored: {error}"))});
+        }
+        if actual!=data {
+            self.mem.seek(SeekFrom::Start(address))?;self.mem.write_all(&before)?;self.mem.seek(SeekFrom::Start(address))?;let mut restored=vec![0;before.len()];self.mem.read_exact(&mut restored)?;
+            if restored!=before{return Err(io::Error::other("Script write readback differed and rollback failed."));}
+            return Err(io::Error::other("Script write readback differed; original bytes restored."));
+        }
+        (self.check)()?;Ok(())
+    }
     fn maps(&self) -> io::Result<String> { fs::read_to_string(&self.maps_path) }
 }
 
@@ -260,6 +279,7 @@ fn make_storage_dir(path: &str) -> io::Result<()> {
 fn request(st: &mut State, line: String) -> mlua::Result<J> {
     st.host.send(&line).map_err(io_err)?; let reply = st.host.read_line().map_err(io_err)?; parse_json(&reply).map_err(io_err)
 }
+fn request_value(st:&mut State,line:String)->mlua::Result<J>{let reply=request(st,line)?;if reply.get("error").is_some(){return Ok(reply);}Ok(reply.get("value").cloned().unwrap_or(reply))}
 fn lua_to_json(v: &Value, depth: u32) -> J {
     if depth > 8 { return J::Null; }
     match v { Value::Nil => J::Null, Value::Boolean(b) => J::Bool(*b), Value::Integer(i) => J::Num(*i as f64), Value::Number(n) => J::Num(*n),
@@ -280,7 +300,7 @@ fn value_text(v: &Value) -> String { match v { Value::String(s) => s.to_string_l
 /// Every gg name a script can see. Functions RetroShark cannot provide raise a clear error.
 pub const UNSUPPORTED: [&str; 0] = [];
 
-fn install(lua: &Lua, s: &S) -> mlua::Result<()> {
+fn install(lua: &Lua, s: &S) -> mlua::Result<(Rc<RefCell<Vec<Table>>>,Rc<RefCell<Vec<Table>>>)> {
     let g = lua.globals();
     // Sandbox: drop file/loader access, keep a text-only load.
     for name in ["dofile", "loadfile", "require", "module"] { g.raw_set(name, Value::Nil)?; }
@@ -533,7 +553,130 @@ fn install(lua: &Lua, s: &S) -> mlua::Result<()> {
         Ok(true) });
     for name in UNSUPPORTED { f!(name, move |_, _: Variadic<Value>| -> mlua::Result<()> { Err(err(format!("gg.{name} is not available in RetroShark."))) }); }
     g.set("gg", gg)?;
-    Ok(())
+    install_ce_live(lua,&g,s)
+}
+
+fn install_ce_live(lua:&Lua,g:&Table,s:&S)->mlua::Result<(Rc<RefCell<Vec<Table>>>,Rc<RefCell<Vec<Table>>>)>{
+    let st=s.clone();g.set("readByte",lua.create_function(move |_,address:u64|{let mut st=st.borrow_mut();(st.target.check)().map_err(io_err)?;let mut b=[0];st.target.read(address,&mut b).map_err(io_err)?;Ok(b[0])})?)?;
+    let st=s.clone();g.set("readSmallInteger",lua.create_function(move |_,address:u64|{let mut st=st.borrow_mut();(st.target.check)().map_err(io_err)?;let mut b=[0;2];st.target.read(address,&mut b).map_err(io_err)?;Ok(i16::from_le_bytes(b))})?)?;
+    let st=s.clone();g.set("readInteger",lua.create_function(move |_,address:u64|{let mut st=st.borrow_mut();(st.target.check)().map_err(io_err)?;let mut b=[0;4];st.target.read(address,&mut b).map_err(io_err)?;Ok(i32::from_le_bytes(b))})?)?;
+    let st=s.clone();g.set("readQword",lua.create_function(move |_,address:u64|{let mut st=st.borrow_mut();(st.target.check)().map_err(io_err)?;let mut b=[0;8];st.target.read(address,&mut b).map_err(io_err)?;Ok(i64::from_le_bytes(b))})?)?;
+    let st=s.clone();g.set("readFloat",lua.create_function(move |_,address:u64|{let mut st=st.borrow_mut();(st.target.check)().map_err(io_err)?;let mut b=[0;4];st.target.read(address,&mut b).map_err(io_err)?;Ok(f32::from_le_bytes(b) as f64)})?)?;
+    let st=s.clone();g.set("readDouble",lua.create_function(move |_,address:u64|{let mut st=st.borrow_mut();(st.target.check)().map_err(io_err)?;let mut b=[0;8];st.target.read(address,&mut b).map_err(io_err)?;Ok(f64::from_le_bytes(b))})?)?;
+    let st=s.clone();g.set("readBytes",lua.create_function(move |lua,(address,count):(u64,usize)|{if count>1024*1024{return Err(err("readBytes is limited to 1 MiB per call."));}let mut st=st.borrow_mut();(st.target.check)().map_err(io_err)?;let mut bytes=vec![0;count];st.target.read(address,&mut bytes).map_err(io_err)?;let out=lua.create_table()?;for (i,b) in bytes.into_iter().enumerate(){out.raw_set(i+1,b)?;}Ok(out)})?)?;
+    let st=s.clone();g.set("writeByte",lua.create_function(move |_,(address,value):(u64,i64)|{st.borrow_mut().target.write(address,&[value as u8]).map_err(io_err)?;Ok(true)})?)?;
+    let st=s.clone();g.set("writeSmallInteger",lua.create_function(move |_,(address,value):(u64,i64)|{st.borrow_mut().target.write(address,&(value as i16).to_le_bytes()).map_err(io_err)?;Ok(true)})?)?;
+    let st=s.clone();g.set("writeInteger",lua.create_function(move |_,(address,value):(u64,i32)|{st.borrow_mut().target.write(address,&value.to_le_bytes()).map_err(io_err)?;Ok(true)})?)?;
+    let st=s.clone();g.set("writeQword",lua.create_function(move |_,(address,value):(u64,i64)|{st.borrow_mut().target.write(address,&value.to_le_bytes()).map_err(io_err)?;Ok(true)})?)?;
+    let st=s.clone();g.set("writeFloat",lua.create_function(move |_,(address,value):(u64,f64)|{st.borrow_mut().target.write(address,&(value as f32).to_le_bytes()).map_err(io_err)?;Ok(true)})?)?;
+    let st=s.clone();g.set("writeDouble",lua.create_function(move |_,(address,value):(u64,f64)|{st.borrow_mut().target.write(address,&value.to_le_bytes()).map_err(io_err)?;Ok(true)})?)?;
+    let st=s.clone();g.set("writeBytes",lua.create_function(move |_,(address,values):(u64,Variadic<i64>)|{if values.len()>1024*1024{return Err(err("writeBytes is limited to 1 MiB per call."));}let bytes=values.iter().map(|v|*v as u8).collect::<Vec<_>>();st.borrow_mut().target.write(address,&bytes).map_err(io_err)?;Ok(true)})?)?;
+    let st=s.clone();g.set("AOBScan",lua.create_function(move |lua,args:Variadic<Value>|{let(pattern,flags,alignment,param)=ce_aob_args(&args,0)?;ce_aob_scan(lua,&st,None,&pattern,flags.as_deref(),alignment,param.as_deref())})?)?;
+    let st=s.clone();g.set("AOBScanModule",lua.create_function(move |lua,args:Variadic<Value>|{let module=match args.first(){Some(Value::String(v))=>v.to_string_lossy(),_=>return Err(err("AOBScanModule requires a module name."))};let(pattern,flags,alignment,param)=ce_aob_args(&args,1)?;ce_aob_scan(lua,&st,Some(&module),&pattern,flags.as_deref(),alignment,param.as_deref())})?)?;
+    let st=s.clone();g.set("getOpenedProcessID",lua.create_function(move |_,()|Ok(st.borrow().target.pid))?)?;
+    let st=s.clone();g.set("getAddress",lua.create_function(move |_,expression:Value|{let expression=value_text(&expression);let st=st.borrow();ce_resolve_address(&st,&expression).map_err(io_err)})?)?;
+    let st=s.clone();g.set("getAddressSafe",lua.create_function(move |_,expression:Value|{let expression=value_text(&expression);let st=st.borrow();Ok(ce_resolve_address(&st,&expression).ok())})?)?;
+    let timers=Rc::new(RefCell::new(Vec::<Table>::new()));
+    let registered=timers.clone();
+    g.set("createTimer",lua.create_function(move |lua,owner:Option<Value>|{
+        let timer=lua.create_table()?;
+        timer.set("Enabled",false)?;timer.set("Interval",1000u64)?;timer.set("OnTimer",Value::Nil)?;timer.set("_retroshark_destroyed",false)?;
+        if let Some(owner)=owner{timer.set("Owner",owner)?;}
+        let destroy=timer.clone();timer.set("destroy",lua.create_function(move |_,_:Variadic<Value>|{destroy.set("Enabled",false)?;destroy.set("OnTimer",Value::Nil)?;destroy.set("_retroshark_destroyed",true)?;Ok(())})?)?;
+        let enable=timer.clone();timer.set("setEnabled",lua.create_function(move |_,args:Variadic<Value>|{let enabled=matches!(args.last(),Some(Value::Boolean(true)));if !enable.get::<bool>("_retroshark_destroyed").unwrap_or(false){enable.set("Enabled",enabled)?;}Ok(())})?)?;
+        registered.borrow_mut().push(timer.clone());Ok(timer)
+    })?)?;
+    let form_state=s.clone();let registered_forms=Rc::new(RefCell::new(Vec::<Table>::new()));let form_list=registered_forms.clone();let form_ids=Rc::new(RefCell::new(0u64));let next_form_id=form_ids.clone();
+    g.set("createForm",lua.create_function(move |lua,args:Variadic<Value>|{
+        let mut id=next_form_id.borrow_mut();*id=id.saturating_add(1);let form_id=id.to_string();drop(id);
+        let form=lua.create_table()?;form.set("Caption","Cheat Engine")?;form.set("Visible",false)?;form.set("_controls",lua.create_table()?)?;form.set("_retroshark_id",form_id)?;form.set("OnClose",Value::Nil)?;
+        if let Some(owner)=args.first(){form.set("Owner",owner.clone())?;}
+        let st=form_state.clone();let show=form.clone();let modeless_forms=form_list.clone();form.set("show",lua.create_function(move |lua,_args:Variadic<Value>|{
+            let controls:Table=show.get("_controls")?;let title=show.get::<String>("Caption").unwrap_or_else(|_|"Cheat Engine".to_string());let id=show.get::<String>("_retroshark_id")?;
+            let message=J::Obj(vec![("t".into(),J::Str("ceFormShow".into())),("r".into(),J::Bool(true)),("id".into(),J::Str(id.clone())),("title".into(),J::Str(title)),("controls".into(),lua_to_json(&Value::Table(controls.clone()),0))]);
+            let reply=request_value(&mut st.borrow_mut(),encode(&message))?;if let Some(J::Str(e))=reply.get("error"){return Err(err(e.clone()));}
+            show.set("Visible",true)?;if !modeless_forms.borrow().iter().any(|f|f.get::<String>("_retroshark_id").ok().as_deref()==Some(id.as_str())){modeless_forms.borrow_mut().push(show.clone());}Ok(())
+        })?)?;
+        let st=form_state.clone();let modal=form.clone();form.set("showModal",lua.create_function(move |lua,_args:Variadic<Value>|{
+            let controls:Table=modal.get("_controls")?;let title=modal.get::<String>("Caption").unwrap_or_else(|_|"Cheat Engine".to_string());
+            let message=J::Obj(vec![("t".into(),J::Str("ceForm".into())),("r".into(),J::Bool(true)),("title".into(),J::Str(title)),("controls".into(),lua_to_json(&Value::Table(controls.clone()),0))]);
+            let reply=request_value(&mut st.borrow_mut(),encode(&message))?;
+            if let Some(J::Str(e))=reply.get("error"){return Err(err(e.clone()));}
+            if let Some(J::Arr(values))=reply.get("values"){
+                for (i,value) in values.iter().enumerate(){let component:Table=controls.raw_get(i+1)?;match value{J::Bool(v)=>component.set("Checked",*v)?,J::Str(v)=>component.set("Text",v.clone())?,J::Num(v)=>component.set("Text",v.to_string())?,_=>{}}}
+            }
+            if let Some(J::Num(index))=reply.get("button"){
+                let component:Table=controls.raw_get(*index as usize)?;
+                if let Ok(callback)=component.get::<Function>("OnClick"){callback.call::<()>(component)?;}
+            }
+            modal.set("Visible",false)?;Ok(1)
+        })?)?;
+        let st=form_state.clone();let hide=form.clone();form.set("hide",lua.create_function(move |_,_:Variadic<Value>|{let id=hide.get::<String>("_retroshark_id")?;let message=J::Obj(vec![("t".into(),J::Str("ceFormHide".into())),("r".into(),J::Bool(true)),("id".into(),J::Str(id))]);let _=request(&mut st.borrow_mut(),encode(&message))?;hide.set("Visible",false)?;Ok(())})?)?;
+        let st=form_state.clone();let close=form.clone();form.set("close",lua.create_function(move |_,_:Variadic<Value>|{let id=close.get::<String>("_retroshark_id")?;let message=J::Obj(vec![("t".into(),J::Str("ceFormHide".into())),("r".into(),J::Bool(true)),("id".into(),J::Str(id))]);let _=request(&mut st.borrow_mut(),encode(&message))?;close.set("Visible",false)?;if let Ok(callback)=close.get::<Function>("OnClose"){callback.call::<()>(close.clone())?;}Ok(())})?)?;
+        Ok(form)
+    })?)?;
+    for (function,kind) in [("createLabel","label"),("createEdit","edit"),("createCheckBox","checkbox"),("createButton","button")] {
+        let kind=kind.to_string();g.set(function,lua.create_function(move |lua,args:Variadic<Value>|{
+            let form=args.iter().find_map(|v|if let Value::Table(t)=v{Some(t.clone())}else{None}).ok_or_else(||err("CE form control requires its parent form."))?;
+            let controls:Table=form.get("_controls")?;let control=lua.create_table()?;control.set("ClassName",kind.as_str())?;control.set("Caption","")?;control.set("Text","")?;control.set("Checked",false)?;control.set("Enabled",true)?;control.set("Visible",true)?;
+            controls.raw_set(controls.raw_len()+1,control.clone())?;Ok(control)
+        })?)?;
+    }
+    Ok((timers,registered_forms))
+}
+
+fn ce_resolve_address(st:&State,expression:&str)->io::Result<u64>{
+    let expression=expression.trim();
+    let parse_hex=|text:&str|->Option<u64>{let text=text.trim().trim_start_matches("0x").trim_start_matches("0X");u64::from_str_radix(text,16).ok()};
+    if let Some(value)=parse_hex(expression){return Ok(value);}
+    let (module,offset)=expression.split_once('+').ok_or_else(||io::Error::other(format!("Unknown CE address '{expression}'.")))?;
+    let offset=parse_hex(offset).ok_or_else(||io::Error::other("Invalid module offset."))?;
+    if let Some(base)=parse_hex(module){return base.checked_add(offset).ok_or_else(||io::Error::other("Address overflow."));}
+    let maps=st.target.maps()?;let regions=process_regions::parse(&maps)?;let module=module.to_ascii_lowercase();
+    let base=regions.iter().filter(|r|{let name=r.name.rsplit('/').next().unwrap_or(&r.name).trim_end_matches(" (deleted)").to_ascii_lowercase();name==module}).map(|r|r.start).min().ok_or_else(||io::Error::other(format!("Module '{module}' is not mapped.")))?;
+    base.checked_add(offset).ok_or_else(||io::Error::other("Address overflow."))
+}
+
+fn ce_aob_args(args:&[Value],pattern_index:usize)->mlua::Result<(String,Option<String>,i64,Option<String>)>{
+    if args.len()<=pattern_index{return Err(err("AOBScan requires a pattern."));}
+    let string_form=matches!(args.get(pattern_index),Some(Value::String(_)));
+    let pattern=if let Some(Value::String(v))=args.get(pattern_index){v.to_string_lossy()}else{
+        args[pattern_index..].iter().map(|v|match v{Value::Integer(n) if (0..=255).contains(n)=>format!("{n:02X}"),Value::Number(n) if n.is_finite()&&n.fract()==0.0&&(0.0..=255.0).contains(n)=>format!("{:02X}",*n as u8),_=>"??".into()}).collect::<Vec<_>>().join(" ")
+    };
+    let mut flags=None;let mut alignment=0;let mut param=None;
+    if string_form {
+        if let Some(v)=args.get(pattern_index+1){match v{Value::String(s)=>flags=Some(s.to_string_lossy()),Value::Nil=>{},_=>return Err(err("AOBScan protection flags must be text."))}}
+        if let Some(v)=args.get(pattern_index+2){alignment=match v{Value::Integer(n)=>*n,Value::Number(n) if n.fract()==0.0=>*n as i64,Value::Nil=>0,_=>return Err(err("Invalid AOBScan alignment type."))};}
+        if let Some(v)=args.get(pattern_index+3){match v{Value::String(s)=>param=Some(s.to_string_lossy()),Value::Nil=>{},_=>return Err(err("AOBScan alignment parameter must be text."))}}
+        if args.len()>pattern_index+4{return Err(err("Too many AOBScan arguments."));}
+    }
+    if !(0..=2).contains(&alignment){return Err(err("AOBScan alignment type must be 0, 1, or 2."));}
+    if alignment!=0&&param.is_none(){return Err(err("AOBScan alignment parameter is required."));}
+    Ok((pattern,flags,alignment,param))
+}
+
+fn ce_aob_scan(lua:&Lua,s:&S,module:Option<&str>,pattern:&str,flags:Option<&str>,alignment:i64,param:Option<&str>)->mlua::Result<Value>{
+    let pattern=crate::auto_assembler::parse_aob(pattern).map_err(err)?;let mut st=s.borrow_mut();(st.target.check)().map_err(io_err)?;
+    let maps=st.target.maps().map_err(io_err)?;let regions=process_regions::parse(&maps).map_err(io_err)?;
+    let module=module.map(str::to_ascii_lowercase);
+    let requirements=ce_parse_protection(flags)?;
+    let ranges=regions.iter().filter(|r|r.access.contains('r')&&module.as_ref().map_or(true,|m|{let name=r.name.rsplit('/').next().unwrap_or(&r.name).trim_end_matches(" (deleted)").to_ascii_lowercase();name==m.as_str()})&&ce_region_protection(r,&requirements)).map(|r|(r.start,r.end)).collect::<Vec<_>>();
+    let align_param=param.unwrap_or("").trim().trim_start_matches("0x").trim_start_matches("0X").to_ascii_lowercase();
+    let alignment_filter=|address:u64|match alignment{0=>true,1=>{let value=param.and_then(|p|p.trim().parse::<u64>().ok().or_else(||u64::from_str_radix(p.trim().trim_start_matches("0x").trim_start_matches("0X"),16).ok()));value.is_some_and(|v|v!=0&&address%v==0)},2=>format!("{address:x}").ends_with(&align_param),_=>false};
+    let report=crate::process_aob::first_filtered(&mut st.target.mem,&ranges,&pattern,Some(2_000_000),&alignment_filter).map_err(io_err)?;(st.target.check)()?;
+    let out=lua.create_table()?;for(i,row)in report.rows.iter().enumerate(){out.raw_set(i,format!("{:X}",row.address))?;}
+    out.raw_set("Count",report.rows.len())?;
+    out.raw_set("destroy",lua.create_function(|_,():()|Ok(()))?)?;
+    Ok(Value::Table(out))
+}
+
+fn ce_parse_protection(flags:Option<&str>)->mlua::Result<[Option<bool>;3]>{
+    let Some(flags)=flags.filter(|f|!f.is_empty())else{return Ok([None,None,None]);};let mut out=[None,None,None];let mut op=None;
+    for c in flags.chars(){if matches!(c,'+'|'-'|'*'){op=Some(c);continue;}let i=match c.to_ascii_uppercase(){'X'=>0,'W'=>1,'C'=>2,_=>return Err(err(format!("Unknown AOBScan protection flag '{c}'.")))};let operator=op.take().ok_or_else(||err("Each AOBScan protection flag needs +, -, or *."))?;out[i]=match operator{'+'=>Some(true),'-'=>Some(false),_=>None};}
+    if op.is_some(){return Err(err("Incomplete AOBScan protection flags."));}if out[2].is_some(){return Err(err("Copy-on-write protection filtering is not available for Android mappings."));}Ok(out)
+}
+fn ce_region_protection(region:&process_regions::Region,requirements:&[Option<bool>;3])->bool{
+    requirements[0].map_or(true,|want|region.access.contains('x')==want)&&requirements[1].map_or(true,|want|region.access.contains('w')==want)
 }
 /// Minimal os.date: UTC, "*t"/"!*t" tables and %Y %m %d %H %M %S %y %p %I %j %% / default "%c"-like text.
 fn date(lua: &Lua, format: &str, secs: i64) -> mlua::Result<Value> {
@@ -580,9 +723,28 @@ pub fn run_with_skip(target: Target, host: Box<dyn Host>, name: &str, source: &s
     let lua = Lua::new_with(StdLib::TABLE | StdLib::STRING | StdLib::MATH | StdLib::UTF8 | StdLib::COROUTINE, LuaOptions::new()).map_err(|e| io::Error::other(e.to_string()))?;
     lua.set_memory_limit(256 * 1024 * 1024).map_err(|e| io::Error::other(e.to_string()))?;
     let state: S = Rc::new(RefCell::new(State { target, host, results: seed, types: seed_types, ranges: DEFAULT_RANGES, skip: skip.min(2), paused: false, script_name: name.to_string(), output: Vec::new() }));
-    install(&lua, &state).map_err(|e| io::Error::other(e.to_string()))?;
+    let (ce_timers,ce_forms) = install(&lua, &state).map_err(|e| io::Error::other(e.to_string()))?;
+    let timer_clock = Rc::new(RefCell::new(Instant::now()));
+    let hook_timers = ce_timers.clone();
+    let hook_clock = timer_clock.clone();
+    let hook_forms=ce_forms.clone();let hook_state=state.clone();let hook_poll=Rc::new(RefCell::new(Instant::now()));let hook_poll_clock=hook_poll.clone();
+    lua.set_hook(HookTriggers::new().every_nth_instruction(10_000), move |lua, _| {
+        ce_tick_timers(&hook_timers, *hook_clock.borrow())?;
+        if hook_poll_clock.borrow().elapsed()>=Duration::from_millis(50){ce_poll_forms(lua,&hook_state,&hook_forms)?;*hook_poll_clock.borrow_mut()=Instant::now();}
+        Ok(VmState::Continue)
+    }).map_err(|e|io::Error::other(e.to_string()))?;
     let outcome = lua.load(source).set_name(format!("@{name}")).set_mode(mlua::ChunkMode::Text).exec();
-    let (ok, message) = match outcome { Ok(()) => (true, String::new()), Err(e) => { let text = e.to_string(); if text.contains('\u{1}') && text.contains("exit") { (true, String::new()) } else { (false, text) } } };
+    let mut timer_error = None;
+    if outcome.is_ok() {
+        loop {
+            match ce_tick_timers(&ce_timers, *timer_clock.borrow()).and_then(|active|ce_poll_forms(&lua,&state,&ce_forms).map(|forms|active||forms)) {
+                Ok(true) => std::thread::sleep(Duration::from_millis(10)),
+                Ok(false) => break,
+                Err(error) => { timer_error = Some(error.to_string()); break; }
+            }
+        }
+    }
+    let (ok, message) = if let Some(error) = timer_error { (false, error) } else { match outcome { Ok(()) => (true, String::new()), Err(e) => { let text = e.to_string(); if text.contains('\u{1}') && text.contains("exit") { (true, String::new()) } else { (false, text) } } } };
     let mut st = state.borrow_mut();
     let count = st.results.len();
     // SR-04: the script starts from the app's Search results (like GG) and any change, including clearing them,
@@ -592,6 +754,46 @@ pub fn run_with_skip(target: Target, host: Box<dyn Host>, name: &str, source: &s
     st.host.send(&line)?;
     if stream { let bytes = results_stream(&st.results, st.types); st.host.send_bytes(&bytes)?; }
     Ok(())
+}
+
+/// Runs due CE-style timers and reports whether any timer remains enabled.
+fn ce_tick_timers(timers:&Rc<RefCell<Vec<Table>>>,clock:Instant)->mlua::Result<bool>{
+    let elapsed=clock.elapsed().as_millis().min(u64::MAX as u128) as u64;
+    let mut callbacks=Vec::new();let mut active=false;
+    {
+        let mut timers=timers.borrow_mut();
+        for timer in timers.iter_mut(){
+            if timer.get::<bool>("_retroshark_destroyed").unwrap_or(false){continue;}
+            let enabled=timer.get::<bool>("Enabled").unwrap_or(false);
+            if !enabled{timer.set("_retroshark_due_ms",Value::Nil)?;continue;}
+            active=true;
+            let interval=timer.get::<u64>("Interval").unwrap_or(1000).clamp(1,60_000);
+            let due=timer.get::<u64>("_retroshark_due_ms").unwrap_or(0);
+            if due==0||elapsed>=due{
+                timer.set("_retroshark_due_ms",elapsed.saturating_add(interval))?;
+                if let Ok(callback)=timer.get::<Function>("OnTimer"){callbacks.push((callback,timer.clone()));}
+            }
+        }
+    }
+    for (callback,timer) in callbacks{if let Err(error)=callback.call::<()>(timer.clone()){timer.set("Enabled",false)?;timer.set("OnTimer",Value::Nil)?;return Err(error);}}
+    Ok(active)
+}
+
+fn ce_poll_forms(lua:&Lua,state:&S,forms:&Rc<RefCell<Vec<Table>>>)->mlua::Result<bool>{
+    let ids=forms.borrow().iter().filter(|f|f.get::<bool>("Visible").unwrap_or(false)).filter_map(|f|f.get::<String>("_retroshark_id").ok()).collect::<Vec<_>>();
+    if ids.is_empty(){return Ok(false);}
+    let message=J::Obj(vec![("t".into(),J::Str("ceFormPoll".into())),("r".into(),J::Bool(true))]);
+    let reply=request_value(&mut state.borrow_mut(),encode(&message))?;
+    let mut active=false;
+    if let Some(J::Arr(events))=reply.get("events") { for event in events {
+        let Some(J::Str(id))=event.get("id") else{continue};
+        let form=forms.borrow().iter().find(|f|f.get::<String>("_retroshark_id").ok().as_deref()==Some(id.as_str())).cloned();let Some(form)=form else{continue};
+        if let (Some(J::Arr(values)),Ok(controls))=(event.get("values"),form.get::<Table>("_controls")) { for(i,value)in values.iter().enumerate(){if let Ok(component)=controls.raw_get::<Table>(i+1){let changed=match value{J::Bool(v)=>{let old=component.get::<bool>("Checked").unwrap_or(false);component.set("Checked",*v)?;old!=*v},J::Str(v)=>{let old=component.get::<String>("Text").unwrap_or_default();component.set("Text",v.clone())?;old!=*v},J::Num(v)=>{let value=v.to_string();let old=component.get::<String>("Text").unwrap_or_default();component.set("Text",value.clone())?;old!=value},_=>false};if changed{if let Ok(callback)=component.get::<Function>("OnChange"){callback.call::<()>(component.clone())?;}}}} }
+        if let Some(J::Num(index))=event.get("button") {let controls:Table=form.get("_controls")?;if let Ok(component)=controls.raw_get::<Table>(*index as usize){if let Ok(callback)=component.get::<Function>("OnClick"){callback.call::<()>(component)?;}}}
+        if matches!(event.get("closed"),Some(J::Bool(true))){form.set("Visible",false)?;if let Ok(callback)=form.get::<Function>("OnClose"){callback.call::<()>(form.clone())?;}}
+    }}
+    for id in ids{if forms.borrow().iter().any(|f|f.get::<String>("_retroshark_id").ok().as_deref()==Some(id.as_str())&&f.get::<bool>("Visible").unwrap_or(false)){active=true;}}
+    let _=lua;Ok(active)
 }
 
 /// DSW3 result stream (NumericResults.decode): magic, type mask, sorted rows kind|address|value, 255, read, skipped, count.
@@ -626,6 +828,26 @@ pub fn results_stream(results: &[Match], types: u8) -> Vec<u8> {
         let out = sent.borrow().clone(); out
     }
     fn done(lines: &[String]) -> J { parse_json(lines.last().unwrap()).unwrap() }
+    #[test] fn ce_timer_callback_errors_are_reported_after_chunk_and_disable_timer() {
+        let lines=exec("local t=createTimer(); t.Interval=1; t.OnTimer=function() error('timer exploded') end; t.Enabled=true",&[]);
+        let result=done(&lines);
+        assert_eq!(result.get("ok"),Some(&J::Bool(false)));
+        assert!(matches!(result.get("error"),Some(J::Str(text)) if text.contains("timer exploded")));
+    }
+    #[test] fn ce_modeless_form_show_polls_values_and_runs_button_callback() {
+        let script="local f=createForm(false); local e=createEdit(f); e.Text='initial'; local changes=0; e.OnChange=function(sender) changes=changes+1 end; local c=createCheckBox(f); c.OnChange=function(sender) changes=changes+1 end; local b=createButton(f); b.Caption='Apply'; b.OnClick=function(sender) assert(e.Text=='typed' and c.Checked and changes==2); f.close() end; f.show()";
+        let replies=[r#"{"value":true}"#,r#"{"value":{"events":[{"id":"1","button":3,"values":["typed",true,null]}]}}"#,r#"{"value":true}"#];
+        let lines=exec(script,&replies);let result=done(&lines);
+        assert_eq!(result.get("ok"),Some(&J::Bool(true)),"{lines:?}");
+        assert!(lines.iter().any(|line|line.contains("\"t\":\"ceFormShow\"")&&line.contains("Apply")),"{lines:?}");
+        assert!(lines.iter().any(|line|line.contains("\"t\":\"ceFormPoll\"")),"{lines:?}");
+        assert!(lines.iter().any(|line|line.contains("\"t\":\"ceFormHide\"")),"{lines:?}");
+    }
+    #[test] fn ce_modeless_form_close_event_runs_onclose_and_finishes_runner() {
+        let script="local closed=false; local ticks=0; local t=createTimer(); t.Interval=1; t.OnTimer=function() ticks=ticks+1; if closed then t.Enabled=false elseif ticks>10 then error('OnClose was not delivered') end end; t.Enabled=true; local f=createForm(false); f.OnClose=function(sender) closed=true end; f.show()";
+        let replies=[r#"{"value":true}"#,r#"{"value":{"events":[{"id":"1","closed":true,"values":[]}]}}"#];
+        let lines=exec(script,&replies);assert_eq!(done(&lines).get("ok"),Some(&J::Bool(true)),"{lines:?}");
+    }
     #[test] fn json_round_trip() {
         let j = parse_json(r#"{"a":[1,2.5,"x\n\"y\u00e9\ud83d\ude00"],"b":null,"c":true,"d":{}}"#).unwrap();
         assert_eq!(j.get("a"), Some(&J::Arr(vec![J::Num(1.0), J::Num(2.5), J::Str("x\n\"y\u{e9}\u{1f600}".into())])));
@@ -647,7 +869,7 @@ pub fn results_stream(results: &[Match], types: u8) -> Vec<u8> {
     }
     #[test] fn live_search_refine_edit_and_ui() {
         let buffer: Box<[u32; 64]> = Box::new([0x5A5A_0000; 64]);
-        let base = buffer.as_ptr() as u64; let end = base + 256;
+        let base = buffer.as_ptr() as u64 & 0x00FF_FFFF_FFFF_FFFF /* Android tags heap pointers; the tag overflows a Lua integer literal */; let end = base + 256;
         let mut values = buffer; values[3] = 0x5A5A_1234; values[40] = 0x5A5A_1234; values[41] = 0x5A5A_1235;
         let script = format!(r#"
             gg.setRanges(-1)

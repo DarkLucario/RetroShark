@@ -5,6 +5,32 @@ mod scan;
 #[cfg(any(target_os = "android", test))]
 mod byte_scan;
 #[cfg(any(target_os = "android", test))]
+pub mod bitfield;
+#[cfg(any(target_os = "android", test))]
+pub mod pointer_scan;
+#[cfg(any(target_os = "android", test))]
+pub mod assembler;
+#[cfg(any(target_os = "android", test))]
+pub mod code_analysis;
+#[cfg(any(target_os = "android", test))]
+pub mod ceserver;
+#[cfg(any(target_os = "android", test))]
+pub mod ce_lua;
+#[cfg(any(target_os = "android", test))]
+pub mod symbol_dissector;
+#[cfg(any(target_os = "android", test))]
+pub mod gfx_inspect;
+#[cfg(any(target_os = "android", test))]
+pub mod debugger;
+#[cfg(any(target_os = "android", test))]
+pub mod auto_assembler;
+#[cfg(any(target_os = "android", test))]
+pub mod veh_dbg;
+#[cfg(any(target_os = "android", test))]
+pub mod process_options;
+#[cfg(any(target_os = "android", test))]
+pub mod process_regions;
+#[cfg(any(target_os = "android", test))]
 mod cwcheat;
 #[cfg(any(target_os = "android", test))]
 mod game_id;

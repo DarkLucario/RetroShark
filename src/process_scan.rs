@@ -50,10 +50,15 @@ fn push(rows:&mut Vec<Match>,address:u64,kind:u8,bytes:&[u8])->io::Result<()> {
 pub fn ranges(maps:&str)->io::Result<Vec<(u64,u64)>>{ ranges_scoped(maps,false) }
 pub fn ranges_scoped(maps:&str,writable_data:bool)->io::Result<Vec<(u64,u64)>>{ ranges_filtered(maps,writable_data,false) }
 pub fn ranges_filtered(maps:&str,writable_data:bool,game_data:bool)->io::Result<Vec<(u64,u64)>>{
+    ranges_filtered_with_protection(maps,writable_data,game_data,None,None,None)
+}
+pub fn ranges_filtered_with_protection(maps:&str,writable_data:bool,game_data:bool,prot_w:Option<bool>,prot_x:Option<bool>,prot_private:Option<bool>)->io::Result<Vec<(u64,u64)>>{
     let mut buffers:Vec<(String,String)>=Vec::new();
+    let protection=crate::process_options::ProtectionFilter{writable:prot_w,executable:prot_x,private:prot_private};
     maps.lines().filter_map(|line|{
         let mut parts=line.split_whitespace();let bounds=parts.next()?;let access=parts.next()?;
         if !access.starts_with('r') || (writable_data && (!access.contains('w') || access.contains('x'))) {return None;}
+        if !protection.matches(access){return None;}
         let fields:Vec<&str>=line.split_whitespace().collect();
         let name=fields.get(5..).map(|f|f.join(" ")).unwrap_or_default();
         if name.starts_with("/dmabuf") {
@@ -89,6 +94,7 @@ fn excluded_runtime(name:&str)->bool {
         || name.starts_with("/dev/mali") || name.starts_with("/dmabuf")
         || (name.starts_with("/dev/ashmem") && !is_emulator_ashmem(name))
 }
+
 #[cfg(test)]
 pub fn first(mem:&mut (impl Read+Seek),regions:&[(u64,u64)],patterns:&[(u8,Vec<u8>)])->io::Result<Report>{
     first_with_alignment(mem,regions,patterns,false)
@@ -522,7 +528,10 @@ pub fn first_stream(mem:&mut (impl Read+Seek),regions:&[(u64,u64)],patterns:&[(u
     first_stream_in(mem,regions,regions,patterns,aligned,limit,compare,sink)
 }
 /// Search bounds constrain candidate starts; readable selected mappings constrain value bytes.
-pub fn first_stream_in(mem:&mut (impl Read+Seek),regions:&[(u64,u64)],readable:&[(u64,u64)],patterns:&[(u8,Vec<u8>)],aligned:bool,limit:Option<usize>,compare:Compare,mut sink:impl FnMut(&[Match])->io::Result<()>)->io::Result<StreamStats>{
+pub fn first_stream_in(mem:&mut (impl Read+Seek),regions:&[(u64,u64)],readable:&[(u64,u64)],patterns:&[(u8,Vec<u8>)],aligned:bool,limit:Option<usize>,compare:Compare,sink:impl FnMut(&[Match])->io::Result<()>)->io::Result<StreamStats>{
+    first_stream_in_filtered(mem,regions,readable,patterns,aligned,limit,compare,0,None,sink)
+}
+pub fn first_stream_in_filtered(mem:&mut (impl Read+Seek),regions:&[(u64,u64)],readable:&[(u64,u64)],patterns:&[(u8,Vec<u8>)],aligned:bool,limit:Option<usize>,compare:Compare,fast_align:usize,last_digits:Option<&str>,mut sink:impl FnMut(&[Match])->io::Result<()>)->io::Result<StreamStats>{
     if limit==Some(0){return Err(invalid("Invalid result limit."));}
     let original=parent();let mut stats=StreamStats::default();
     let step_bytes:u64=if limit.is_some(){16*1024}else{256*1024};
@@ -535,7 +544,7 @@ pub fn first_stream_in(mem:&mut (impl Read+Seek),regions:&[(u64,u64)],readable:&
             let count=(end-at).min(step_bytes);
             let (left,tail_end)=chunk_window(at,count,readable,compare.distance);
             let mut batch=first_query_buf(mem,&[(left,tail_end)],patterns,aligned,None,compare,&mut buffer)?;
-            batch.rows.retain(|row|row.address>=at&&row.address<at+count);
+            batch.rows.retain(|row|row.address>=at&&row.address<at+count&&crate::process_options::fast_scan_matches(row.address,fast_align,last_digits));
             if let Some(n)=limit {batch.rows.truncate(n.saturating_sub(stats.count as usize));}
             for chunk in batch.rows.chunks(16*1024){sink(chunk)?;}
             stats.count=stats.count.checked_add(batch.rows.len() as u64).ok_or_else(||invalid("Result count overflow."))?;
@@ -798,6 +807,13 @@ pub fn stream_end(out:&mut impl Write,stats:&StreamStats)->io::Result<()> {
   }}}
  }
 }
+#[cfg(test)]mod fast_scan_filter_tests{
+ use super::*;
+ struct Virtual{base:u64,pos:usize,data:Vec<u8>}
+ impl Read for Virtual{fn read(&mut self,out:&mut[u8])->io::Result<usize>{let n=out.len().min(self.data.len().saturating_sub(self.pos));out[..n].copy_from_slice(&self.data[self.pos..self.pos+n]);self.pos+=n;Ok(n)}}
+ impl Seek for Virtual{fn seek(&mut self,p:SeekFrom)->io::Result<u64>{match p{SeekFrom::Start(a)=>{self.pos=usize::try_from(a.checked_sub(self.base).ok_or(io::ErrorKind::InvalidInput)?).map_err(|_|io::ErrorKind::InvalidInput)?;Ok(a)},_=>Err(io::ErrorKind::InvalidInput.into())}}}
+ #[test]fn address_fast_modes_filter_before_result_limit(){let patterns=patterns("1","0").unwrap();let run=|align,last|{let mut found=Vec::new();let mut mem=Virtual{base:0x1000,pos:0,data:vec![1;16]};first_stream_in_filtered(&mut mem,&[(0x1000,0x1010)],&[(0x1000,0x1010)],&patterns,true,Some(1),Compare::EXACT,align,last,|rows|{found.extend(rows.iter().map(|r|r.address));Ok(())}).unwrap();found};assert_eq!(run(0,Some("a")),vec![0x100a]);assert_eq!(run(3,None),vec![0x1002]);}
+}
 pub const TYPE_FLAGS:[u8;7]=[1,2,4,32,16,64,8];
 pub struct NumericPlan{pub patterns:Vec<(u8,Vec<u8>)>,pub types:u8,pub auto_float:bool}
 /// GG intersects the requested type with its current search mask before parsing.
@@ -835,3 +851,4 @@ fn advanced_refine(c:Compare,kind:u8,address:u64,raw:&[u8],before:&[u8],patterns
  }else{let signed=|v:u64|{let shift=64-raw.len()*8;((v<<shift)as i64>>shift)as i128};let delta=signed(numeric(raw))-signed(numeric(before));let lo=signed(wanted(bounds[0]));let hi=signed(wanted(*bounds.get(1).unwrap_or(&bounds[0])));if c.op==14{return delta>lo;}if c.op==15{return delta<lo;}if c.op==12&&bounds.len()>1{return delta<=lo||delta>=hi;}delta>=lo&&delta<=hi};
  if c.op==12{!inside}else{inside}
 }
+

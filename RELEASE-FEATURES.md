@@ -49,6 +49,9 @@ RetroShark is a controller-first Android memory editor, game-hacking overlay, an
 
 ---
 
+## Cheat Engine-style tools (new in v0.2, experimental)
+- `.CT` table import/export, saved-entry hotkeys, pointer scanner, Auto Assembler, structure views, Lua timers, forms and trainers, an ARM64 debugger, and an optional Cheat Engine server for ADB connections. See [CHANGELOG.md](CHANGELOG.md) for scope and limits.
+
 ## Scope and validation notes
 
 - Broader release validation remains open for the physical-controller latency and device/font/provider matrix, the intermittent pale-overlay report, timer behavior across more devices, ARM32 app/root UI integration, and additional allocator/region variants.

@@ -2,6 +2,7 @@
 /target/
 /build/
 /apk-build/
+/assets/retroshark-memory
 native/speed-rs/target/
 *.apk
 *.aab

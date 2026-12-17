@@ -3481,6 +3481,162 @@ extern "system" fn Java_com_retroshark_app_LiveWorkspace_disassembleLivePage(
     }
 }
 
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_retroshark_app_LiveWorkspace_dissectSymbolsLive(
+    env:*mut JNIEnv,_class:jclass,input:jbyteArray,address:jlong,
+)->jstring {
+    unsafe {
+        let jni=&**env;
+        let length=(jni.GetArrayLength.unwrap())(env,input);
+        if length<=0||length>64*1024{return std::ptr::null_mut();}
+        let mut bytes=vec![0u8;length as usize];
+        (jni.GetByteArrayRegion.unwrap())(env,input,0,length,bytes.as_mut_ptr().cast());
+        if (jni.ExceptionCheck.unwrap())(env)!=0 { (jni.ExceptionClear.unwrap())(env);return std::ptr::null_mut(); }
+        let rendered=crate::symbol_dissector::dissect_symbols(&bytes,address as u64);
+        let Ok(rendered)=std::ffi::CString::new(rendered) else {return std::ptr::null_mut()};
+        (jni.NewStringUTF.unwrap())(env,rendered.as_ptr())
+    }
+}
+
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_retroshark_app_LiveWorkspace_inspectGraphicsLive(
+    env:*mut JNIEnv,_class:jclass,maps:jstring,input:jbyteArray,address:jlong,
+)->jstring {
+    unsafe {
+        let jni=&**env;
+        let maps_str=if maps.is_null(){String::new()}else{
+            let p=(jni.GetStringUTFChars.unwrap())(env,maps,std::ptr::null_mut());
+            let s=if p.is_null(){String::new()}else{let r=std::ffi::CStr::from_ptr(p).to_string_lossy().into_owned();(jni.ReleaseStringUTFChars.unwrap())(env,maps,p);r};
+            s
+        };
+        let length=(jni.GetArrayLength.unwrap())(env,input);
+        if length<=0||length>64*1024{return std::ptr::null_mut();}
+        let mut bytes=vec![0u8;length as usize];
+        (jni.GetByteArrayRegion.unwrap())(env,input,0,length,bytes.as_mut_ptr().cast());
+        if (jni.ExceptionCheck.unwrap())(env)!=0 { (jni.ExceptionClear.unwrap())(env);return std::ptr::null_mut(); }
+        let rendered=crate::gfx_inspect::inspect_graphics(&maps_str,&bytes,address as u64);
+        let Ok(rendered)=std::ffi::CString::new(rendered) else {return std::ptr::null_mut()};
+        (jni.NewStringUTF.unwrap())(env,rendered.as_ptr())
+    }
+}
+
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_retroshark_app_LiveWorkspace_assembleLiveInstruction(
+    env:*mut JNIEnv,_class:jclass,architecture:jint,address:jlong,text:jstring,
+)->jbyteArray {
+    unsafe {
+        let jni=&**env;
+        if text.is_null() { return std::ptr::null_mut(); }
+        let ptr=(jni.GetStringUTFChars.unwrap())(env,text,std::ptr::null_mut());
+        if ptr.is_null() { return std::ptr::null_mut(); }
+        let line=std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned();
+        (jni.ReleaseStringUTFChars.unwrap())(env,text,ptr);
+        let Ok(bytes)=crate::assembler::assemble(architecture as usize,address as u64,&line) else {
+            return std::ptr::null_mut();
+        };
+        let arr=(jni.NewByteArray.unwrap())(env,bytes.len() as jint);
+        if arr.is_null() { return std::ptr::null_mut(); }
+        (jni.SetByteArrayRegion.unwrap())(env,arr,0,bytes.len() as jint,bytes.as_ptr().cast());
+        arr
+    }
+}
+
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_retroshark_app_LiveWorkspace_dissectLiveCode(
+    env:*mut JNIEnv,_class:jclass,input:jbyteArray,architecture:jint,address:jlong,
+)->jstring {
+    unsafe {
+        let jni=&**env;
+        let length=(jni.GetArrayLength.unwrap())(env,input);
+        if length<=0||length>64*1024{return std::ptr::null_mut();}
+        let mut bytes=vec![0u8;length as usize];
+        (jni.GetByteArrayRegion.unwrap())(env,input,0,length,bytes.as_mut_ptr().cast());
+        if (jni.ExceptionCheck.unwrap())(env)!=0 { (jni.ExceptionClear.unwrap())(env);return std::ptr::null_mut(); }
+        let summary=crate::code_analysis::dissect_code(&bytes,address as u64,architecture as usize);
+        let rendered=crate::code_analysis::format_summary(address as u64,&summary);
+        let Ok(rendered)=std::ffi::CString::new(rendered) else {return std::ptr::null_mut()};
+        (jni.NewStringUTF.unwrap())(env,rendered.as_ptr())
+    }
+}
+
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_retroshark_app_LiveWorkspace_scanBitfieldLive(
+    env:*mut JNIEnv,_class:jclass,input:jbyteArray,address:jlong,pattern:jstring,
+)->jstring {
+    unsafe {
+        let jni=&**env;
+        if pattern.is_null() { return std::ptr::null_mut(); }
+        let length=(jni.GetArrayLength.unwrap())(env,input);
+        if length<=0||length>64*1024{return std::ptr::null_mut();}
+        let mut bytes=vec![0u8;length as usize];
+        (jni.GetByteArrayRegion.unwrap())(env,input,0,length,bytes.as_mut_ptr().cast());
+        if (jni.ExceptionCheck.unwrap())(env)!=0 { (jni.ExceptionClear.unwrap())(env);return std::ptr::null_mut(); }
+        let ptr=(jni.GetStringUTFChars.unwrap())(env,pattern,std::ptr::null_mut());
+        if ptr.is_null() { return std::ptr::null_mut(); }
+        let spec=std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned();
+        (jni.ReleaseStringUTFChars.unwrap())(env,pattern,ptr);
+        let rendered=match crate::bitfield::BitfieldPattern::parse(&spec) {
+            Ok(pat)=>{
+                let hits=crate::bitfield::scan_bitfield(&bytes,address as u64,&pat,None);
+                let mut out=format!("Bitfield Scan ({}) · {} match(es)\n\n",spec,hits.len());
+                for h in hits.iter().take(128) {
+                    out.push_str(&format!("0x{:X}  bit +{}  ({}-bit) = {}\n",h.address,h.bit_offset,h.width,h.value));
+                }
+                if hits.len()>128 { out.push_str(&format!("\n... ({} more)",hits.len()-128)); }
+                out
+            }
+            Err(e)=>format!("Bitfield pattern error: {e}"),
+        };
+        let Ok(rendered)=std::ffi::CString::new(rendered) else {return std::ptr::null_mut()};
+        (jni.NewStringUTF.unwrap())(env,rendered.as_ptr())
+    }
+}
+
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+extern "system" fn Java_com_retroshark_app_LiveWorkspace_compileAutoAssemblerLive(
+    env:*mut JNIEnv,_class:jclass,architecture:jint,_default_addr:jlong,script:jstring,
+)->jstring {
+    unsafe {
+        let jni=&**env;
+        if script.is_null() { return std::ptr::null_mut(); }
+        let ptr=(jni.GetStringUTFChars.unwrap())(env,script,std::ptr::null_mut());
+        if ptr.is_null() { return std::ptr::null_mut(); }
+        let text=std::ffi::CStr::from_ptr(ptr).to_string_lossy().into_owned();
+        (jni.ReleaseStringUTFChars.unwrap())(env,script,ptr);
+        let out = match crate::auto_assembler::compile_auto_assembler(
+            &text,
+            architecture as usize,
+            // This JNI-only preview has no live target maps or remote allocator. Never
+            // substitute the selected base for AoB results or allocations: that can turn
+            // an invalid script into a write at an unrelated address.
+            &mut |_,_| None,
+            &mut |_, _, _| None,
+        ) {
+            Ok(plan) => {
+                let mut s = String::new();
+                for p in plan.enable {
+                    let hex: String = p.bytes.iter().map(|b| format!("{b:02X}")).collect();
+                    s.push_str(&format!("E\t{:x}\t{hex}\n", p.address));
+                }
+                for p in plan.disable {
+                    let hex: String = p.bytes.iter().map(|b| format!("{b:02X}")).collect();
+                    s.push_str(&format!("D\t{:x}\t{hex}\n", p.address));
+                }
+                s
+            }
+            Err(e) => format!("ERR\t{e}"),
+        };
+        let Ok(rendered)=std::ffi::CString::new(out) else {return std::ptr::null_mut()};
+        (jni.NewStringUTF.unwrap())(env,rendered.as_ptr())
+    }
+}
+
 fn load_font() -> Option<FontArc> {
     FontArc::try_from_vec(std::fs::read("/system/fonts/Roboto-Regular.ttf").ok()?).ok()
 }

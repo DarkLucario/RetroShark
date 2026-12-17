@@ -21,13 +21,13 @@ final class MemoryView {
     static final int[] POINTER_COLORS = {0xffffffff, 0xffffff55, 0xffaa55ff, 0xffff55aa, 0xffff55ff};
 
     /** Browser display formats. Byte uses the existing Hex/Decimal/ASCII toggles. */
-    static final int BYTES = 0, WORD = 1, DWORD = 2, QWORD = 3, FLOAT = 4, DOUBLE = 5, ARM64 = 6, ARM = 7, THUMB = 8;
-    static final String[] FORMAT_NAMES = {"Bytes", "Word", "Dword", "Qword", "Float", "Double", "ARM64 code", "ARM code", "Thumb code"};
-    static final int[] FORMAT_WIDTHS = {1, 2, 4, 8, 4, 8, 4, 4, 2};
+    static final int BYTES = 0, WORD = 1, DWORD = 2, QWORD = 3, FLOAT = 4, DOUBLE = 5, ARM64 = 6, ARM = 7, THUMB = 8, X86 = 9, X64 = 10;
+    static final String[] FORMAT_NAMES = {"Bytes", "Word", "Dword", "Qword", "Float", "Double", "ARM64 code", "ARM code", "Thumb code", "x86 code", "x64 code"};
+    static final int[] FORMAT_WIDTHS = {1, 2, 4, 8, 4, 8, 4, 4, 2, 1, 1};
     /** LiveValue kind for typed formats; -1 for bytes/code. */
-    static final int[] FORMAT_KIND = {-1, 1, 2, 3, 4, 5, -1, -1, -1};
+    static final int[] FORMAT_KIND = {-1, 1, 2, 3, 4, 5, -1, -1, -1, -1, -1};
     /** disasm.rs architecture index for code formats; -1 otherwise. */
-    static final int[] FORMAT_ARCH = {-1, -1, -1, -1, -1, -1, 0, 1, 2};
+    static final int[] FORMAT_ARCH = {-1, -1, -1, -1, -1, -1, 0, 1, 2, 3, 4};
     static boolean code(int format) { return FORMAT_ARCH[format] >= 0; }
 
     static final class Region {

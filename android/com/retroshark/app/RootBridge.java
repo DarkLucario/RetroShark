@@ -44,7 +44,7 @@ final class RootBridge {
     private static Process start(String[] commandArgs,String fallback)throws IOException{
         LocalSocket socket=new LocalSocket();
         try{socket.connect(new LocalSocketAddress(SOCKET,LocalSocketAddress.Namespace.FILESYSTEM));}
-        catch(IOException bridgeError){try{socket.close();}catch(IOException ignored){}try{return new ProcessBuilder("su","-c",fallback).start();}catch(IOException noSu){throw new IOException("Thor root bridge unavailable. Run the RetroShark launcher from Settings > Thor settings > Run script as Root.",bridgeError);}}
+        catch(IOException bridgeError){try{socket.close();}catch(IOException ignored){}try{return new ProcessBuilder("su","-c",fallback).start();}catch(IOException noSu){throw new IOException("Thor root bridge unavailable. Run retroshark-root-bridge.sh from Settings > Thor settings > Run script as Root.",bridgeError);}}
         try{
             DataOutputStream out=new DataOutputStream(socket.getOutputStream());
             writeLittle(out,commandArgs.length);
@@ -84,7 +84,12 @@ final class RootBridge {
         @Override public int waitFor()throws InterruptedException{ended.await();return code;}
         @Override public boolean waitFor(long timeout,TimeUnit unit)throws InterruptedException{return ended.await(timeout,unit);}
         @Override public int exitValue(){if(ended.getCount()!=0)throw new IllegalThreadStateException("Root operation is still running.");return code;}
-        @Override public void destroy(){try{socket.close();}catch(IOException ignored){}}
+        @Override public void destroy(){
+            // close() alone does not wake a thread already blocked reading this socket; shutdown does.
+            try{socket.shutdownInput();}catch(IOException ignored){}
+            try{socket.shutdownOutput();}catch(IOException ignored){}
+            try{socket.close();}catch(IOException ignored){}
+        }
         @Override public Process destroyForcibly(){destroy();return this;}
         @Override public boolean isAlive(){return ended.getCount()!=0;}
     }

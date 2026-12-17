@@ -1,7 +1,7 @@
 RetroShark in-app guide. Each topic says how RetroShark handles it, including what RetroShark does not support.
 
 ## Quick start
-1. Open the game, then open RetroShark and grant root (superuser) access.
+1. Open the game, then open RetroShark and grant root (superuser) access. On an AYN Thor or Odin without root, first pick retroshark-root-bridge.sh in Settings > Thor settings (or Odin settings) > Run script as Root. Do this again after every restart of the device.
 2. Choose the game from the process list. RetroShark checks its PID and start time on every read and write, so a restarted game must be chosen again.
 3. Open Search, enter the value you see in the game, choose a type (Auto if unsure) and start the search.
 4. Change the value in the game, then refine the results with the new value. Repeat until only a few results remain.

@@ -8,6 +8,8 @@ import java.util.*;
 import java.util.concurrent.*;
 
 final class ProcessCatalog {
+    private static final Map<String, EmulatorTools.GameId> GAME_IDS = new HashMap<>();
+
     static final class Entry {
         static final int EMULATOR = 0, GAME = 1, INSTALLED = 2, SYSTEM = 3;
         String pid,token,command,packageName,name,architecture,gameTitle,gameInfo;
@@ -54,7 +56,7 @@ final class ProcessCatalog {
         boolean firefox=pkg.startsWith("org.mozilla.")||name.startsWith("Firefox");
         return firefox&&e.command!=null&&e.command.contains(":");
     }
-    static ArrayList<Entry> load(Context context)throws Exception {
+    static ArrayList<Entry> load(Context context, boolean refreshGameIds)throws Exception {
         File helper=HelperInstaller.install(context);
         Process p=RootBridge.helper(helper.getAbsolutePath(),"list");
         byte[] raw=RootBridge.readStdout(p,4*1024*1024,30,"Process list");
@@ -79,14 +81,34 @@ final class ProcessCatalog {
             }catch(PackageManager.NameNotFoundException ignored){}
             if(e.installed&&treatedAsSystem(e))e.installed=false;
             e.category=!e.installed?Entry.SYSTEM:isEmulator(e)?Entry.EMULATOR:game?Entry.GAME:Entry.INSTALLED;
-            // Keep process-list refresh cheap. Game-ID detection may scan guest RAM when no ROM
-            // file descriptor identifies the title; defer that work until the user attaches to
-            // one selected emulator, where LiveWorkspace performs the richer detection once.
+            // Show the detected game below its emulator or PC-game process in the picker. This
+            // detector can scan guest RAM, so reuse results during four-second live refreshes;
+            // an explicit refresh asks for a new detection (useful after changing games).
+            if(exe!=null||e.category==Entry.EMULATOR){
+                String key=e.pid+":"+e.token;
+                EmulatorTools.GameId detected;
+                boolean cached;
+                synchronized(GAME_IDS){cached=!refreshGameIds&&GAME_IDS.containsKey(key);detected=cached?GAME_IDS.get(key):null;}
+                if(!cached){
+                    try{detected=EmulatorTools.detectGameId(helper.getAbsolutePath(),e.pid,e.token);}
+                    catch(Exception ignored){detected=null;}
+                    synchronized(GAME_IDS){GAME_IDS.put(key,detected);}
+                }
+                if(detected!=null&&detected.found()){
+                    e.gameTitle=detected.displayTitle(true);
+                    e.gameInfo=detected.summary();
+                }
+            }
             if(e.icon==null&&uid>0){
                 try{String[] pkgs=pm.getPackagesForUid(uid);if(pkgs!=null&&pkgs.length>0)e.icon=pm.getApplicationIcon(pkgs[0]);}catch(Exception ignored){}
             }
             if(e.icon==null)e.icon=pm.getDefaultActivityIcon();
             result.add(e);
+        }
+        synchronized(GAME_IDS){
+            HashSet<String> live=new HashSet<>();
+            for(Entry e:result)live.add(e.pid+":"+e.token);
+            GAME_IDS.keySet().retainAll(live);
         }
         result.sort((a,b)->{int c=Integer.compare(a.category,b.category);if(c==0)c=a.name.compareToIgnoreCase(b.name);if(c==0)c=a.pid.compareTo(b.pid);return c;});
         return result;

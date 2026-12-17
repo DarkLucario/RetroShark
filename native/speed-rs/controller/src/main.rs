@@ -994,6 +994,7 @@ struct Engine {
     control: u64,
     original: [u64; DS_HOOKS],
     replacement: [u64; DS_HOOKS],
+    wine_replacements: [u64; 4],
     patched: BTreeSet<u64>,
     system_slots: BTreeMap<u64, usize>,
     system: bool,
@@ -1056,6 +1057,12 @@ impl Engine {
             }
             memory.put(control + ORIGINAL_AT + 8 * i as u64, &original[i])?;
         }
+        let wine_replacements = [
+            exported(&memory, &module, "retroshark_GetTickCount").unwrap_or(0),
+            exported(&memory, &module, "retroshark_GetTickCount64").unwrap_or(0),
+            exported(&memory, &module, "retroshark_timeGetTime").unwrap_or(0),
+            exported(&memory, &module, "retroshark_QueryPerformanceCounter").unwrap_or(0),
+        ];
         let mut e = Engine {
             pid,
             start: t.to_string(),
@@ -1063,6 +1070,7 @@ impl Engine {
             control,
             original,
             replacement,
+            wine_replacements,
             patched: BTreeSet::new(),
             system_slots: BTreeMap::new(),
             system: false,
@@ -1153,14 +1161,38 @@ impl Engine {
                 continue;
             }
             let name = symbol_name(&self.memory, &m, elf::rel_sym(r.info), None);
-            let Some(index) = (0..DS_HOOKS).find(|&h| self.original[h] != 0 && name == HOOK_NAMES[h]) else { continue };
+            let wine_idx = match name.as_str() {
+                "GetTickCount" => Some(0),
+                "GetTickCount64" => Some(1),
+                "timeGetTime" => Some(2),
+                "QueryPerformanceCounter" => Some(3),
+                _ => None,
+            };
+            if let Some(wi) = wine_idx {
+                let rep = self.wine_replacements[wi];
+                if rep == 0 { continue; }
+                let at = m.base + r.offset;
+                let current = self.memory.get::<Addr>(at)? as u64;
+                if current == rep { self.patched.insert(at); continue; }
+                if current == 0 { continue; }
+                self.memory.put::<Addr>(at, &(rep as Addr))?;
+                if self.memory.get::<Addr>(at)? as u64 != rep { return err("Wine hook readback failed"); }
+                self.patched.insert(at);
+                continue;
+            }
+            let vdso_alias = match name.as_str() {
+                "__vdso_clock_gettime" | "__kernel_clock_gettime" => Some(0usize),
+                "__vdso_gettimeofday" => Some(1usize),
+                _ => None,
+            };
+            let Some(index) = vdso_alias.or_else(|| (0..DS_HOOKS).find(|&h| self.original[h] != 0 && name == HOOK_NAMES[h])) else { continue };
             let at = m.base + r.offset;
             let current = self.memory.get::<Addr>(at)? as u64;
             if current == self.replacement[index] {
                 self.patched.insert(at);
                 continue;
             }
-            if current != self.original[index] {
+            if vdso_alias.is_none() && current != self.original[index] {
                 continue;
             }
             self.memory.put::<Addr>(at, &(self.replacement[index] as Addr))?;
@@ -1677,7 +1709,7 @@ fn session(pid: i32, t: &str, agent: &str, owner: i32, owner_token: &str) -> R<(
 }
 
 /// SR-03 gg.allocatePage: one anonymous page in an app process. Prints "PAGE <decimal>".
-fn allocate_page(pid: i32, t: &str, gg: u32, hint: u64) -> R<()> {
+fn allocate_region(pid: i32, t: &str, gg: u32, hint: u64, requested: usize) -> R<()> {
     target_identity(pid, t)?;
     if uid_of(pid) < 10000 {
         return err("App processes only");
@@ -1688,14 +1720,24 @@ fn allocate_page(pid: i32, t: &str, gg: u32, hint: u64) -> R<()> {
     let prot = (if gg & 2 != 0 { libc::PROT_READ } else { 0 }) | (if gg & 1 != 0 { libc::PROT_WRITE } else { 0 }) | (if gg & 4 != 0 { libc::PROT_EXEC } else { 0 });
     let mem = Memory::new(pid)?;
     let page = page_size();
+    if requested == 0 || requested > 64 * 1024 * 1024 { return err("Remote allocation size must be 1 byte to 64 MiB"); }
+    let length = requested.checked_add(page as usize - 1).ok_or_else(||Error{msg:"Remote allocation size overflow".into(),errno:0})? & !(page as usize - 1);
     let hint = hint & !(page - 1);
-    let base = {
-        let trace = Trace::new(pid, &mem)?;
-        trace.call(nr::MMAP, [hint, page, prot as u64, (libc::MAP_PRIVATE | libc::MAP_ANONYMOUS) as u64, u64::MAX, 0])?
-    };
+    let base = {let trace=Trace::new(pid,&mem)?;let base=trace.call(nr::MMAP,[hint,length as u64,prot as u64,(libc::MAP_PRIVATE|libc::MAP_ANONYMOUS) as u64,u64::MAX,0])?;
+        if hint!=0&&base.abs_diff(hint)>i32::MAX as u64{let _=trace.call(nr::MUNMAP,[base,length as u64,0,0,0,0]);return err("Could not allocate within 2 GiB of the requested address");}base};
     target_identity(pid, t)?;
-    out(&format!("PAGE {base}"));
+    out(&format!("PAGE {base} {length}"));
     Ok(())
+}
+
+fn allocate_page(pid:i32,t:&str,gg:u32,hint:u64)->R<()>{allocate_region(pid,t,gg,hint,page_size() as usize)}
+
+fn deallocate_region(pid:i32,t:&str,address:u64,requested:usize)->R<()>{
+    target_identity(pid,t)?;if uid_of(pid)<10000{return err("App processes only");}
+    let page=page_size();if address==0||address%page!=0||requested==0||requested>64*1024*1024{return err("Invalid remote allocation range");}
+    let length=requested.checked_add(page as usize-1).ok_or_else(||Error{msg:"Remote allocation size overflow".into(),errno:0})?&!(page as usize-1);
+    let mem=Memory::new(pid)?;let result={let trace=Trace::new(pid,&mem)?;trace.call(nr::MUNMAP,[address,length as u64,0,0,0,0])?};
+    if result!=0{return err("Remote munmap returned an unexpected result");}target_identity(pid,t)?;out("FREED");Ok(())
 }
 
 // ---- entry point ------------------------------------------------------------------------------
@@ -1750,6 +1792,24 @@ fn run(argv: &[String]) -> R<()> {
             let gg: u32 = a[4].trim().parse().or_else(|_| err("Invalid speed engine command"))?;
             let hint: u64 = a[5].trim().parse().or_else(|_| err("Invalid speed engine command"))?;
             allocate_page(pid, a[3], gg, hint)
+        }
+        (8, Some("allocate-bytes")) => {
+            let pid=int(a[2])?;target_identity(pid,a[3])?;let mem=Memory::new(pid)?;let arch=target_arch(pid,&mem)?;
+            #[cfg(target_arch="aarch64")]
+            if arch==Arch::Arm{return exec_helper(a[7],&["allocate-bytes",a[2],a[3],a[4],a[5],a[6],"-"],"Start ARM32 allocation helper");}
+            #[cfg(target_arch="arm")]
+            if arch!=Arch::Arm{return err("Use the ARM64 speed helper for this target");}
+            drop(mem);let prot:u32=a[4].parse().or_else(|_|err("Invalid protection"))?;let hint:u64=a[5].parse().or_else(|_|err("Invalid address hint"))?;let size:usize=a[6].parse().or_else(|_|err("Invalid allocation size"))?;
+            allocate_region(pid,a[3],prot,hint,size)
+        }
+        (7, Some("deallocate")) => {
+            let pid=int(a[2])?;target_identity(pid,a[3])?;let mem=Memory::new(pid)?;let arch=target_arch(pid,&mem)?;
+            #[cfg(target_arch="aarch64")]
+            if arch==Arch::Arm{return exec_helper(a[6],&["deallocate",a[2],a[3],a[4],a[5],"-"],"Start ARM32 deallocation helper");}
+            #[cfg(target_arch="arm")]
+            if arch!=Arch::Arm{return err("Use the ARM64 speed helper for this target");}
+            drop(mem);let address:u64=a[4].parse().or_else(|_|err("Invalid allocation address"))?;let size:usize=a[5].parse().or_else(|_|err("Invalid allocation size"))?;
+            deallocate_region(pid,a[3],address,size)
         }
         (5, Some("probe")) => {
             let pid = int(a[2])?;

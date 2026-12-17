@@ -8,7 +8,7 @@ pub fn pattern(input:&mut impl Read)->io::Result<Vec<(u8,u8)>>{
 }
 fn hit(bytes:&[u8],p:&[(u8,u8)])->bool{bytes.len()>=p.len()&&p.iter().zip(bytes).all(|(&(v,m),b)|*b&m==v)}
 fn push(rows:&mut Vec<Match>,at:u64,first:u8)->io::Result<()>{if rows.len()>=LIMIT{return Err(io::Error::other("Over2 million AoB matches. Narrow the range or set first N."));}let mut value=[0;8];value[0]=first;rows.push(Match{address:at,kind:0,value});Ok(())}
-fn collect(bytes:&[u8],starts:usize,base:u64,p:&[(u8,u8)],rows:&mut Vec<Match>,limit:Option<usize>)->io::Result<bool>{
+fn collect(bytes:&[u8],starts:usize,base:u64,p:&[(u8,u8)],rows:&mut Vec<Match>,limit:Option<usize>,filter:&impl Fn(u64)->bool)->io::Result<bool>{
     let count=starts.min(bytes.len().saturating_sub(p.len()).saturating_add(1));
     if bytes.len()<p.len(){return Ok(false);}
     if let Some(anchor)=p.iter().position(|&(_,m)|m==255){
@@ -16,26 +16,29 @@ fn collect(bytes:&[u8],starts:usize,base:u64,p:&[(u8,u8)],rows:&mut Vec<Match>,l
         while pos<end{
             let found=unsafe{memchr(bytes.as_ptr().add(pos).cast(),p[anchor].0 as i32,end-pos)};if found.is_null(){break;}
             let offset=unsafe{(found as *const u8).offset_from(bytes.as_ptr())} as usize;let at=offset-anchor;
-            if hit(&bytes[at..],p){push(rows,base+at as u64,bytes[at])?;if limit.is_some_and(|n|rows.len()>=n){return Ok(true);}}
+            if hit(&bytes[at..],p)&&filter(base+at as u64){push(rows,base+at as u64,bytes[at])?;if limit.is_some_and(|n|rows.len()>=n){return Ok(true);}}
             pos=offset+1;
         }
-    }else{for at in 0..count{if hit(&bytes[at..],p){push(rows,base+at as u64,bytes[at])?;if limit.is_some_and(|n|rows.len()>=n){return Ok(true);}}}}
+    }else{for at in 0..count{if hit(&bytes[at..],p)&&filter(base+at as u64){push(rows,base+at as u64,bytes[at])?;if limit.is_some_and(|n|rows.len()>=n){return Ok(true);}}}}
     Ok(false)
 }
 pub fn first(mem:&mut(impl Read+Seek),regions:&[(u64,u64)],p:&[(u8,u8)],limit:Option<usize>)->io::Result<Report>{
+    first_filtered(mem,regions,p,limit,&|_|true)
+}
+pub fn first_filtered(mem:&mut(impl Read+Seek),regions:&[(u64,u64)],p:&[(u8,u8)],limit:Option<usize>,filter:&impl Fn(u64)->bool)->io::Result<Report>{
     let original=crate::process_scan::parent();let mut report=Report{rows:Vec::new(),read:0,skipped:0};let mut bytes=vec![0;1024*1024+63];
     for &(start,end) in regions{let mut at=start;
         while at<end{
             crate::process_scan::check_parent(original)?;
             let size=(end-at).min(1024*1024) as usize;let tail=(end-at-size as u64).min((p.len()-1) as u64) as usize;
             if mem.seek(SeekFrom::Start(at)).and_then(|_|mem.read_exact(&mut bytes[..size+tail])).is_ok(){
-                report.read+=size as u64;if collect(&bytes[..size+tail],size,at,p,&mut report.rows,limit)?{return Ok(report);}
+                report.read+=size as u64;if collect(&bytes[..size+tail],size,at,p,&mut report.rows,limit,filter)?{return Ok(report);}
             }else{
                 let mut page=at;while page<at+size as u64{
                     let n=(at+size as u64-page).min(4096) as usize;let extra=(end-page-n as u64).min((p.len()-1) as u64) as usize;
                     let full=mem.seek(SeekFrom::Start(page)).and_then(|_|mem.read_exact(&mut bytes[..n+extra])).is_ok();
                     let readable=full||mem.seek(SeekFrom::Start(page)).and_then(|_|mem.read_exact(&mut bytes[..n])).is_ok();
-                    if readable{report.read+=n as u64;if collect(&bytes[..if full{n+extra}else{n}],n,page,p,&mut report.rows,limit)?{return Ok(report);}}
+                    if readable{report.read+=n as u64;if collect(&bytes[..if full{n+extra}else{n}],n,page,p,&mut report.rows,limit,filter)?{return Ok(report);}}
                     else{report.skipped+=n as u64;}page+=n as u64;
                 }
             }at+=size as u64;

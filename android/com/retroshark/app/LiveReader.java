@@ -10,7 +10,7 @@ final class LiveReader implements AutoCloseable {
     private final OutputStream output;
     private final ScheduledExecutorService deadlines = Executors.newSingleThreadScheduledExecutor();
     LiveReader(String helper, String pid, String token) throws IOException {
-        process = new ProcessBuilder("su", "-c", "'" + helper + "' watch " + pid + " " + token + " 0 0").start();
+        process = RootBridge.helper(helper,"watch",pid,token,"0","0");
         input = new BufferedInputStream(process.getInputStream());
         output = new BufferedOutputStream(process.getOutputStream());
         Thread errors = new Thread(() -> {

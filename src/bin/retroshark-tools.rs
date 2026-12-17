@@ -103,7 +103,7 @@ fn build(o: BuildOptions) -> Result<()> {
     if !o.package_only {
         let llvm = ndk.join("toolchains/llvm/prebuilt/windows-x86_64/bin");
         let mut cargo = Command::new("cargo");
-        cargo.args(["build", "--locked", "--release", "--target", "aarch64-linux-android", "--lib"])
+        cargo.args(["build", "--locked", "--release", "--target", "aarch64-linux-android", "--lib", "--bin", "retroshark-memory"])
             .current_dir(root())
             .env("CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER", llvm.join("aarch64-linux-android30-clang.cmd"))
             .env("CC_aarch64_linux_android", llvm.join("clang.exe"))
@@ -350,3 +350,4 @@ fn unique_suffix() -> String {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos().to_string()
 }
 fn err(e: impl std::fmt::Display) -> String { e.to_string() }
+

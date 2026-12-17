@@ -49,22 +49,54 @@ pub fn apply(memory: &mut (impl Read + Write + Seek), patches: &[Patch]) -> io::
         let mut current = vec![0; patch.before.len()];
         memory.seek(SeekFrom::Start(patch.address))?;
         memory.read_exact(&mut current)?;
-        if current != patch.before {
-            return Err(io::Error::other("A value changed. Refresh and try again."));
-        }
+        if current != patch.before { return Err(io::Error::other("A value changed. Refresh and try again.")); }
     }
-    for patch in patches {
-        memory.seek(SeekFrom::Start(patch.address))?;
-        memory.write_all(&patch.after).map_err(|error|
-            io::Error::other(format!("Write may be partial. Refresh before retrying. {error}")))?;
+    for (index,patch) in patches.iter().enumerate() {
+        let mut current=vec![0;patch.before.len()];
+        let check=memory.seek(SeekFrom::Start(patch.address)).and_then(|_|memory.read_exact(&mut current));
+        if let Err(error)=check {
+            if let Err(rollback)=rollback(memory,&patches[..index]) {return Err(io::Error::other(format!("Write precheck failed ({error}); rollback failed ({rollback}).")));}
+            return Err(io::Error::other(format!("Write precheck failed; earlier bytes restored: {error}")));
+        }
+        if current!=patch.before {
+            if let Err(rollback)=rollback(memory,&patches[..index]) {return Err(io::Error::other(format!("A value changed and rollback failed: {rollback}")));}
+            return Err(io::Error::other("A value changed during the patch; earlier bytes were restored."));
+        }
+        if let Err(error)=memory.seek(SeekFrom::Start(patch.address)) {
+            if let Err(rollback)=rollback(memory,&patches[..index]) {return Err(io::Error::other(format!("Seek failed ({error}); rollback failed ({rollback}).")));}
+            return Err(io::Error::other(format!("Seek failed; earlier bytes restored: {error}")));
+        }
+        if let Err(error)=memory.write_all(&patch.after) {
+            if let Err(rollback)=rollback(memory,&patches[..=index]) {
+                return Err(io::Error::other(format!("Write failed ({error}); rollback failed ({rollback}). Refresh before retrying.")));
+            }
+            return Err(io::Error::other(format!("Write failed and original bytes were restored: {error}")));
+        }
     }
     for patch in patches {
         let mut current = vec![0; patch.after.len()];
-        memory.seek(SeekFrom::Start(patch.address))?;
-        memory.read_exact(&mut current)?;
-        if current != patch.after {
-            return Err(io::Error::other("Readback differs. Refresh before another write."));
+        let readback=memory.seek(SeekFrom::Start(patch.address)).and_then(|_|memory.read_exact(&mut current));
+        if let Err(error)=readback {
+            if let Err(rollback)=rollback(memory,patches) {
+                return Err(io::Error::other(format!("Readback failed ({error}); rollback failed ({rollback}). Refresh before retrying.")));
+            }
+            return Err(io::Error::other(format!("Readback failed; original bytes were restored: {error}")));
         }
+        if current != patch.after {
+            if let Err(rollback)=rollback(memory,patches) {
+                return Err(io::Error::other(format!("Readback differs and rollback failed: {rollback}")));
+            }
+            return Err(io::Error::other("Readback differs; original bytes were restored."));
+        }
+    }
+    Ok(())
+}
+
+fn rollback(memory:&mut(impl Read+Write+Seek),patches:&[Patch])->io::Result<()>{
+    for patch in patches.iter().rev(){memory.seek(SeekFrom::Start(patch.address))?;memory.write_all(&patch.before)?;}
+    for patch in patches{
+        let mut current=vec![0;patch.before.len()];memory.seek(SeekFrom::Start(patch.address))?;memory.read_exact(&mut current)?;
+        if current!=patch.before{return Err(io::Error::other("rollback readback mismatch"));}
     }
     Ok(())
 }
