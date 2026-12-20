@@ -21,16 +21,8 @@ final class EmulatorTools {
         boolean found(){return !"none".equals(source)&&!gameId.isEmpty();}
         String displayTitle(){return displayTitle(false);}
         /** `<name> [<region>] [<id>]` when showRegion and a region is known, otherwise `<name> [<id>]`. */
-        String displayTitle(boolean showRegion){
-            if(!found())return "";
-            String tag=showRegion&&!region.isEmpty()?"["+region+"] ":"";
-            return title.isEmpty()?(system+" · "+tag+"["+gameId+"]"):(title+" "+tag+"["+gameId+"]");
-        }
-        String summary(){
-            if(!found())return "No console game ID detected in open files or guest RAM.";
-            String via="fd".equals(source)?"Open ROM/ISO (/proc/pid/fd)":"Guest RAM signature";
-            return system+" · "+gameId+(region.isEmpty()?"":" · "+region)+(title.isEmpty()?"":" · "+title)+"\nSource: "+via+(path.isEmpty()?"":"\nPath: "+path);
-        }
+        String displayTitle(boolean showRegion){ return NativeLogic.emulatorToolsGameIdDisplayTitle(source,system,gameId,region,title,showRegion); }
+        String summary(){ return NativeLogic.emulatorToolsGameIdSummary(source,system,gameId,region,title,path); }
     }
     static GameId detectGameId(String helper,String pid,String token)throws Exception{
         return parseGameId(new String(root(helper,"gameid",pid,token,"0","0"),StandardCharsets.UTF_8).trim());
@@ -47,22 +39,18 @@ final class EmulatorTools {
     /** One root call for attach/resume: detection plus the region catalog and maps it read. */
     static GameId detectGameIdFull(String helper,String pid,String token)throws Exception{
         String raw=new String(root(helper,"gameidfull",pid,token,"0","0"),StandardCharsets.UTF_8);
-        int r=raw.indexOf("\n--REGIONS--\n"),m=raw.indexOf("\n--MAPS--\n");
-        if(r<0||m<r)return parseGameId(raw.trim());
-        GameId det=parseGameId(raw.substring(0,r).trim());
-        det.regions=raw.substring(r+13,m+1);det.maps=raw.substring(m+10);
+        String[] f=NativeLogic.emulatorToolsParseGameIdFull(raw);
+        GameId det=new GameId(f[0],f[1],f[2],f[3],f[4],f[5],Long.parseUnsignedLong(f[6]));
+        det.region=f[7];det.regions=f[8];det.maps=f[9];
         return det;
     }
     private static GameId parseGameId(String raw)throws Exception{
-        org.json.JSONObject json=new org.json.JSONObject(raw);
-        String bankHex=json.optString("bankStart","");
-        long bankStart=bankHex.isEmpty()?0:Long.parseUnsignedLong(bankHex,16);
-        GameId det=new GameId(json.optString("source","none"),json.optString("system",""),json.optString("profile",""),json.optString("gameId",""),json.optString("title",""),json.optString("path",""),bankStart);
-        det.region=json.optString("region","");
-        return det;
+        String[] f=NativeLogic.emulatorToolsParseGameIdFull(raw);
+        GameId det=new GameId(f[0],f[1],f[2],f[3],f[4],f[5],Long.parseUnsignedLong(f[6]));
+        det.region=f[7];return det;
     }
     private static byte[] root(String helper,String operation,String pid,String token,String address,String size)throws Exception{
-        if(!operation.matches("[a-z]+")||!pid.matches("[0-9]+")||!token.matches("[0-9]+")||!address.matches("[0-9]+")||!size.matches("[0-9]+"))throw new IOException("Invalid request.");
+        NativeLogic.emulatorToolsValidateRootRequest(operation,pid,token,address,size);
         Process p=RootBridge.helper(helper,operation,pid,token,address,size);p.getOutputStream().close();
         ByteArrayOutputStream errors=new ByteArrayOutputStream();Thread err=new Thread(()->{try{int v;while((v=p.getErrorStream().read())>=0)if(errors.size()<4096)errors.write(v);}catch(IOException ignored){}});
         err.start();ScheduledExecutorService timer=Executors.newSingleThreadScheduledExecutor();ScheduledFuture<?> timeout=timer.schedule(()->p.destroyForcibly(),15,TimeUnit.SECONDS);
@@ -203,15 +191,10 @@ final class EmulatorTools {
     interface Reader{byte[] read(long address,int length)throws Exception;}
     /** True when the detected game ID text (with or without its dash) occurs inside the bank. Reads at most 64 MiB in 1 MiB chunks. */
     static boolean bankHoldsGameId(EmulatorMemory.Bank bank,GameId det,Reader reader){
-        String id=det.gameId.trim();if(id.length()<6)return false;
-        byte[][] needles={id.getBytes(StandardCharsets.US_ASCII),id.replace("-","").getBytes(StandardCharsets.US_ASCII)};
-        int chunk=1<<20,overlap=16;long size=Math.min(bank.end-bank.host,64L<<20);
-        for(long at=0;at<size;at+=chunk){
-            int length=(int)Math.min(chunk+overlap,size-at);
-            byte[] data;try{data=reader.read(bank.host+at,length);}catch(Exception e){return false;}
-            for(byte[] needle:needles)outer:for(int i=0;i+needle.length<=data.length;i++){for(int j=0;j<needle.length;j++)if(data[i+j]!=needle[j])continue outer;return true;}
-        }
-        return false;
+        try{
+            return NativeLogic.emulatorCheck(new String[]{det.source,det.profile,det.gameId},det.bankStart,"",
+                new long[]{bank.host,bank.end,bank.guest,bank.order,bank.verified?1:0},reader).length!=0;
+        }catch(Exception unavailable){return false;}
     }
     static boolean autoVerify(WorkspaceWindow host,String helper,String pid,String token,GameId det,String maps){return autoVerify(host,helper,pid,token,det,maps,null);}
     /**
@@ -224,11 +207,10 @@ final class EmulatorTools {
         if(profile==null||profile.sizes.length==0)return false;
         try{
             if(maps==null||maps.isEmpty())maps=new String(root(helper,"maps",pid,token,"0","0"),StandardCharsets.UTF_8);
-            ArrayList<EmulatorMemory.Bank> candidates=EmulatorMemory.candidates(maps,profile);
-            if(candidates.size()!=1)return false;
-            EmulatorMemory.Bank bank=candidates.get(0);
-            boolean signatureInBank=det.bankStart!=0&&Long.compareUnsigned(det.bankStart,bank.host)>=0&&Long.compareUnsigned(det.bankStart,bank.end)<0;
-            if(!signatureInBank&&(reader==null||!bankHoldsGameId(bank,det,reader)))return false;
+            long[] result=NativeLogic.emulatorCheck(new String[]{det.source,det.profile,det.gameId},
+                    det.bankStart,maps,null,reader);
+            if(result.length!=4)return false;
+            EmulatorMemory.Bank bank=new EmulatorMemory.Bank(result[0],result[1],result[2],(int)result[3],det.profile,"verified");
             org.json.JSONObject json=new org.json.JSONObject().put("pid",pid).put("token",token).put("host",Long.toUnsignedString(bank.host)).put("end",Long.toUnsignedString(bank.end)).put("guest",Long.toUnsignedString(bank.guest)).put("order",bank.order).put("profile",bank.profile).put("method","game-id-signature");
             host.getSharedPreferences("emulator-bank",0).edit().putString("verified",json.toString()).apply();
             return true;
@@ -240,9 +222,11 @@ final class EmulatorTools {
         show(host,pid,token,helper,null,verified);
     }
     static EmulatorMemory.Bank verifiedBank(WorkspaceWindow host,String pid,String token)throws Exception{
-        org.json.JSONObject json=new org.json.JSONObject(host.getSharedPreferences("emulator-bank",0).getString("verified","{}"));
-        if(!pid.equals(json.optString("pid"))||!token.equals(json.optString("token")))throw new IllegalArgumentException("Validate an emulator RAM bank for this process first.");
-        EmulatorMemory.Bank bank=new EmulatorMemory.Bank(Long.parseUnsignedLong(json.getString("host")),Long.parseUnsignedLong(json.getString("end")),Long.parseUnsignedLong(json.getString("guest")),json.getInt("order"),json.getString("profile"),"verified");bank.verified=true;return bank;
+        String raw=host.getSharedPreferences("emulator-bank",0).getString("verified","{}");
+        String[] f=NativeLogic.emulatorVerified(raw,pid,token);
+        EmulatorMemory.Bank bank=new EmulatorMemory.Bank(Long.parseLong(f[0]),Long.parseLong(f[1]),Long.parseLong(f[2]),
+                Integer.parseInt(f[3]),f[4],"verified");
+        bank.verified=true;return bank;
     }
     static void export(WorkspaceWindow host,String pid,String token,long address,byte[] raw){
         try{

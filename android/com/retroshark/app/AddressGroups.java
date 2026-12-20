@@ -7,12 +7,13 @@ final class AddressGroups {
  long groupOf(long index){return disk!=null?disk.groupOf(index):groupOf[Math.toIntExact(index)];}
  AddressGroups(long[] addresses){
   disk=null;
-  int n=addresses.length;order=new int[n];groupOf=new int[n];boolean sorted=true;
-  for(int i=0;i<n;i++){order[i]=i;if(i>0&&Long.compareUnsigned(addresses[i-1],addresses[i])>0)sorted=false;}
-  if(!sorted){int[] tmp=new int[n];for(int width=1;width<n;width=width>n/2?n:width*2){for(int a=0;a<n;a+=width*2){int m=Math.min(n,a+width),b=Math.min(n,a+width*2),i=a,j=m,k=a;while(i<m||j<b)tmp[k++]=j>=b||(i<m&&Long.compareUnsigned(addresses[order[i]],addresses[order[j]])<=0)?order[i++]:order[j++];}System.arraycopy(tmp,0,order,0,n);}}
-  int[] edges=new int[n+1];int groups=0;
-  for(int i=0;i<n;i++){if(i==0||addresses[order[i]]!=addresses[order[i-1]])edges[groups++]=i;groupOf[order[i]]=groups-1;}
-  edges[groups]=n;count=groups;starts=Arrays.copyOf(edges,groups+1);
+  long[] p=NativeLogic.addressGroupsBuild(addresses);
+  count=p[0];int ol=(int)p[1],sl=(int)p[2],gl=(int)p[3];
+  order=new int[ol];starts=new int[sl];groupOf=new int[gl];
+  int at=4;
+  for(int i=0;i<ol;i++)order[i]=(int)p[at++];
+  for(int i=0;i<sl;i++)starts[i]=(int)p[at++];
+  for(int i=0;i<gl;i++)groupOf[i]=(int)p[at++];
  }
  long first(long group){return disk!=null?disk.edge(group):order[starts[Math.toIntExact(group)]];}
  int size(long group){return disk!=null?Math.toIntExact(disk.edge(group+1)-disk.edge(group)):starts[Math.toIntExact(group)+1]-starts[Math.toIntExact(group)];}

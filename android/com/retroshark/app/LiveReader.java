@@ -20,25 +20,22 @@ final class LiveReader implements AutoCloseable {
         errors.setDaemon(true); errors.start();
     }
     byte[][] read(long[] addresses, byte[] kinds) throws IOException {
-        if (addresses.length < 1 || addresses.length > 64 || kinds.length != addresses.length) throw new IOException("Invalid live page.");
+        byte[] request=NativeLogic.liveReaderEncodeRequest(addresses,kinds);
         ScheduledFuture<?> timeout = deadlines.schedule(() -> process.destroyForcibly(), 10, TimeUnit.SECONDS);
         try {
-            little(addresses.length, 4);
-            for (int i = 0; i < addresses.length; i++) { little(addresses[i], 8); output.write(LiveValue.WIDTHS[kinds[i]]); }
+            output.write(request);
             output.flush();
-            int count = 0;
-            for (int i = 0; i < 4; i++) count |= next() << (i * 8);
-            if (count != addresses.length) throw new IOException("Invalid live response.");
-            byte[][] rows = new byte[count][];
-            for (int i = 0; i < count; i++) {
-                int valid = next(); if (valid > 1) throw new IOException("Invalid live value.");
-                byte[] value = new byte[8]; for (int j = 0; j < 8; j++) value[j] = (byte)next();
-                if (valid == 1) rows[i] = value;
-            }
+            byte[] page=NativeLogic.liveReaderPage(this,addresses.length);
+            byte[][] rows=new byte[addresses.length][];
+            for(int i=0;i<rows.length;i++)
+                if(page[9*i]!=0)rows[i]=java.util.Arrays.copyOfRange(page,9*i+1,9*i+9);
             return rows;
         } finally { timeout.cancel(false); }
     }
-    private void little(long value, int width) throws IOException { for (int i = 0; i < width; i++) output.write((int)(value >>> (i * 8)) & 255); }
-    private int next() throws IOException { int value = input.read(); if (value < 0) throw new IOException("Live reader disconnected. Reopen the target if it restarted."); return value; }
+    private byte[] readChunk(int remaining)throws IOException{
+        byte[] block=new byte[remaining];
+        int n=input.read(block);
+        return n==remaining?block:java.util.Arrays.copyOf(block,Math.max(0,n));
+    }
     @Override public void close() { process.destroyForcibly(); deadlines.shutdownNow(); }
 }

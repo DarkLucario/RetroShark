@@ -4,13 +4,8 @@ import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 
 /** Per-target user type schemas; bounded JSON import and read-only structure rendering. */
 final class LiveTypeDatabase {
@@ -18,31 +13,90 @@ final class LiveTypeDatabase {
     static final class Type {final String name;final int size;final ArrayList<Field> fields;Type(String n,int s,ArrayList<Field> f){name=n;size=s;fields=f;}}
     private final SharedPreferences prefs;private final String key;
     LiveTypeDatabase(SharedPreferences p,String pid,String token){prefs=p;key="types."+pid+"."+token;}
-    LinkedHashMap<String,Type> types(){LinkedHashMap<String,Type> out=new LinkedHashMap<>();try{JSONArray rows=new JSONArray(prefs.getString(key,"[]"));for(int i=0;i<rows.length();i++){JSONObject o=rows.getJSONObject(i);String name=o.getString("name");int size=o.getInt("size");JSONArray fs=o.getJSONArray("fields");ArrayList<Field> fields=new ArrayList<>();for(int j=0;j<fs.length();j++){JSONObject f=fs.getJSONObject(j);String ft=f.getString("type");int fieldWidth=ft.equalsIgnoreCase("binary")?f.getInt("width"):width(ft);fields.add(new Field(f.getString("name"),ft,f.getInt("offset"),fieldWidth,f.optString("display","unsigned integer"),f.optString("childType",""),f.optInt("childStart",0),f.optInt("bitStart",0),f.optInt("bitSize",0)));}if(validName(name)&&size>0&&size<=1024*1024)out.put(name,new Type(name,size,fields));}}catch(Exception ignored){}return out;}
+    private String stored(){
+        try { return prefs.getString(key,"[]"); }
+        catch(ClassCastException invalid){ return "[]"; }
+    }
+
+    LinkedHashMap<String,Type> types(){
+        String[] data=NativeLogic.liveTypeDatabaseTypes(stored());
+        LinkedHashMap<String,Type> types=new LinkedHashMap<>();
+        for(int i=0;i<data.length;){
+            String name=data[i++];
+            int size=Integer.parseInt(data[i++]), count=Integer.parseInt(data[i++]);
+            ArrayList<Field> fields=new ArrayList<>(count);
+            for(int j=0;j<count;j++,i+=9)fields.add(new Field(data[i],data[i+1],
+                    Integer.parseInt(data[i+2]),Integer.parseInt(data[i+3]),data[i+4],data[i+5],
+                    Integer.parseInt(data[i+6]),Integer.parseInt(data[i+7]),Integer.parseInt(data[i+8])));
+            types.put(name,new Type(name,size,fields));
+        }
+        return types;
+    }
     int importJson(String text)throws IOException{
         if(text==null||text.length()>128*1024)throw new IOException("Type schema file exceeds 128 KiB.");
-        try{JSONObject root=new JSONObject(text);JSONArray rows=root.getJSONArray("types");if(rows.length()<1||rows.length()>128)throw new IOException("Type schema must contain 1 to 128 types.");LinkedHashMap<String,Type> merged=types();int added=0;
-            for(int i=0;i<rows.length();i++){JSONObject o=rows.getJSONObject(i);String name=o.getString("name").trim();int size=o.getInt("size");JSONArray fs=o.getJSONArray("fields");if(!validName(name)||size<1||size>1024*1024||fs.length()<1||fs.length()>256)throw new IOException("Invalid type name, size, or field count.");ArrayList<Field> fields=new ArrayList<>();for(int j=0;j<fs.length();j++){JSONObject f=fs.getJSONObject(j);String fn=f.getString("name").trim(),ft=f.getString("type").trim(),display=f.optString("display","unsigned integer").trim(),child=f.optString("childType","").trim();int offset=f.getInt("offset"),width=ft.equalsIgnoreCase("binary")?f.getInt("width"):width(ft),childStart=f.optInt("childStart",0),bitStart=f.optInt("bitStart",0),bitSize=f.optInt("bitSize",0);if(!validName(fn)||offset<0||width<1||(long)offset+width>size||!validDisplay(display)||childStart<0||childStart>1024*1024||!child.isEmpty()&&!ft.startsWith("pointer")||!validBits(ft,width,bitStart,bitSize))throw new IOException("Invalid field in type "+name+".");fields.add(new Field(fn,ft,offset,width,display,child,childStart,bitStart,bitSize));}merged.put(name,new Type(name,size,fields));added++;if(merged.size()>128)throw new IOException("Per-target type database is limited to 128 definitions.");}
-            for(Type type:merged.values())for(Field field:type.fields)if(!field.childType.isEmpty()&&!merged.containsKey(field.childType))throw new IOException("Unknown child type "+field.childType+" in "+type.name+".");
-            save(merged);return added;
-        }catch(IOException e){throw e;}catch(Exception e){throw new IOException("Invalid type schema JSON: "+e.getMessage());}
+        try{
+            JSONArray rows=new JSONObject(text).getJSONArray("types");
+            // Keep Android's JSONObject coercions and exception text at the input boundary.
+            if(rows.length()<=128)for(int i=0;i<rows.length();i++){
+                JSONObject t=rows.getJSONObject(i);
+                t.put("name",t.getString("name")).put("size",t.getInt("size"));
+                JSONArray fields=t.getJSONArray("fields");
+                if(fields.length()<=256)for(int j=0;j<fields.length();j++){
+                    JSONObject f=fields.getJSONObject(j);
+                    f.put("name",f.getString("name")).put("type",f.getString("type"));
+                    f.put("offset",f.getInt("offset"));
+                    if("binary".equalsIgnoreCase(f.getString("type").trim()))f.put("width",f.getInt("width"));
+                }
+            }
+            return save(rows);
+        }catch(IOException e){throw e;}
+        catch(Exception e){throw new IOException("Invalid type schema JSON: "+e.getMessage(),e);}
     }
-    int importCheatEngineStructures(String xml)throws IOException{try{ArrayList<CheatTableXml.CtStructure> imported=CheatTableXml.parseStructures(xml);LinkedHashMap<String,Type> merged=types();for(CheatTableXml.CtStructure source:imported){ArrayList<Field> fields=new ArrayList<>();for(CheatTableXml.CtStructureField f:source.fields)fields.add(new Field(f.name,f.type,f.offset,f.width,f.display,f.childType,f.childStart,f.bitStart,f.bitSize));merged.put(source.name,new Type(source.name,source.size,fields));if(merged.size()>128)throw new IOException("Per-target type database is limited to 128 definitions.");}for(Type type:merged.values())for(Field field:type.fields)if(!field.childType.isEmpty()&&!merged.containsKey(field.childType))throw new IOException("Unknown child type "+field.childType+" in "+type.name+".");save(merged);return imported.size();}catch(IOException e){throw e;}catch(Exception e){throw new IOException("Invalid Cheat Engine Structures XML: "+e.getMessage(),e);}}
+    int importCheatEngineStructures(String xml)throws IOException{
+        try{
+            JSONArray rows=new JSONArray();
+            for(CheatTableXml.CtStructure source:CheatTableXml.parseStructures(xml)){
+                JSONArray fields=new JSONArray();
+                for(CheatTableXml.CtStructureField f:source.fields)
+                    fields.put(new JSONObject().put("name",f.name).put("type",f.type).put("offset",f.offset)
+                        .put("width",f.width).put("display",f.display).put("childType",f.childType)
+                        .put("childStart",f.childStart).put("bitStart",f.bitStart).put("bitSize",f.bitSize));
+                rows.put(new JSONObject().put("name",source.name).put("size",source.size).put("fields",fields));
+            }
+            return save(rows);
+        }catch(IOException e){throw e;}
+        catch(Exception e){throw new IOException("Invalid Cheat Engine Structures XML: "+e.getMessage(),e);}
+    }
     Type get(String name){return types().get(name);}
     interface Reader {byte[] read(long address,int length)throws Exception;}
-    private static final class RenderState {int bytes,nodes;final HashSet<Long> visited=new HashSet<>();final LinkedHashMap<String,Type> types;RenderState(LinkedHashMap<String,Type> t){types=t;}}
+    private static final class GuardedReader {
+        final Reader reader;
+        private String error;
+        GuardedReader(Reader reader){this.reader=reader;}
+        byte[] read(long base,int size){
+            error=null;
+            try{return reader.read(base,size);}
+            catch(Exception e){error=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();return null;}
+        }
+        String failure(){return error;}
+    }
     String render(Type type,byte[] bytes,long base,int byteOrder,MemoryView.Map map){return render(type,bytes,base,byteOrder,map,null);}
-    String render(Type type,byte[] bytes,long base,int byteOrder,MemoryView.Map map,Reader reader){if(type==null||bytes==null||bytes.length<type.size)return "Type bytes are unavailable.";RenderState state=new RenderState(types());state.bytes=type.size;state.visited.add(base);return render(type,bytes,base,byteOrder,map,reader,state,0);}
-    private String render(Type type,byte[] bytes,long base,int byteOrder,MemoryView.Map map,Reader reader,RenderState state,int depth){ByteOrder order=byteOrder==LiveValue.BIG?ByteOrder.BIG_ENDIAN:ByteOrder.LITTLE_ENDIAN;StringBuilder out=new StringBuilder(type.name).append(" @ 0x").append(Long.toHexString(base).toUpperCase(Locale.ROOT)).append(" (size ").append(type.size).append(")\n");for(Field f:type.fields){int at=f.offset;ByteBuffer b=ByteBuffer.wrap(bytes,at,f.width).slice().order(order);String value;String t=f.type.toLowerCase(Locale.ROOT);long pointer=0;switch(t){case "bool":case "boolean":value=bytes[at]==0?"false":"true";break;case "byte":case "uint8":case "char":value=Integer.toString(bytes[at]&255);break;case "int8":value=Byte.toString(bytes[at]);break;case "word":case "uint16":case "unsigned short":value=Integer.toString(b.getShort()&65535);break;case "int16":case "short":value=Short.toString(b.getShort());break;case "dword":case "uint32":case "unsigned int":value=Long.toString(b.getInt()&0xffffffffL);break;case "integer":case "int32":case "int":value=Integer.toString(b.getInt());break;case "qword":case "uint64":case "unsigned long long":value=Long.toUnsignedString(b.getLong());break;case "int64":case "long long":value=Long.toString(b.getLong());break;case "float":value=Float.toString(b.getFloat());break;case "double":value=Double.toString(b.getDouble());break;case "binary":long bits=BitfieldValue.extract(bytes,at,f.width,f.bitStart,f.bitSize,order==ByteOrder.BIG_ENDIAN);value=BitfieldValue.display(bits,f.bitSize,f.display);break;default:value=renderSequence(t,bytes,at,f.width,order);if(value==null&&t.startsWith("pointer")){pointer=f.width==4?(b.getInt()&0xffffffffL):b.getLong();MemoryView.Region region=map==null?null:map.at(pointer);value=String.format(Locale.ROOT,"0x%X%s",pointer,region==null?"":" ("+region.label+")");}if(value==null)value=hex(bytes,at,f.width);}
-            if("hexadecimal".equalsIgnoreCase(f.display)&&!t.equals("float")&&!t.equals("double")&&!t.startsWith("utf8[")&&!t.startsWith("utf16[")&&!t.startsWith("wide[")&&!t.startsWith("string[")&&!t.startsWith("bytes["))value="0x"+hexNumber(bytes,at,f.width,order);if(!f.childType.isEmpty())value+=" -> "+f.childType;out.append(String.format(Locale.ROOT,"+%X  %-20s %-12s %s%n",f.offset,f.name,f.type,value));if(f.childType.isEmpty()||reader==null)continue;if(pointer==0){out.append("  child: null pointer\n");continue;}if(depth>=3){out.append("  child: depth limit reached\n");continue;}if(state.nodes>=32){out.append("  child: nested node limit reached\n");continue;}if(f.childStart>0&&Long.compareUnsigned(pointer,f.childStart)<0){out.append("  child: invalid child offset\n");continue;}long childBase=pointer-f.childStart;if(!state.visited.add(childBase)){out.append("  child: cycle already shown\n");continue;}Type child=state.types.get(f.childType);if(child==null){out.append("  child: type is not loaded\n");continue;}if(state.bytes+child.size>1024*1024){out.append("  child: total read limit reached\n");continue;}try{byte[] childBytes=reader.read(childBase,child.size);if(childBytes==null||childBytes.length!=child.size){out.append("  child: incomplete guarded read\n");continue;}state.bytes+=child.size;state.nodes++;out.append("  ").append(render(child,childBytes,childBase,byteOrder,map,reader,state,depth+1).replace("\n","\n  "));}catch(Exception error){out.append("  child: guarded read failed ("+(error.getMessage()==null?error.getClass().getSimpleName():error.getMessage())+")\n");}}
-        return out.toString();}
-    private static String hexNumber(byte[] bytes,int at,int width,ByteOrder order){long n=0;if(order==ByteOrder.LITTLE_ENDIAN){for(int i=width-1;i>=0;i--)n=(n<<8)|(bytes[at+i]&255L);}else for(int i=0;i<width;i++)n=(n<<8)|(bytes[at+i]&255L);return Long.toUnsignedString(n,16).toUpperCase(Locale.ROOT);}
-    private static String renderSequence(String type,byte[] bytes,int at,int width,ByteOrder order){try{if(type.startsWith("utf8[")||type.startsWith("string[")){int n=Math.min(width,parseBound(type));int end=at;while(end<at+n&&bytes[end]!=0)end++;return "\""+new String(bytes,at,end-at,StandardCharsets.UTF_8)+"\"";}if(type.startsWith("utf16[")||type.startsWith("wide[")){int n=Math.min(width,parseBound(type));n&=~1;int end=at;while(end+1<at+n&&(bytes[end]!=0||bytes[end+1]!=0))end+=2;return "\""+StructureTextValue.decodeUtf16(bytes,at,n,order)+"\"";}if(type.startsWith("bytes[")){int n=Math.min(width,parseBound(type));return hex(bytes,at,n);}}catch(Exception ignored){}return null;}
-    private static int parseBound(String t){int a=t.indexOf('['),z=t.indexOf(']',a+1);return Integer.parseInt(t.substring(a+1,z));}
-    private static int width(String t)throws IOException{String x=t.toLowerCase(Locale.ROOT);switch(x){case "bool":case "boolean":case "byte":case "uint8":case "int8":case "char":return 1;case "word":case "uint16":case "int16":case "short":case "unsigned short":return 2;case "dword":case "uint32":case "int32":case "int":case "integer":case "unsigned int":case "float":case "pointer32":return 4;case "qword":case "uint64":case "int64":case "long long":case "unsigned long long":case "double":case "pointer64":return 8;}if(x.matches("(?:bytes|utf8|string)\\[[1-9][0-9]{0,5}\\]|(?:utf16|wide)\\[[2-9][0-9]{0,4}\\]")){try{return Integer.parseInt(x.substring(x.indexOf('[')+1,x.indexOf(']')));}catch(Exception ignored){}}throw new IOException("Unsupported field type: "+t);}
-    private void save(LinkedHashMap<String,Type> types){JSONArray rows=new JSONArray();for(Type type:types.values())try{JSONObject o=new JSONObject().put("name",type.name).put("size",type.size);JSONArray fs=new JSONArray();for(Field f:type.fields){JSONObject field=new JSONObject().put("name",f.name).put("offset",f.offset).put("type",f.type).put("display",f.display);if(f.type.equalsIgnoreCase("binary"))field.put("width",f.width).put("bitStart",f.bitStart).put("bitSize",f.bitSize);if(!f.childType.isEmpty())field.put("childType",f.childType).put("childStart",f.childStart);fs.put(field);}o.put("fields",fs);rows.put(o);}catch(Exception ignored){}prefs.edit().putString(key,rows.toString()).apply();}
-    private static boolean validName(String n){return n!=null&&!n.trim().isEmpty()&&n.length()<=64&&!n.matches(".*[\\p{Cntrl}].*");}
-    private static boolean validDisplay(String d){return d.equalsIgnoreCase("unsigned integer")||d.equalsIgnoreCase("signed integer")||d.equalsIgnoreCase("hexadecimal");}
-    private static boolean validBits(String type,int width,int start,int size){return type.equalsIgnoreCase("binary")?width>=1&&width<=8&&start>=0&&size>=1&&size<=64&&(long)start+size<=(long)width*8:start==0&&size==0;}
-    private static String hex(byte[] b,int at,int n){StringBuilder s=new StringBuilder();for(int i=0;i<n;i++){if(i>0)s.append(' ');s.append(String.format(Locale.ROOT,"%02X",b[at+i]&255));}return s.toString();}
+    String render(Type type,byte[] bytes,long base,int byteOrder,MemoryView.Map map,Reader reader){
+        if(type==null||bytes==null||bytes.length<type.size)return "Type bytes are unavailable.";
+        int count=map==null?0:map.regions.length;
+        long[] bounds=new long[count*2];
+        String[] labels=new String[count];
+        for(int i=0;i<count;i++){
+            MemoryView.Region r=map.regions[i];
+            bounds[2*i]=r.start; bounds[2*i+1]=r.end; labels[i]=r.label;
+        }
+        return NativeLogic.liveTypeDatabaseRender(stored(),type.name,bytes,base,byteOrder,bounds,labels,
+                reader==null?null:new GuardedReader(reader));
+    }
+    private int save(JSONArray rows)throws Exception{
+        String schema=new JSONObject().put("types",rows).toString();
+        String merged=NativeLogic.liveTypeDatabaseImport(stored(),schema);
+        prefs.edit().putString(key,merged).apply();
+        return rows.length();
+    }
 }

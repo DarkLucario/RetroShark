@@ -8,18 +8,26 @@ final class AutoAssemblerCommit {
 
     private AutoAssemblerCommit() {}
 
-    static void persistOrUndo(Action persist, Action rollback, Action cleanup, Action preserveForRecovery) throws IOException {
-        try {
-            persist.run();
-        } catch (IOException persistenceError) {
+    static final class Actions {
+        private final Action[] actions;
+        private IOException failure;
+        Actions(Action... actions) { this.actions = actions; }
+
+        boolean invoke(int index) {
             try {
-                rollback.run();
-            } catch (IOException rollbackError) {
-                preserveForRecovery.run();
-                throw new IOException("Allocation ownership could not be saved and patches could not be rolled back; allocations were retained for recovery.", rollbackError);
+                actions[index].run();
+                return true;
+            } catch (IOException error) {
+                failure = error;
+                return false;
             }
-            cleanup.run();
-            throw persistenceError;
         }
+    }
+
+    static void persistOrUndo(Action persist, Action rollback, Action cleanup, Action preserveForRecovery) throws IOException {
+        Actions actions = new Actions(persist, rollback, cleanup, preserveForRecovery);
+        String message = NativeLogic.autoAssemblerCommitPersistOrUndo(actions);
+        if (message != null) throw new IOException(message, actions.failure);
+        if (actions.failure != null) throw actions.failure;
     }
 }

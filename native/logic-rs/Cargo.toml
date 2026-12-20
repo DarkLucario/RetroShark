@@ -1,0 +1,15 @@
+[package]
+name = "retroshark-logic"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "RetroShark logic in plain Rust (no Android code), called from Java through src/logic_jni.rs"
+
+[lib]
+name = "retroshark_logic"
+path = "src/lib.rs"
+
+[dependencies]
+num-bigint = "0.4"
+num-integer = "0.1"
+num-traits = "0.2"

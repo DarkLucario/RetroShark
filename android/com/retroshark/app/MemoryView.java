@@ -51,8 +51,11 @@ final class MemoryView {
     static final class Map {
         final Region[] regions;
         final boolean wide;
-        Map(Region[] regions) {
+        /** Catalog text of the regions; native calls re-parse it so they see the same map. */
+        final String catalog;
+        Map(Region[] regions, String catalog) {
             this.regions = regions;
+            this.catalog = catalog;
             boolean w = false;
             for (Region r : regions) if (Long.compareUnsigned(r.end, 0x100000000L) > 0) { w = true; break; }
             wide = w;
@@ -70,63 +73,23 @@ final class MemoryView {
             }
             Region[] sorted = out.toArray(new Region[0]);
             Arrays.sort(sorted, (x, y) -> Long.compareUnsigned(x.start, y.start));
-            return new Map(sorted);
+            return new Map(sorted, catalog);
         }
-        /** Index of the last region starting at or before address, or -1. */
-        private int floor(long address) {
-            int lo = 0, hi = regions.length - 1, found = -1;
-            while (lo <= hi) {
-                int mid = (lo + hi) >>> 1;
-                if (Long.compareUnsigned(regions[mid].start, address) <= 0) { found = mid; lo = mid + 1; } else hi = mid - 1;
-            }
-            return found;
+        /** One native line "label\tSTART\tEND\taccess[\tname]" as a Region; null when no region matched. */
+        private static Region region(String line) {
+            if (line == null) return null;
+            String[] f = line.split("\t", 5);
+            return new Region(f[0], Long.parseUnsignedLong(f[1], 16), Long.parseUnsignedLong(f[2], 16), f[3], f.length > 4 ? f[4] : "");
         }
-        Region at(long address) {
-            int i = floor(address);
-            return i >= 0 && regions[i].contains(address) ? regions[i] : null;
-        }
+        Region at(long address) { return region(NativeLogic.memoryViewRegion(catalog, address, 0)); }
         /** First readable region starting after the region (or hole) holding address. */
-        Region nextReadable(long address) {
-            for (int i = floor(address) + 1; i < regions.length; i++) if (regions[i].readable()) return regions[i];
-            return null;
-        }
+        Region nextReadable(long address) { return region(NativeLogic.memoryViewRegion(catalog, address, 1)); }
         /** Last readable region that ends at or before address and is not the region holding it. */
-        Region previousReadable(long address) {
-            int i = floor(address);
-            if (i >= 0 && regions[i].contains(address)) i--;
-            for (; i >= 0; i--) if (regions[i].readable()) return regions[i];
-            return null;
-        }
+        Region previousReadable(long address) { return region(NativeLogic.memoryViewRegion(catalog, address, 2)); }
         /** Readable [start,end) pieces of [base, base+length), split at mapping edges. */
-        long[] readableSpans(long base, int length) {
-            long end = base + length;
-            ArrayList<long[]> out = new ArrayList<>();
-            int i = Math.max(0, floor(base));
-            for (; i < regions.length; i++) {
-                Region r = regions[i];
-                if (Long.compareUnsigned(r.start, end) >= 0) break;
-                if (!r.readable() || Long.compareUnsigned(r.end, base) <= 0) continue;
-                long a = Long.compareUnsigned(r.start, base) > 0 ? r.start : base, b = Long.compareUnsigned(r.end, end) < 0 ? r.end : end;
-                if (Long.compareUnsigned(a, b) < 0) {
-                    if (!out.isEmpty() && out.get(out.size() - 1)[1] == a) out.get(out.size() - 1)[1] = b;
-                    else out.add(new long[]{a, b});
-                }
-            }
-            long[] flat = new long[out.size() * 2];
-            for (int j = 0; j < out.size(); j++) { flat[2 * j] = out.get(j)[0]; flat[2 * j + 1] = out.get(j)[1]; }
-            return flat;
-        }
+        long[] readableSpans(long base, int length) { return NativeLogic.memoryViewSpans(catalog, base, length); }
         /** GG-style destination class of a possible pointer value; unallocated or unreadable targets are "no pointer". */
-        int pointerClass(long value) {
-            if (value == 0) return NO_POINTER;
-            Region r = at(value);
-            if (r == null && wide) {
-                // Android ARM64 heap pointers may carry a top-byte tag (TBI); compare their untagged address.
-                long untagged = value & 0x00ffffffffffffffL;
-                if (untagged != value) r = at(untagged);
-            }
-            return r == null ? NO_POINTER : r.pointerClass();
-        }
+        int pointerClass(long value) { return NativeLogic.memoryViewPointerClass(catalog, value); }
     }
 
     /** Readable mask for one window, filled from spans. */
@@ -149,24 +112,8 @@ final class MemoryView {
     /** Per-byte pointer classes for aligned cells of a window. Like GG 102's memory editor, 4-byte values are
      *  always tested (ART heap references are 32-bit); in 64-bit processes an 8-byte pointer takes precedence. */
     static byte[] pointerClasses(Map map, byte[] bytes, boolean[] valid, long base, int byteOrder) {
-        byte[] out = new byte[bytes.length];
-        if (map == null) return out;
-        for (int i = (int)((4 - (base % 4)) % 4); i + 4 <= bytes.length; i += 4) {
-            if (!allValid(valid, i, 4)) continue;
-            int kind = map.pointerClass(value(bytes, i, 4, byteOrder));
-            if (kind != NO_POINTER) Arrays.fill(out, i, i + 4, (byte)kind);
-        }
-        if (map.wide) for (int i = (int)((8 - (base % 8)) % 8); i + 8 <= bytes.length; i += 8) {
-            if (!allValid(valid, i, 8)) continue;
-            int kind = map.pointerClass(value(bytes, i, 8, byteOrder));
-            if (kind != NO_POINTER) Arrays.fill(out, i, i + 8, (byte)kind);
-        }
-        return out;
-    }
-    private static long value(byte[] bytes, int at, int width, int byteOrder) {
-        long value = 0;
-        for (int j = 0; j < width; j++) value |= (long)(bytes[at + LiveValue.hostIndex(byteOrder, width, j)] & 255) << (8 * j);
-        return value;
+        if (map == null) return new byte[bytes.length];
+        return NativeLogic.memoryViewPointers(map.catalog, bytes, validity(valid), base, byteOrder);
     }
 
     /** Typed cell label for bytes[from, from+width) in a data format, "??" when unreadable. */
@@ -182,19 +129,7 @@ final class MemoryView {
         return LiveValue.display(value, FORMAT_KIND[format], address, signed);
     }
     /** Short floating text that fits a narrow cell; exact values stay available through Edit. */
-    static String compact(double value) {
-        if (Double.isNaN(value)) return "NaN";
-        if (Double.isInfinite(value)) return value > 0 ? "Inf" : "-Inf";
-        if (value == 0) return (1 / value < 0) ? "-0" : "0";
-        double magnitude = Math.abs(value);
-        String text = magnitude >= 1e-4 && magnitude < 1e7 ? String.format(Locale.ROOT, "%.6g", value) : String.format(Locale.ROOT, "%.3e", value);
-        if (text.contains("e")) {
-            String[] parts = text.split("e");
-            String mantissa = parts[0].contains(".") ? parts[0].replaceAll("0+$", "").replaceAll("\\.$", "") : parts[0];
-            return mantissa + "E" + Integer.parseInt(parts[1]);
-        }
-        return text.contains(".") ? text.replaceAll("0+$", "").replaceAll("\\.$", "") : text;
-    }
+    static String compact(double value) { return NativeLogic.memoryViewCompact(value); }
 
     /** One decoded instruction or raw unit for code formats. */
     static final class Instruction {
@@ -242,17 +177,11 @@ final class MemoryView {
     }
     /** Parses "%016X  AA BB CC DD   mnemonic ops" rows from disasm.rs. */
     static Instruction parseLine(String line, long base) {
-        if (line.length() < 18 || !line.substring(0, 16).matches("[0-9A-F]{16}")) return null;
-        long address = Long.parseUnsignedLong(line.substring(0, 16), 16);
-        String rest = line.substring(16).trim();
-        int length = 0, i = 0;
-        while (i + 1 < rest.length() && isHex(rest.charAt(i)) && isHex(rest.charAt(i + 1)) && (i + 2 == rest.length() || rest.charAt(i + 2) == ' ')) { length++; i += 3; }
-        if (length == 0) return null;
-        String bytes = rest.substring(0, Math.min(rest.length(), i)).trim();
-        String text = rest.substring(Math.min(rest.length(), i)).trim().replaceAll("\\s+", " ");
-        return new Instruction(address, (int)(address - base), length, bytes, text);
+        String row = NativeLogic.memoryViewLine(line, base);
+        if (row == null) return null;
+        String[] f = row.split("\t", 5);
+        return new Instruction(Long.parseUnsignedLong(f[0]), Integer.parseInt(f[1]), Integer.parseInt(f[2]), f[3], f[4]);
     }
-    private static boolean isHex(char c) { return c >= '0' && c <= '9' || c >= 'A' && c <= 'F'; }
 
     /**
      * GG memory-editor filter: ^ anchors the start, $ the end, * matches any run, ? one character.
@@ -298,6 +227,17 @@ final class MemoryView {
         return out.toString();
     }
 
+    /** Row texts of [start, end) plus a per-row match bitmap in ONE native call, never one call per row. */
+    static String[] rows(byte[] bytes, boolean[] valid, int start, int end, long base, int format, boolean decimal, boolean ascii, boolean signed, int byteOrder, String pattern, boolean[] outMatches) {
+        return NativeLogic.memoryViewBatch(bytes, validity(valid), start, end, base, format, decimal, ascii, signed, byteOrder, pattern, outMatches);
+    }
+    /** The readable mask as 0/1 bytes for native calls; null stays null. */
+    private static byte[] validity(boolean[] valid) {
+        if (valid == null) return null;
+        byte[] out = new byte[valid.length];
+        for (int i = 0; i < valid.length; i++) out[i] = (byte)(valid[i] ? 1 : 0);
+        return out;
+    }
     static String hexBytes(byte[] bytes, int from, int length) {
         StringBuilder out = new StringBuilder();
         for (int i = from; i < from + length; i++) { if (out.length() > 0) out.append(' '); out.append(String.format(Locale.ROOT, "%02X", bytes[i] & 255)); }

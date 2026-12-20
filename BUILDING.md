@@ -3,7 +3,9 @@
 The build driver and helper tools are implemented in Rust in `src/bin/retroshark-tools.rs`.
 Install Rust, JDK 17+, Android SDK platform 36/build-tools 36.0.0, and Android NDK 27.2.12479018.
 
-Build and package the app for both Android ABIs:
+Run the portable logic tests from the repository root with `cargo test --locked --manifest-path native/logic-rs/Cargo.toml`. The Android helper requires an Android target. Running every binary test directly on Windows can fail on Linux-specific symbols.
+
+Build the arm64 app and package the speed components for arm64 and armv7.
 
 ```powershell
 cargo run --locked --release --bin retroshark-tools -- build --android-sdk "$env:LOCALAPPDATA\Android\Sdk" --android-ndk "$env:LOCALAPPDATA\Android\Sdk\ndk\27.2.12479018"

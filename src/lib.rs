@@ -48,6 +48,8 @@ mod script;
 mod gg_lua;
 #[cfg(any(target_os = "android", test))]
 mod android;
+#[cfg(target_os = "android")]
+mod logic_jni;
 
 #[cfg(any(target_os = "android", test))]
 mod live;

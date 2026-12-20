@@ -29,7 +29,7 @@ final class SpeedClient implements AutoCloseable {
     private final StringBuilder received=new StringBuilder();
 
     SpeedClient(Context context,String pid,String token) throws IOException {
-        if(!pid.matches("[0-9]+")||!token.matches("[0-9]+"))throw new IOException("Invalid target identity");
+        NativeLogic.speedClientValidateIdentity(pid,token);
         this.pid=pid;this.token=token;
         File dir=new File(context.getApplicationInfo().nativeLibraryDir);
         controller=new File(dir,"libretroshark_speed_control.so").getAbsolutePath();
@@ -38,8 +38,7 @@ final class SpeedClient implements AutoCloseable {
         controller32=installCompat(context,"libretroshark_speed_control.so",true);
         agent32=installCompat(context,"libretroshark_speed.so",false);
         String stat=new String(java.nio.file.Files.readAllBytes(new File("/proc/self/stat").toPath()),StandardCharsets.UTF_8);
-        String[] fields=stat.substring(stat.lastIndexOf(") ")+2).trim().split("\\s+");
-        if(fields.length<=19)throw new IOException("Cannot read owner identity");ownerToken=fields[19];
+        ownerToken=NativeLogic.speedClientParseOwnerToken(stat);
         io.scheduleWithFixedDelay(()->{if(closed||process==null||state.pending)return;try{publish(parse(command("PING")));}catch(Exception error){failed(error);}},1,1,TimeUnit.SECONDS);
     }
     private static long compatApkVersion = -1;
@@ -67,32 +66,27 @@ final class SpeedClient implements AutoCloseable {
     }
     /** SR-03 gg.allocatePage through the root controller's remote mmap. GG PROT bits; returns the page address. */
     static long allocatePage(Context context,String pid,String token,int mode,long address) throws IOException {
-        if(!pid.matches("[0-9]+")||!token.matches("[0-9]+"))throw new IOException("Invalid target identity");
-        if((mode&~7)!=0)throw new IOException("Invalid page protection");
+        NativeLogic.speedClientRange(pid,token,0,address,mode);
         File dir=new File(context.getApplicationInfo().nativeLibraryDir);
         String controller=new File(dir,"libretroshark_speed_control.so").getAbsolutePath(),controller32=installCompat(context,"libretroshark_speed_control.so",true);
         Process p=RootBridge.nativeCommand(controller,"allocate",pid,token,Integer.toString(mode),Long.toUnsignedString(address),controller32);
         byte[] raw=RootBridge.readStdout(p,8192,15,"allocatePage");
-        String text=new String(raw,StandardCharsets.UTF_8).trim();java.util.regex.Matcher m=java.util.regex.Pattern.compile("PAGE ([0-9]+)").matcher(text);
-        if(!m.find())throw new IOException(text.isEmpty()?"allocatePage failed":text.replaceFirst("^ERROR:?\\s*",""));
-        return Long.parseUnsignedLong(m.group(1));
+        String text=new String(raw,StandardCharsets.UTF_8).trim();
+        return NativeLogic.speedClientParsePageResponse(text);
     }
     static long[] allocateRegion(Context context,String pid,String token,long size,long near) throws IOException {
-        if(!pid.matches("[0-9]+")||!token.matches("[0-9]+"))throw new IOException("Invalid target identity");
-        if(size<1||size>64L*1024*1024)throw new IOException("Allocation size must be 1 byte to 64 MiB");
+        NativeLogic.speedClientRange(pid,token,1,near,size);
         File dir=new File(context.getApplicationInfo().nativeLibraryDir);String controller=new File(dir,"libretroshark_speed_control.so").getAbsolutePath(),controller32=installCompat(context,"libretroshark_speed_control.so",true);
         Process p=RootBridge.nativeCommand(controller,"allocate-bytes",pid,token,"7",Long.toUnsignedString(near),Long.toString(size),controller32);
         String text=new String(RootBridge.readStdout(p,8192,15,"Auto Assembler allocation"),StandardCharsets.UTF_8).trim();
-        java.util.regex.Matcher m=java.util.regex.Pattern.compile("PAGE ([0-9]+) ([0-9]+)").matcher(text);
-        if(!m.find())throw new IOException(text.isEmpty()?"Remote allocation failed":text.replaceFirst("^ERROR:?\\s*",""));
-        return new long[]{Long.parseUnsignedLong(m.group(1)),Long.parseLong(m.group(2))};
+        return NativeLogic.speedClientParseRegionResponse(text);
     }
     static void deallocateRegion(Context context,String pid,String token,long address,long size) throws IOException {
-        if(!pid.matches("[0-9]+")||!token.matches("[0-9]+")||address==0||size<1||size>64L*1024*1024)throw new IOException("Invalid remote allocation identity or range");
+        NativeLogic.speedClientRange(pid,token,2,address,size);
         File dir=new File(context.getApplicationInfo().nativeLibraryDir);String controller=new File(dir,"libretroshark_speed_control.so").getAbsolutePath(),controller32=installCompat(context,"libretroshark_speed_control.so",true);
         Process p=RootBridge.nativeCommand(controller,"deallocate",pid,token,Long.toUnsignedString(address),Long.toString(size),controller32);
         String text=new String(RootBridge.readStdout(p,8192,15,"Auto Assembler deallocation"),StandardCharsets.UTF_8).trim();
-        if(!text.equals("FREED"))throw new IOException(text.isEmpty()?"Remote deallocation failed":text.replaceFirst("^ERROR:?\\s*",""));
+        NativeLogic.speedClientRelease(text);
     }
     State state(){return state;}
     void listen(Listener listener){this.listener=listener;if(listener!=null)listener.changed(state);}
@@ -105,7 +99,8 @@ final class SpeedClient implements AutoCloseable {
     void set(double speed,int mask){set(speed,mask,null);}
     void set(double speed,int mask,java.util.function.Consumer<String> done){
         if(closed){if(done!=null)done.accept("Speed session closed");return;}
-        if(!Double.isFinite(speed)||speed<.1||speed>1000||mask<=0||(mask&~31)!=0){String m="Choose 0.1x-1000x and at least one timer";publish(new State(state.rate,state.mask,state.hooks,state.calls,state.active,false,m));if(done!=null)done.accept(m);return;}
+        try{ NativeLogic.speedClientValidateSet(speed,mask); }
+        catch(Exception invalid){String m=invalid.getMessage();publish(new State(state.rate,state.mask,state.hooks,state.calls,state.active,false,m));if(done!=null)done.accept(m);return;}
         State previous=state;
         publish(new State(speed,mask,previous.hooks,previous.calls,previous.active,true,String.format(Locale.ROOT,"Applying %.2fx...",speed)));
         boolean launch;
@@ -125,7 +120,7 @@ final class SpeedClient implements AutoCloseable {
                 String err=null;
                 try{
                     ensureSession();
-                    State applied=parse(command(String.format(Locale.ROOT,"SET %.6f %d",targetRate,targetMask)));
+                    State applied=parse(command(NativeLogic.speedClientCommand(0,targetMask,0,0,String.format(Locale.ROOT,"%.6f",targetRate),"")));
                     synchronized(setLock){if(!hasQueuedSet)publish(applied);}
                 }catch(Exception error){err=error.getMessage()==null?error.toString():error.getMessage();failed(error);}
                 final String r=err;
@@ -140,20 +135,21 @@ final class SpeedClient implements AutoCloseable {
         synchronized(setLock){hasQueuedSet=false;queuedDone=null;}
         publish(new State(1,state.mask,state.hooks,state.calls,state.active,true,"Turning speed off..."));
         io.execute(()->{
-            if(process!=null)try{command(String.format(Locale.ROOT,"SET %.6f %d",1.0,state.mask));}catch(Exception ignored){}
+            if(process!=null)try{command(NativeLogic.speedClientFormatSet(1.0,state.mask));}catch(Exception ignored){}
             disconnect();
             publish(new State(1,state.mask,0,0,false,false,"Speed off · game runs at normal speed"));
         });
     }
     private void ensureSession() throws IOException {
-        if(process==null){process=RootBridge.nativeCommand(controller,"session",pid,token,agent,Integer.toString(owner),ownerToken,controller32,agent32);input=process.getOutputStream();output=process.getInputStream();received.setLength(0);String ready=readLine(4000);if(!ready.matches("READY [0-9]+ [0-9]+"))throw new IOException(ready);}
+        if(process==null){process=RootBridge.nativeCommand(controller,"session",pid,token,agent,Integer.toString(owner),ownerToken,controller32,agent32);input=process.getOutputStream();output=process.getInputStream();received.setLength(0);String ready=readLine(4000);NativeLogic.speedClientParseReady(ready);}
     }
     /** SR-07: jump the target's selected timers by seconds (fractional; negative jumps may hang or corrupt the game). */
-    void jump(double seconds,java.util.function.Consumer<String> done){runCommand(String.format(Locale.ROOT,"JUMP %.9f",seconds),done);}
+    void jump(double seconds,java.util.function.Consumer<String> done){runCommand(NativeLogic.speedClientCommand(1,0,0,0,String.format(Locale.ROOT,"%.9f",seconds),""),done);}
     /** SR-08: mask 1 = integer functions (value+step·n), 2 = drand48 (value+step·n), 0 = real random functions. */
-    void randomize(int mask,long qValue,long qStep,double dValue,double dStep,java.util.function.Consumer<String> done){runCommand(mask==0?"RNG 0":String.format(Locale.ROOT,"RNG %d %d %d %.17g %.17g",mask,qValue,qStep,dValue,dStep),done);}
+    void randomize(int mask,long qValue,long qStep,double dValue,double dStep,java.util.function.Consumer<String> done){runCommand(NativeLogic.speedClientCommand(2,mask,qValue,qStep,
+            String.format(Locale.ROOT,"%.17g",dValue),String.format(Locale.ROOT,"%.17g",dStep)),done);}
     /** SR-05: also hook timer/random imports of the target's system libraries (ART/Java timers); false restores them. */
-    void scope(boolean all,java.util.function.Consumer<String> done){runCommand(all?"SCOPE 1":"SCOPE 0",done);}
+    void scope(boolean all,java.util.function.Consumer<String> done){runCommand(NativeLogic.speedClientCommand(3,all?1:0,0,0,"",""),done);}
     private void runCommand(String command,java.util.function.Consumer<String> done){
         if(closed){done.accept("Speed session closed");return;}
         io.execute(()->{String error=null;try{ensureSession();publish(parse(command(command)));}catch(Exception e){error=e.getMessage()==null?e.toString():e.getMessage();failed(e);}final String result=error;main.post(()->done.accept(result));});
@@ -170,8 +166,10 @@ final class SpeedClient implements AutoCloseable {
         throw new IOException(closed?"Speed session closed":"Root speed controller timed out");
     }
     private State parse(String line) throws IOException {
-        String[] f=line.split("\\s+");if((f.length!=7&&f.length!=10)||!f[0].equals("OK"))throw new IOException(line);
-        try{boolean extended=f.length==10;return new State(Double.parseDouble(f[1]),Integer.parseInt(f[2]),Integer.parseInt(f[3]),Long.parseLong(f[4])+Long.parseLong(f[5])+Long.parseLong(f[6]),true,false,"Native timers connected",false,extended?Long.parseLong(f[7]):0,extended?Integer.parseInt(f[8]):0,extended?Long.parseLong(f[9]):0);}catch(RuntimeException error){throw new IOException("Invalid speed response",error);}
+        String[] f=NativeLogic.speedClientState(line);
+        return new State(Double.longBitsToDouble(Long.parseLong(f[0])),Integer.parseInt(f[1]),Integer.parseInt(f[2]),
+                Long.parseLong(f[3]),Boolean.parseBoolean(f[4]),Boolean.parseBoolean(f[5]),f[6],Boolean.parseBoolean(f[7]),
+                Long.parseLong(f[8]),Integer.parseInt(f[9]),Long.parseLong(f[10]));
     }
     private void failed(Exception error){disconnect();publish(new State(1,state.mask,0,0,false,false,(error.getMessage()==null?"Speed controller unavailable":error.getMessage())+". Timer acceleration resets within 5 seconds.",error.getMessage()!=null&&error.getMessage().startsWith("STALE_TARGET:")));}
     private void disconnect(){

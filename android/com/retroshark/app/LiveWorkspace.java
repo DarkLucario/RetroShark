@@ -943,13 +943,13 @@ final class LiveWorkspace extends WorkspaceWindow {
         refineSearch.setOnClickListener(v->submit.accept(true));
         modalKeys(dialog,()->submit.accept(canRefine));value.requestFocus();value.selectAll();if(modalKeyboard!=null)modalKeyboard.focusKey("1");
     }
-    private void regionDialog(int current,java.util.function.IntConsumer apply){task("Reading process regions...",false,request->{String catalog=new String(execute("regions","0","0",null,request),StandardCharsets.UTF_8);long[] sizes=MemoryRegions.sizes(catalog);return ()->{boolean[] chosen=new boolean[15];String[] labels=new String[15];for(int i=0;i<15;i++){chosen[i]=MemoryRegions.selected(current==0?MemoryRegions.GAME:current,i);labels[i]=MemoryRegions.SHORT[i]+": "+MemoryRegions.NAMES[i]+" · "+String.format(Locale.ROOT,"%.2f MiB",sizes[i]/1048576.0);}
+    private void regionDialog(int current,java.util.function.IntConsumer apply){task("Reading process regions...",false,request->{String catalog=new String(execute("regions","0","0",null,request),StandardCharsets.UTF_8);long[] sizes=MemoryRegions.sizes(catalog);return ()->{boolean[] chosen=new boolean[15];byte[] selected=MemoryRegions.selections(current==0?MemoryRegions.GAME:current);String[] labels=new String[15];for(int i=0;i<15;i++){chosen[i]=selected[i]!=0;labels[i]=MemoryRegions.SHORT[i]+": "+MemoryRegions.NAMES[i]+" · "+String.format(Locale.ROOT,"%.2f MiB",sizes[i]/1048576.0);}
         UiToggleButton[] toggles=new UiToggleButton[chosen.length];
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Process Memory Regions").setView(toggleList(labels,chosen,toggles)).setNeutralButton("All Readable",null).setNegativeButton("Cancel",null).setPositiveButton("Apply",null).create();showDialog(dialog);dialog.getButton(-3).setOnClickListener(v->{for(UiToggleButton toggle:toggles)toggle.setChecked(true);});dialog.getButton(-1).setOnClickListener(v->{int mask=0;for(int i=0;i<15;i++)if(chosen[i])mask|=MemoryRegions.FLAGS[i];if(mask==0){Toast.makeText(this,"Select at least one region.",Toast.LENGTH_SHORT).show();return;}apply.accept(mask);dialog.dismiss();});};});}
     private void editFastAlignment(Button button,int[] alignment,String[] digits){EditText input=field("Address alignment divisor (1–4096)",alignment[0]>0?Integer.toString(alignment[0]):"4");LinearLayout form=column();form.addView(input,new LinearLayout.LayoutParams(-1,dp(44)));AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Custom Fast Scan Alignment").setView(keyboardForm(form,input,new EditText[]{input})).setNegativeButton("Cancel",null).setPositiveButton("Apply",null).create();showDialog(dialog);Runnable apply=()->{try{int value=Integer.parseInt(input.getText().toString().trim());if(value<1||value>4096)throw new NumberFormatException();alignment[0]=value;digits[0]="";button.setText(fastScanLabel(alignment[0],digits[0]));dialog.dismiss();}catch(NumberFormatException e){Toast.makeText(this,"Alignment must be a decimal divisor from 1 to 4096.",Toast.LENGTH_LONG).show();}};dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->apply.run());modalKeys(dialog,apply);input.requestFocus();input.selectAll();}
     private void editFastLastDigits(Button button,int[] alignment,String[] digits){EditText input=field("Hex address suffix (1–16 digits)",digits[0]);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(16)});LinearLayout form=column();form.addView(input,new LinearLayout.LayoutParams(-1,dp(44)));AlertDialog dialog=new AlertDialog.Builder(this,android.R.style.Theme_Material_Dialog_Alert).setTitle("Fast Scan: Last Hex Digits").setView(keyboardForm(form,input,new EditText[]{input})).setNegativeButton("Cancel",null).setPositiveButton("Apply",null).create();showDialog(dialog);Runnable apply=()->{String value=input.getText().toString().trim();if(!value.matches("(?i)[0-9a-f]{1,16}")){Toast.makeText(this,"Enter 1 to 16 hexadecimal suffix digits.",Toast.LENGTH_LONG).show();return;}digits[0]=value.toLowerCase(Locale.ROOT);alignment[0]=0;button.setText(fastScanLabel(alignment[0],digits[0]));dialog.dismiss();};dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->apply.run());modalKeys(dialog,apply);input.requestFocus();input.selectAll();}
-    private static String fastScanLabel(int alignment,String digits){return !digits.isEmpty()?"Fast: …"+digits:alignment==0?"Fast: Off":String.format(Locale.ROOT,"Fast: %d-byte align",alignment);}
-    private static String protectionLabel(String flags){if(flags.isEmpty())return "Prot: Any";StringBuilder s=new StringBuilder("Prot:");for(char c:flags.toCharArray()){if(c=='w')s.append(" W+");else if(c=='W')s.append(" W-");else if(c=='x')s.append(" X+");else if(c=='X')s.append(" X-");else if(c=='c')s.append(" CoW+");else if(c=='C'||c=='s')s.append(" CoW-");}return s.toString();}
+    private static String fastScanLabel(int alignment,String digits){return NativeLogic.liveWorkspaceFastScanLabel(alignment,digits);}
+    private static String protectionLabel(String flags){return NativeLogic.liveWorkspaceProtectionLabel(flags);}
     private void rangeDialog(long[] bounds,Button label,String[] moduleChoice){
         LinearLayout form=column();EditText from=field("Start address (hex)",bounds[0]==0?"":Long.toHexString(bounds[0])),to=field("End address, exclusive (hex)",bounds[1]==0?"":Long.toHexString(bounds[1]));
         form.addView(from);form.addView(to);
@@ -962,9 +962,12 @@ final class LiveWorkspace extends WorkspaceWindow {
         });
     }
     private void selectModuleScope(Button scope,boolean[] chosen,long[] bounds,int[] regions,String[] moduleChoice){
-        task("Loading mapped modules…",false,request->{MemoryView.Map map=MemoryView.Map.parse(new String(execute("regions","0","0",null,request),StandardCharsets.UTF_8));LinkedHashMap<String,long[]> modules=new LinkedHashMap<>();
-            for(MemoryView.Region r:map.regions){String name=r.name;if(name.isEmpty()||name.startsWith("[")||name.startsWith("/dev/")||name.startsWith("/memfd:")||name.startsWith("/dmabuf"))continue;long[] info=modules.get(name);if(info==null&&modules.size()>=256)continue;modules.put(name,ModuleScanScope.observeMapping(info,r.start,r.end,r.readable()));}
-            ArrayList<String> names=new ArrayList<>();for(Map.Entry<String,long[]> module:modules.entrySet())if(ModuleScanScope.hasReadableMappings(module.getValue()))names.add(module.getKey());if(names.isEmpty())throw new IOException("No readable file-backed module mappings were found.");String[] labels=new String[names.size()];for(int i=0;i<labels.length;i++){long[] x=modules.get(names.get(i));labels[i]=names.get(i)+" · "+String.format(Locale.ROOT,"%.2f MiB",x[3]/1048576.0)+" · "+x[2]+" readable mapping(s)";}
+        task("Loading mapped modules…",false,request->{String catalog=new String(execute("regions","0","0",null,request),StandardCharsets.UTF_8);
+            String[] rows=NativeLogic.moduleScanScopeReadableModules(catalog);
+            if(rows.length==0)throw new IOException("No readable file-backed module mappings were found.");
+            ArrayList<String> names=new ArrayList<>(rows.length/5);LinkedHashMap<String,long[]> modules=new LinkedHashMap<>(rows.length/5);
+            String[] labels=new String[rows.length/5];
+            for(int i=0,j=0;i+4<rows.length;i+=5,j++){String name=rows[i];long[] info=new long[]{Long.parseLong(rows[i+1]),Long.parseLong(rows[i+2]),Long.parseLong(rows[i+3]),Long.parseLong(rows[i+4])};names.add(name);modules.put(name,info);labels[j]=name+" · "+String.format(Locale.ROOT,"%.2f MiB",info[3]/1048576.0)+" · "+info[2]+" readable mapping(s)";}
             return()->choices("Module Mappings",labels,index->{long[] info=modules.get(names.get(index));ModuleScanScope.selectModule(moduleChoice,bounds,names.get(index),info[0],info[1]);regions[0]=0;chosen[0]=chosen[1]=false;scope.setText(ModuleScanScope.label(moduleChoice[0],bounds,"In All Memory"));});
         });
     }
@@ -1032,7 +1035,27 @@ final class LiveWorkspace extends WorkspaceWindow {
                 final String step=edits.size()>1?increment.getText().toString().trim():"";if(!step.isEmpty())FreezeRules.fill(input,step,1);final boolean adding=add.isChecked(),saving=save.isChecked(),freezing=freeze.isChecked();final int freezeMode=mode.getSelectedItemPosition();final boolean autoTypes=startSubmit[0];
                 if((saving||freezing)&&(savedName.isEmpty()||savedName.length()>64))throw new IllegalArgumentException("Use a saved name of 1–64 characters.");
                 final ArrayList<Edit> selectedEdits=new ArrayList<>(edits);
-                final HashMap<Long,ArrayList<Edit>> candidates=new HashMap<>();for(Edit selected:selectedEdits){ArrayList<Edit> list=new ArrayList<>();list.add(selected);if(autoTypes&&alternatives!=null)for(Edit other:alternatives)if(other.address==selected.address&&other.kind!=selected.kind)list.add(other);int[] available=new int[list.size()];for(int i=0;i<available.length;i++)available[i]=list.get(i).kind;int preferred=editTypeHistory().choose(selected.address,available,selected.kind);for(int i=0;i<list.size();i++)if(list.get(i).kind==preferred){Edit choice=list.remove(i);list.add(0,choice);break;}candidates.put(selected.address,list);}
+                final HashMap<Long,ArrayList<Edit>> candidates=new HashMap<>();
+                ArrayList<ArrayList<Edit>> options=new ArrayList<>();
+                EditTypeHistory.Choices requests=new EditTypeHistory.Choices();
+                for(Edit selected:selectedEdits){
+                    ArrayList<Edit> list=new ArrayList<>();
+                    list.add(selected);
+                    if(autoTypes&&alternatives!=null)for(Edit other:alternatives)
+                        if(other.address==selected.address&&other.kind!=selected.kind)list.add(other);
+                    int[] available=new int[list.size()];
+                    for(int i=0;i<available.length;i++)available[i]=list.get(i).kind;
+                    requests.add(selected.address,available,selected.kind);
+                    options.add(list);
+                }
+                long[] preferences=editTypeHistory().chooseAll(requests);
+                for(int n=0;n<options.size();n++){
+                    ArrayList<Edit> list=options.get(n);
+                    for(int i=0;i<list.size();i++)if(list.get(i).kind==preferences[n]){
+                        Edit choice=list.remove(i);list.add(0,choice);break;
+                    }
+                    candidates.put(selectedEdits.get(n).address,list);
+                }
                 // Refresh the live value before encoding the replacement. The root session has a
                 // deadline, and sequencepatch verifies the same original again before committing.
                 task("Preparing Value…",false,request->{ArrayList<Edit> prepared=new ArrayList<>();ArrayList<byte[]> lows=new ArrayList<>(),highs=new ArrayList<>();HashSet<Long> used=new HashSet<>();
@@ -1212,15 +1235,24 @@ final class LiveWorkspace extends WorkspaceWindow {
         AddressGroups g=groups();page=Math.min(page,Math.max(0,(g.count-1)/PAGE));
         int[] columns=resultColumns(false);
         Button focusTarget=null;
+        EditTypeHistory.Choices requests=new EditTypeHistory.Choices();
+        ArrayList<int[]> windowKinds=new ArrayList<>();
+        for(long group=page*PAGE;group<Math.min(g.count,page*PAGE+64);group++){
+            int[] kinds=new int[g.size(group)];
+            for(int j=0;j<kinds.length;j++)kinds[j]=results.kind(g.member(group,j));
+            windowKinds.add(kinds);
+            requests.add(results.address(g.first(group)),kinds,kinds[0]);
+        }
+        long[] preferredKinds=editTypeHistory().chooseAll(requests);
         for(long group=page*PAGE;group<Math.min(g.count,page*PAGE+64);group++){
             final long groupIndex=group,index=g.first(group);final int height=searchRowHeightPx();
-            LinearLayout row=line();boolean groupChecked=false,groupSelected=false;int[] kinds=new int[g.size(group)];
-            for(int j=0;j<kinds.length;j++){long member=g.member(group,j);kinds[j]=results.kind(member);groupChecked|=checked.get(member);groupSelected|=selected==member;}
+            LinearLayout row=line();boolean groupChecked=false,groupSelected=false;int rowIndex=(int)(group-page*PAGE);int[] kinds=windowKinds.get(rowIndex);
+            for(int j=0;j<kinds.length;j++){long member=g.member(group,j);groupChecked|=checked.get(member);groupSelected|=selected==member;}
             UiToggleButton check=selectBox(groupChecked,"Select "+address(results.address(index)));
             check.setOnCheckedChangeListener((v,on)->{for(int j=0;j<g.size(groupIndex);j++)checked.set(g.member(groupIndex,j),on);updateInformation();Button linked=liveButtons.get((long)(index));if(linked!=null)UiStyle.select(linked,on);});
             check.setOnFocusChangeListener((v,on)->{if(on)selected=index;check.paintFocus();});
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(46),height);cp.setMargins(0,0,dp(4),0);row.addView(check,cp);
-            ResultRowButton data=new ResultRowButton(this,address(results.address(index)),groupedValues(group),kinds);data.preferKind(editTypeHistory().choose(results.address(index),kinds,kinds[0]));
+            ResultRowButton data=new ResultRowButton(this,address(results.address(index)),groupedValues(group),kinds);data.preferKind((int)preferredKinds[rowIndex]);
             data.setTextSize(13);
             data.setColumns(columns[0],columns[1],columns[2]);
             // Tapping one of several checked rows edits every checked value; otherwise only this row.
@@ -1726,7 +1758,9 @@ final class LiveWorkspace extends WorkspaceWindow {
         Runnable submit=()->{String value=input.getText().toString();if(value.length()>256){Toast.makeText(this,"Filters are limited to 256 characters.",Toast.LENGTH_LONG).show();return;}memoryFilter=MemoryView.filter(value);memoryFilterText=memoryFilter==null?"":value.trim();dialog.dismiss();memoryFocusPending=true;buildContent();setMessage(memoryFilter==null?"Memory filter cleared.":"Showing rows that match "+memoryFilterText+". Scroll to filter more memory.");};
         dialog.getButton(-1).setOnClickListener(v->submit.run());modalKeys(dialog,submit);input.requestFocus();input.selectAll();
     }
-    private java.util.BitSet memoryMatches(){java.util.BitSet out=new java.util.BitSet();if(memoryBytes!=null&&!MemoryView.code(memoryFormat))for(int start=0;start<memoryBytes.length;start+=16)if(MemoryView.matches(memoryFilter,MemoryView.rowText(memoryBytes,memoryValid,start,memoryBase,memoryFormat,memoryDecimal,memoryAscii,signed,byteOrder)))out.set(start/16);return out;}
+    private java.util.BitSet memoryMatches(){java.util.BitSet out=new java.util.BitSet();if(memoryBytes!=null&&!MemoryView.code(memoryFormat)){boolean[] hits=memoryRowHits();for(int i=0;i<hits.length;i++)if(hits[i])out.set(i);}return out;}
+    /** ONE native batch over the whole window: per-row filter matches, never one call per row. */
+    private boolean[] memoryRowHits(){boolean[] hits=new boolean[(memoryBytes.length+15)/16];MemoryView.rows(memoryBytes,memoryValid,0,memoryBytes.length,memoryBase,memoryFormat,memoryDecimal,memoryAscii,signed,byteOrder,memoryFilter==null?null:memoryFilterText,hits);return hits;}
     private boolean[] searchHighlights(){return searchHighlightsFor(memoryBase,memoryBytes==null?0:memoryBytes.length);}
     private boolean[] searchHighlightsFor(long base,int len){
         if(results==null||results.size()==0||len<=0)return null;
@@ -1771,8 +1805,9 @@ final class LiveWorkspace extends WorkspaceWindow {
         if(MemoryView.code(memoryFormat)){renderMemoryCode();return;}
         final int rowH=memoryRowHeightPx();
         final ArrayList<MemoryRowButton> shown=new ArrayList<>();final ArrayList<Button> addresses=new ArrayList<>();
+        final boolean[] rowHits=memoryFilter==null?null:memoryRowHits();
         for(int start=0;start<memoryBytes.length;start+=16){
-            if(memoryFilter!=null&&!MemoryView.matches(memoryFilter,MemoryView.rowText(memoryBytes,memoryValid,start,memoryBase,memoryFormat,memoryDecimal,memoryAscii,signed,byteOrder)))continue;
+            if(rowHits!=null&&!rowHits[start/16])continue;
             final int firstByte=start,rowIndex=shown.size();LinearLayout row=line();Button at=button(address(memoryBase+start),()->{memorySelected=firstByte;jumpMemory();});at.setTextSize(12);at.setSingleLine(true);at.setPadding(dp(6),0,dp(6),0);at.setAutoSizeTextTypeUniformWithConfiguration(8,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);if(!MemoryView.allValid(memoryValid,start,16))at.setTextColor(MemoryView.any(Arrays.copyOfRange(memoryValid,start,start+16))?UiStyle.WHITE:MemoryRowButton.UNREADABLE);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(MemoryRowButton.ADDRESS_COLUMN_DP),rowH);ap.rightMargin=dp(MemoryRowButton.COLUMN_GAP_DP);row.addView(at,ap);
             MemoryRowButton data=new MemoryRowButton(this,memoryBytes,start,memoryDecimal,memoryAscii,memorySelected,index->{memorySelected=index;for(Button cell:liveButtons.values())if(cell instanceof MemoryRowButton)((MemoryRowButton)cell).setCursor(index);updateInformation();});data.setView(memoryFormat,memoryValid,memoryPointers,memoryBase,signed,byteOrder);data.setHighlights(highlights);data.setAddressControl(at);at.setOnKeyListener((v,code,event)->{if(code==android.view.KeyEvent.KEYCODE_DPAD_RIGHT){if(event.getAction()==android.view.KeyEvent.ACTION_DOWN)data.focusFirstByte();return true;}if(code==android.view.KeyEvent.KEYCODE_DPAD_LEFT){if(event.getAction()==android.view.KeyEvent.ACTION_DOWN&&rowIndex>0)shown.get(rowIndex-1).focusLastByte();return true;}return false;});
             View.OnFocusChangeListener addressFocus=at.getOnFocusChangeListener();at.setOnFocusChangeListener((v,on)->{if(addressFocus!=null)addressFocus.onFocusChange(v,on);if(on){memorySelected=firstByte;for(Button cell:liveButtons.values())if(cell instanceof MemoryRowButton)((MemoryRowButton)cell).setCursor(firstByte);updateInformation();}});
@@ -1849,7 +1884,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             cheatBankStatus=loaded.isEmpty()?"":bankReady?"RAM verified":"RAM verification required";
             sortCheatsByDetectedGame(loaded);
             cheatSourceKeys.clear();
-            for(int i=0;i<loaded.size();i++)loaded.set(i,loadCheatEdit(loaded.get(i)));
+            loadCheatEdits(loaded);
             cheatEntries=loaded;
             renderCheats();
             if(bankReady)setMessage("Cheat RAM verified automatically.");
@@ -1911,18 +1946,31 @@ final class LiveWorkspace extends WorkspaceWindow {
     private String cheatSourceKey(ImportedCheats.Entry entry){
         return cheatSourceKeys.getOrDefault(entry.id,entry.id);
     }
-    private ImportedCheats.Entry loadCheatEdit(ImportedCheats.Entry original){
+    private void loadCheatEdits(ArrayList<ImportedCheats.Entry> loaded){
+        ArrayList<ImportedCheats.Entry> changed=new ArrayList<>();
+        ArrayList<Integer> positions=new ArrayList<>();
+        ArrayList<String> changes=new ArrayList<>();
+        for(int i=0;i<loaded.size();i++){
+            ImportedCheats.Entry original=loaded.get(i);
+            String raw=cheatEditText(original);
+            if(raw.isEmpty())continue;
+            try{
+                org.json.JSONArray edit=new org.json.JSONArray(raw);
+                String name=edit.getString(0),code=edit.getString(1);
+                changed.add(original);positions.add(i);changes.add(name);changes.add(code);
+            }catch(org.json.JSONException ignored){}
+        }
+        if(changed.isEmpty())return;
+        ArrayList<ImportedCheats.Entry> edits=ImportedCheats.savedEdits(changed,changes.toArray(new String[0]));
+        for(int i=0;i<edits.size();i++)loaded.set(positions.get(i),edits.get(i));
+    }
+    private String cheatEditText(ImportedCheats.Entry original){
         int fingerprint=Objects.hash(original.name,original.format,original.profileKind,original.bigEndian,original.offset,original.value);
         for(long[] code:original.codes)fingerprint=31*fingerprint+Arrays.hashCode(code);
         if(!original.tokens.isEmpty())fingerprint=31*fingerprint+original.tokens.hashCode();
         String key=original.id+":"+Integer.toHexString(fingerprint);
         cheatSourceKeys.put(original.id,key);
-        String raw=cheatPreferences().getString("edit:"+key,"");
-        if(!raw.isEmpty())try{
-            org.json.JSONArray edit=new org.json.JSONArray(raw);
-            return ImportedCheats.edited(original,edit.getString(0),edit.getString(1));
-        }catch(Exception ignored){}
-        return original;
+        return cheatPreferences().getString("edit:"+key,"");
     }
     private UiToggleButton rowToggle(String off,String on,boolean checked,String description){
         UiToggleButton toggle=new UiToggleButton(this,off,on,checked);
@@ -2069,9 +2117,10 @@ final class LiveWorkspace extends WorkspaceWindow {
             EmulatorMemory.Bank bank=verifiedCheatBank(request);
             ArrayList<Edit> edits=new ArrayList<>();
             LinkedHashMap<ImportedCheats.Entry,ArrayList<Edit>> per=new LinkedHashMap<>();
+            Iterator<ArrayList<ImportedCheats.Write>> plans=ImportedCheats.plans(entries,bank).iterator();
             for(ImportedCheats.Entry entry:entries){
                 ArrayList<Edit> own=new ArrayList<>();
-                for(ImportedCheats.Write write:ImportedCheats.plan(entry,bank)){
+                for(ImportedCheats.Write write:plans.next()){
                     byte[] before=execute("read",Long.toUnsignedString(write.address),Integer.toString(write.value.length),null,request);
                     if(before.length!=write.value.length)throw new IOException("Incomplete cheat value.");
                     own.add(new Edit(write.address,write.kind,before,write.value));
@@ -2517,7 +2566,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             };
         });
     }
-    private static String hexOption(String value){byte[] bytes=value.getBytes(StandardCharsets.UTF_8);StringBuilder out=new StringBuilder(bytes.length*2);for(byte b:bytes)out.append(String.format(Locale.ROOT,"%02x",b&255));return out.toString();}
+    private static String hexOption(String value){return NativeLogic.liveWorkspaceHexOption(value);}
     private String scanSummary(Results found) {
         return found.size() + " typed results • " + (found.read / 1024) +
                 " KiB read • " + found.skipped + " bytes unreadable or unmapped" + (lastScanMillis > 0 ? " • " + String.format(Locale.ROOT, "%.2f s", lastScanMillis / 1000.0) : "");
@@ -2678,10 +2727,7 @@ final class LiveWorkspace extends WorkspaceWindow {
         try {
             java.io.File f = new java.io.File(getFilesDir(), "pointer-scan.ptr");
             if (!f.isFile()) return out;
-            for (String line : java.nio.file.Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
-                PointerScanner.Chain c = PointerScanner.Chain.parse(line);
-                if (c != null) out.add(c);
-            }
+            out.addAll(PointerScanner.parseLines(java.nio.file.Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)));
         } catch (Exception ignored) {}
         return out;
     }
@@ -3016,7 +3062,7 @@ final class LiveWorkspace extends WorkspaceWindow {
                 StringBuilder serialized=new StringBuilder();for(PointerScanner.Chain chain:chains)serialized.append(chain.serialize()).append('\n');
                 try(FileOutputStream stream=new FileOutputStream(temp)){stream.write(serialized.toString().getBytes(StandardCharsets.UTF_8));stream.getFD().sync();}
                 if(!temp.renameTo(output)){temp.delete();throw new IOException("Could not save imported CE chains to pointer-scan.ptr.");}
-                StringBuilder report=new StringBuilder("CE .scandata v1 · ").append(map.index.byTarget.length).append(" pointer entries · target ").append(address(wanted)).append("\nFound ").append(chains.size()).append(" chain(s); saved to pointer-scan.ptr.\n\n");
+                StringBuilder report=new StringBuilder("CE .scandata v1 · ").append(map.count).append(" pointer entries · target ").append(address(wanted)).append("\nFound ").append(chains.size()).append(" chain(s); saved to pointer-scan.ptr.\n\n");
                 int shown=0;for(PointerScanner.Chain chain:chains){report.append(chain.formatCe()).append('\n');if(++shown>=150){report.append("\n… ").append(chains.size()-shown).append(" additional chain(s) saved.");break;}}
                 if(chains.isEmpty())report.append("No static-rooted chains matched depth ").append(wantedDepth).append(" and max offset 0x").append(Long.toHexString(maxOffset)).append('.');
                 String result=report.toString();
@@ -3126,8 +3172,7 @@ final class LiveWorkspace extends WorkspaceWindow {
             byte[] bytes=readAnalysisRange(request,analysisBase,analysisLength);
             MemoryView.Map map=memoryMap(request,false);
             int ptrSize=(map!=null&&map.wide)?8:4;
-            ArrayList<StructureDissector.Field> fields=StructureDissector.dissect(bytes,analysisBase,map,byteOrder,ptrSize,cmp);
-            String report=StructureDissector.formatReport(analysisBase,fields,cmp!=null);
+            String report=StructureDissector.report(bytes,analysisBase,map,byteOrder,ptrSize,cmp);
             return()->{analysisText=report;refreshAnalysisOutput();};
         });
     }
@@ -3197,7 +3242,14 @@ final class LiveWorkspace extends WorkspaceWindow {
         });
     }
     private EditTypeHistory editTypeHistory(){return new EditTypeHistory(getSharedPreferences("edit-type-history",0).getString(addressHistoryKey(),""));}
-    private void rememberEditedTypes(ArrayList<Edit> edits){EditTypeHistory history=editTypeHistory();for(Edit edit:edits)history.remember(edit.address,edit.kind);getSharedPreferences("edit-type-history",0).edit().putString(addressHistoryKey(),history.encode()).apply();}
+    private void rememberEditedTypes(ArrayList<Edit> edits){
+        EditTypeHistory history=editTypeHistory();
+        long[] pairs=new long[Math.multiplyExact(edits.size(),2)];
+        int i=0;
+        for(Edit edit:edits){pairs[i++]=edit.address;pairs[i++]=edit.kind;}
+        history.rememberAll(pairs);
+        getSharedPreferences("edit-type-history",0).edit().putString(addressHistoryKey(),history.encode()).apply();
+    }
     private String addressHistoryKey(){String pkg=getIntent().getStringExtra("package");return "addresses:"+(pkg==null||pkg.isEmpty()?appName:pkg)+":"+pid+":"+token;}
     private void rememberAddress(long address){String key=addressHistoryKey(),value=Long.toHexString(address).toUpperCase(Locale.ROOT);ArrayList<String> list=new ArrayList<>(Arrays.asList(getSharedPreferences("address-history",0).getString(key,"").split(",")));list.remove("");list.remove(value);list.add(0,value);while(list.size()>32)list.remove(list.size()-1);getSharedPreferences("address-history",0).edit().putString(key,String.join(",",list)).apply();}
     private void addressHistory(EditText input){String key=addressHistoryKey(),raw=getSharedPreferences("address-history",0).getString(key,"");String[] items=raw.isEmpty()?new String[0]:raw.split(",");showDialog(new AlertDialog.Builder(this).setTitle("Address History — "+appName).setItems(items,(d,i)->{input.setText(items[i]);input.selectAll();}).setNeutralButton("Clear History",(d,w)->getSharedPreferences("address-history",0).edit().remove(key).apply()).setNegativeButton("Close",null).create());}
@@ -3227,7 +3279,18 @@ final class LiveWorkspace extends WorkspaceWindow {
         if(savedSelection){if(savedEntries.isEmpty()){setMessage("Select a value first.");return;}for(LiveSavedList.Entry entry:savedEntries)if(entry.dropdownReadOnly){if(savedEntries.size()==1)chooseSavedDropdown(entry);else setMessage("Edit read-only dropdown entries one at a time.");return;}}
         ArrayList<Edit> edits=new ArrayList<>();
         if(tab==SEARCH){ArrayList<Long> indices=selectedResults();if(indices==null||indices.isEmpty()){setMessage("Select a value first.");return;}if(indices.size()==1){editAddressGroup(indices.get(0));return;}
-            LinkedHashMap<Long,ArrayList<Long>> addresses=new LinkedHashMap<>();for(long index:indices){long key=byteOrder==LiveValue.BIG?results.address(index)+LiveValue.WIDTHS[results.kind(index)]-1:results.address(index);addresses.computeIfAbsent(key,k->new ArrayList<>()).add(index);}EditTypeHistory history=editTypeHistory();for(ArrayList<Long> aliases:addresses.values()){long index=aliases.get(0);int[] available=new int[aliases.size()];int fallback=results.kind(index);for(int j=0;j<available.length;j++){available[j]=results.kind(aliases.get(j));if(available[j]==2)fallback=2;}int preferred=history.choose(results.address(index),available,fallback);for(long alias:aliases)if(results.kind(alias)==preferred){index=alias;break;}edits.add(new Edit(results.address(index),results.kind(index),results.value(index),results.value(index),byteOrder,encrypted?xorKey:""));}}
+            LinkedHashMap<Long,ArrayList<Long>> addresses=new LinkedHashMap<>();for(long index:indices){long key=byteOrder==LiveValue.BIG?results.address(index)+LiveValue.WIDTHS[results.kind(index)]-1:results.address(index);addresses.computeIfAbsent(key,k->new ArrayList<>()).add(index);}
+            EditTypeHistory.Choices requests=new EditTypeHistory.Choices();
+            for(ArrayList<Long> aliases:addresses.values()){
+                long index=aliases.get(0);int[] available=new int[aliases.size()];int fallback=results.kind(index);for(int j=0;j<available.length;j++){available[j]=results.kind(aliases.get(j));if(available[j]==2)fallback=2;}
+                requests.add(results.address(index),available,fallback);
+            }
+            long[] preferences=editTypeHistory().chooseAll(requests);
+            int n=0;
+            for(ArrayList<Long> aliases:addresses.values()){
+                long index=aliases.get(0);
+                long preferred=preferences[n++];
+                for(long alias:aliases)if(results.kind(alias)==preferred){index=alias;break;}edits.add(new Edit(results.address(index),results.kind(index),results.value(index),results.value(index),byteOrder,encrypted?xorKey:""));}}
         else if(savedSelection)for(LiveSavedList.Entry entry:savedEntries)edits.add(new Edit(entry.address,entry.kind,entry.value,entry.value,entry.byteOrder,entry.xorKey));
         if(edits.isEmpty()){setMessage("Select a value first.");return;}
         if(tab==SEARCH&&edits.size()==1){editAddressGroup(selectedResults().get(0));return;}
@@ -3640,7 +3703,15 @@ final class LiveWorkspace extends WorkspaceWindow {
         java.io.File staged=new java.io.File(getFilesDir(),"retroshark-ct-import.ct");
         if(!staged.isFile()){importStaged("retroshark-ct-import.ct");return;}
         task("Importing .CT table…",false,request->{if(staged.length()>32L*1024*1024)throw new IOException("CE table exceeds 32 MiB.");CheatTableXml.CtImport imported=CheatTableXml.parseForImport(new String(java.nio.file.Files.readAllBytes(staged.toPath()),StandardCharsets.UTF_8));
-            ArrayList<LiveSavedList.Entry> entries=new ArrayList<>();MemoryView.Map targetMap=null;for(CheatTableXml.CtEntry ce:imported.entries){LiveSavedList.Entry entry=CheatTableXml.toSavedEntry(ce);if(ce.offsets!=null&&ce.offsets.length>0){if(targetMap==null)targetMap=memoryMap(request,false);if(targetMap==null)throw new IOException("Cannot determine the attached process pointer width.");entry.pointerWidth=targetMap.wide?8:4;}entries.add(entry);}if(entries.isEmpty())throw new IOException("No supported numeric or module-rooted entries were found. "+(imported.skipped==0?"":"Skipped "+imported.skipped+" unsupported entries; first: "+imported.firstSkipped));int skipped=imported.skipped;String firstSkipped=imported.firstSkipped;
+            ArrayList<LiveSavedList.Entry> entries=CheatTableXml.toSavedEntries(imported.entries);
+            MemoryView.Map targetMap=null;
+            for(LiveSavedList.Entry entry:entries){
+                if(entry.pointerOffsets==null||entry.pointerOffsets.length==0)continue;
+                if(targetMap==null)targetMap=memoryMap(request,false);
+                if(targetMap==null)throw new IOException("Cannot determine the attached process pointer width.");
+                entry.pointerWidth=targetMap.wide?8:4;
+            }
+            if(entries.isEmpty())throw new IOException("No supported numeric or module-rooted entries were found. "+(imported.skipped==0?"":"Skipped "+imported.skipped+" unsupported entries; first: "+imported.firstSkipped));int skipped=imported.skipped;String firstSkipped=imported.firstSkipped;
             return()->{staged.delete();String note=skipped==0?"":("\nSkipped "+skipped+" unsupported script, type or address entr"+(skipped==1?"y":"ies")+"; first: "+firstSkipped+".");new AlertDialog.Builder(this).setTitle("Import Cheat Engine Table").setMessage(entries.size()+" supported numeric entries. Absolute addresses and module+offset pointer entries are supported. Imported activation states are recorded as values; freezes do not start."+note).setNegativeButton("Cancel",null).setPositiveButton("Append",(d,w)->{int added=0;for(LiveSavedList.Entry e:entries){if(saved.entries.size()>=LiveSavedList.LIMIT)break;saved.entries.add(e);added++;}persistSaved();setMessage("Imported "+added+" .CT entries; freezes remain stopped.");showTab(SAVED);}).show();};});
     }
 
@@ -4350,26 +4421,33 @@ final class LiveWorkspace extends WorkspaceWindow {
             long rows=0;
             try(Writer w=new BufferedWriter(new OutputStreamWriter(new FileOutputStream(temp,true),StandardCharsets.UTF_8),1<<16)){
                 w.write("current pid: "+pid+"\n");w.write("search results:\n");
-                if(source!=null){ArrayList<long[]> group=new ArrayList<>();long n=source.size();
-                    for(long i=0;i<=n;i++){
-                        if(i<n&&(group.isEmpty()||source.address(i)==group.get(0)[0])){group.add(new long[]{source.address(i),i});continue;}
-                        group.sort((x,y)->Integer.compare(Diagnostics.rank(source.kind(x[1])),Diagnostics.rank(source.kind(y[1]))));
-                        for(long[] item:group){int kind=source.kind(item[1]);w.write(Diagnostics.ggLine(item[0],kind,ggValue(source.value(item[1]),kind,item[0],order,key)));w.write('\n');rows++;}
-                        group.clear();if(i<n)group.add(new long[]{source.address(i),i});
+                if(source!=null){
+                    ArrayList<LiveSavedList.Entry> page=new ArrayList<>(1024);
+                    long n=source.size();
+                    for(long i=0;i<n;i++){
+                        long address=source.address(i);
+                        if(page.size()>=1024&&address!=page.get(page.size()-1).address){
+                            w.write(NativeLogic.diagnosticsRows(SavedListWire.pack(page),true));
+                            page.clear();
+                        }
+                        LiveSavedList.Entry row=new LiveSavedList.Entry("",address,source.kind(i),source.value(i));
+                        row.byteOrder=order;row.xorKey=key;page.add(row);rows++;
                         if((i&65535)==0&&request!=generation)throw new IOException("Canceled.");
-                    }}
+                    }
+                    if(!page.isEmpty())w.write(NativeLogic.diagnosticsRows(SavedListWire.pack(page),true));
+                }
                 w.write("saved list:\n");
-                for(LiveSavedList.Entry entry:savedEntries){w.write(Diagnostics.ggLine(entry.address,entry.kind,ggValue(entry.value,entry.kind,entry.address,entry.byteOrder,entry.xorKey)));w.write('\n');}
+                for(int i=0;i<savedEntries.size();i+=1024){
+                    w.write(NativeLogic.diagnosticsRows(SavedListWire.pack(
+                            savedEntries.subList(i,Math.min(i+1024,savedEntries.size()))),false));
+                }
             }
             java.nio.file.Files.move(temp.toPath(),out.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);errors.delete();
             final long size=out.length(),written=rows;
             return()->showDialog(new AlertDialog.Builder(this).setTitle("Region Log Ready").setMessage(String.format(Locale.ROOT,"%.1f MiB · %s search results · %d saved values.\nLayout is compatible with GameGuardian's memory-region log.",size/1048576.0,Diagnostics.grouped(Long.toString(written)),savedEntries.size())).setNegativeButton("Close",null).setPositiveButton("Export",(d,w)->exportStaged("retroshark-regions.log")).create());
         });
     }
-    private String ggValue(byte[] value,int kind,long address,int order,String key){
-        String text;try{text=LiveValue.display(value,kind,address,true,order,key);}catch(RuntimeException e){text=LiveValue.display(value,kind,address,true,order);}
-        return Diagnostics.grouped(kind==4||kind==5?Diagnostics.plainDecimal(text):text);
-    }
+    // Region-log formatting runs once per page in diagnostics::format_rows.
     /** SD-07: bounded root logcat dump with level/text/process filters, auto-refresh, copy and export. */
     private int logLevel=2,logScope=0;private String logFilter="";private boolean logPaused;
     private void logcatViewer(){

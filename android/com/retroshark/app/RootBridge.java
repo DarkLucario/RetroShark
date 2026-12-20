@@ -17,19 +17,14 @@ final class RootBridge {
         Thread errDrain=new Thread(()->{try(InputStream err=p.getErrorStream()){byte[] b=new byte[2048];while(err.read(b)!=-1){}}catch(IOException ignored){}},"RetroShark-stderr-drain");
         errDrain.setDaemon(true);errDrain.start();
         java.util.concurrent.ScheduledFuture<?> deadline=TIMEOUTS.schedule(p::destroyForcibly,timeoutSeconds,TimeUnit.SECONDS);
-        ByteArrayOutputStream data=new ByteArrayOutputStream();
         try{
-            byte[] b=new byte[8192];int n;
-            while((n=p.getInputStream().read(b))!=-1){if(data.size()+n>maxBytes)throw new IOException(label+" exceeds limit.");data.write(b,0,n);}
-            int exit=p.waitFor();
-            if(exit!=0)throw new IOException(new String(data.toByteArray(),StandardCharsets.UTF_8));
-            return data.toByteArray();
+            return NativeLogic.rootBridgeRead(new OutputPages(p),maxBytes,label);
         }catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(label+" interrupted",e);}
         finally{deadline.cancel(false);p.destroy();}
     }
 
     static Process helper(String helper,String... args)throws IOException{
-        if(helper==null||!helper.endsWith("/retroshark-memory"))throw new IOException("Invalid helper.");
+        NativeLogic.rootBridgeValidateHelper(helper);
         String[] request=args;
         return start(request,"'"+helper+"' "+joinQuoted(args));
     }
@@ -38,22 +33,30 @@ final class RootBridge {
         return start(request,"'"+executable+"' "+joinQuoted(args));
     }
     static Process getevent()throws IOException{return start(new String[]{"getevent"},"/system/bin/getevent -q");}
-    static Process killGetevent(int pid)throws IOException{return start(new String[]{"killgetevent",Integer.toString(pid)},"if [ \"$(cat /proc/"+pid+"/comm 2>/dev/null)\" = getevent ]; then kill -TERM "+pid+"; fi");}
+    static Process killGetevent(int pid)throws IOException{return start(new String[]{"killgetevent",Integer.toString(pid)},NativeLogic.rootBridgeKillGeteventCommand(pid));}
     static Process regionLog()throws IOException{return start(new String[]{"regionlog"},Diagnostics.REGION_SCRIPT);}
-    private static String joinQuoted(String[] args){StringBuilder b=new StringBuilder();for(String arg:args){if(b.length()>0)b.append(' ');b.append('\'').append(arg.replace("'","'\\''")).append('\'');}return b.toString();}
+    private static String joinQuoted(String[] args){ return NativeLogic.rootBridgeJoinQuoted(args); }
     private static Process start(String[] commandArgs,String fallback)throws IOException{
         LocalSocket socket=new LocalSocket();
         try{socket.connect(new LocalSocketAddress(SOCKET,LocalSocketAddress.Namespace.FILESYSTEM));}
         catch(IOException bridgeError){try{socket.close();}catch(IOException ignored){}try{return new ProcessBuilder("su","-c",fallback).start();}catch(IOException noSu){throw new IOException("Thor root bridge unavailable. Run retroshark-root-bridge.sh from Settings > Thor settings > Run script as Root.",bridgeError);}}
         try{
-            DataOutputStream out=new DataOutputStream(socket.getOutputStream());
-            writeLittle(out,commandArgs.length);
-            for(String arg:commandArgs){byte[] b=arg.getBytes(StandardCharsets.UTF_8);if(b.length==0||b.length>4096)throw new IOException("Invalid root request.");writeLittle(out,b.length);out.write(b);}
+            OutputStream out=socket.getOutputStream();
+            out.write(NativeLogic.rootBridgeEncodeRequest(commandArgs));
             out.flush();
             return new BridgeProcess(socket);
         }catch(IOException error){try{socket.close();}catch(IOException ignored){}throw error;}
     }
-    private static void writeLittle(OutputStream out,int value)throws IOException{out.write(value&255);out.write((value>>>8)&255);out.write((value>>>16)&255);out.write((value>>>24)&255);}
+    private static final class OutputPages{
+        final Process process;
+        final byte[] page=new byte[8192];
+        OutputPages(Process process){this.process=process;}
+        byte[] next()throws IOException{
+            int n=process.getInputStream().read(page);
+            return n<0?null:n==page.length?page:java.util.Arrays.copyOf(page,n);
+        }
+        int exitCode()throws InterruptedException{return process.waitFor();}
+    }
 
     private static final class BridgeProcess extends Process{
         private final LocalSocket socket;
@@ -73,7 +76,7 @@ final class RootBridge {
         private void readFrames(LocalSocket socket,PipedOutputStream outPipe,PipedOutputStream errPipe){
             try(BufferedInputStream in=new BufferedInputStream(socket.getInputStream(),65536);PipedOutputStream out=outPipe;PipedOutputStream err=errPipe){
                 byte[] buf=new byte[65536];
-                for(;;){int framed=readLittle(in);if(framed==-1){code=readLittle(in);break;}boolean isErr=framed<0;int length=framed&0x7fffffff;if(length>1024*1024)throw new IOException("Invalid root bridge frame.");OutputStream dest=isErr?err:out;int left=length;while(left>0){int n=in.read(buf,0,Math.min(left,buf.length));if(n<0)throw new EOFException();dest.write(buf,0,n);left-=n;}dest.flush();}
+                for(;;){int framed=NativeLogic.rootBridgeFrame(readLittle(in));if(framed==Integer.MIN_VALUE){code=readLittle(in);break;}boolean isErr=framed<0;int length=isErr?~framed:framed;OutputStream dest=isErr?err:out;int left=length;while(left>0){int n=in.read(buf,0,Math.min(left,buf.length));if(n<0)throw new EOFException();dest.write(buf,0,n);left-=n;}dest.flush();}
             }catch(IOException ignored){if(code<0)code=1;}
             finally{ended.countDown();try{socket.close();}catch(IOException ignored){}}
         }

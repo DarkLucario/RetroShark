@@ -1,6 +1,6 @@
 [package]
 name = "retroshark"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 
 [lib]
@@ -14,6 +14,7 @@ path = "src/bin/retroshark-tools.rs"
 [dependencies]
 miniz_oxide = "0.8"
 libc = "0.2"
+retroshark-logic = { path = "native/logic-rs" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 android-activity = { version = "0.6.1", features = ["native-activity"] }
